@@ -15,6 +15,7 @@ import Chat from './pages/Chat';
 import SavedContent from './pages/SavedContent';
 import AdminDashboard from './pages/AdminDashboard';
 import Settings from './pages/Settings';
+import Seo from './components/Seo';
 
 // Home chat is public; other app pages require sign-in
 const PublicHomeRoute = ({ children }) => (
@@ -46,6 +47,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <Seo />
         <Routes>
           {/* Public Routes */}
           <Route path="/signin" element={<Login />} />
