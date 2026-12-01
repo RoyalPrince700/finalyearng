@@ -16,12 +16,17 @@ import SavedContent from './pages/SavedContent';
 import AdminDashboard from './pages/AdminDashboard';
 import Settings from './pages/Settings';
 
+// Home chat is public; other app pages require sign-in
+const PublicHomeRoute = ({ children }) => (
+  <AuthenticatedLayout>{children}</AuthenticatedLayout>
+);
+
 // Protected Route Component with ChatGPT-style layout
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem('token');
 
   if (!token) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/signin" replace />;
   }
 
   return <AuthenticatedLayout>{children}</AuthenticatedLayout>;
@@ -31,7 +36,7 @@ const ProtectedRoute = ({ children }) => {
 const AdminRoute = ({ children }) => {
   const token = localStorage.getItem('token');
   if (!token) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/signin" replace />;
   }
   return children;
 };
@@ -43,17 +48,19 @@ function App() {
       <Router>
         <Routes>
           {/* Public Routes */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/signin" element={<Login />} />
+          <Route path="/signup" element={<Register />} />
+          <Route path="/login" element={<Navigate to="/signin" replace />} />
+          <Route path="/register" element={<Navigate to="/signup" replace />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
           {/* Protected Routes (use sidebar + navbar layout) */}
           <Route
             path="/"
             element={
-              <ProtectedRoute>
+              <PublicHomeRoute>
                 <Dashboard />
-              </ProtectedRoute>
+              </PublicHomeRoute>
             }
           />
           <Route

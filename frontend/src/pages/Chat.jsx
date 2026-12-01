@@ -244,7 +244,6 @@ const Chat = () => {
         initialMessages={messages}
         onMessagesChange={handleMessagesChange}
         onSendMessage={handleSendMessage}
-        placeholder="Ask me anything about your final year project..."
         headerTitle="AI Assistant"
         headerSubtitle="FinalYearNG AI - Your project writing companion"
         showHeader={true}

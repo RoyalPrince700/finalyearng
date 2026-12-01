@@ -104,10 +104,10 @@ const ConversationSidebar = ({
 
   if (!isOpen) {
     return (
-      <div className="w-12 bg-neutral-50 border-r border-neutral-200 flex flex-col items-center py-4">
+      <div className="w-12 bg-neutral-50 dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 flex flex-col items-center py-4">
         <button
           onClick={onToggle}
-          className="p-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg"
+          className="p-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-2xl"
           title="Open conversations"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -119,11 +119,11 @@ const ConversationSidebar = ({
   }
 
   return (
-    <div className="w-80 bg-white border-r border-neutral-200 flex flex-col h-full">
+    <div className="w-80 bg-white dark:bg-neutral-950 border-r border-neutral-200 dark:border-neutral-800 flex flex-col h-full">
       {/* Header */}
-      <div className="p-4 border-b border-neutral-200">
+      <div className="p-4 border-b border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-neutral-900">Conversations</h2>
+          <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Conversations</h2>
           <button
             onClick={onToggle}
             className="p-1 text-neutral-600 hover:text-neutral-900"
@@ -137,7 +137,7 @@ const ConversationSidebar = ({
 
         {/* Stats */}
         {stats && (
-          <div className="mb-4 p-3 bg-neutral-50 rounded-lg">
+          <div className="mb-4 p-3 bg-neutral-50 rounded-2xl">
             <div className="text-sm text-neutral-600">
               <div className="flex justify-between">
                 <span>Total:</span>
@@ -169,7 +169,7 @@ const ConversationSidebar = ({
             placeholder="Search conversations..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-4 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            className="w-full pl-8 pr-4 py-2 text-sm border border-neutral-300 rounded-3xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           />
           <svg className="w-4 h-4 absolute left-2.5 top-2.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -192,7 +192,7 @@ const ConversationSidebar = ({
             {filteredConversations.map((conversation) => (
               <div
                 key={conversation._id}
-                className={`group relative p-3 mb-2 rounded-lg cursor-pointer transition-colors ${
+                className={`group relative p-3 mb-2 rounded-2xl cursor-pointer transition-colors ${
                   currentConversationId === conversation._id
                     ? 'bg-primary-50 border border-primary-200'
                     : 'hover:bg-neutral-50'

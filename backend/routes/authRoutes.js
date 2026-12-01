@@ -1,5 +1,5 @@
 const express = require('express');
-const { register, login, getMe, getAllUsers, updateUserRole, updateProfile, updatePassword, deleteAccount } = require('../controllers/authController');
+const { register, login, getGoogleClientId, googleLogin, getMe, getAllUsers, updateUserRole, updateProfile, updatePassword, deleteAccount } = require('../controllers/authController');
 const { protect, authorize } = require('../middleware/auth');
 
 const router = express.Router();
@@ -7,6 +7,8 @@ const router = express.Router();
 // Public routes
 router.post('/register', register);
 router.post('/login', login);
+router.get('/google/client-id', getGoogleClientId);
+router.post('/google', googleLogin);
 
 // Protected routes
 router.get('/me', protect, getMe);

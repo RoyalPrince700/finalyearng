@@ -161,7 +161,7 @@ const ProjectEditor = () => {
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading project...</p>
+          <p className="mt-4 text-neutral-600">Loading project...</p>
         </div>
       </div>
     );
@@ -170,7 +170,7 @@ const ProjectEditor = () => {
   if (!project) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-600">Project not found</p>
+        <p className="text-neutral-600">Project not found</p>
         <button onClick={() => navigate('/')} className="btn btn-primary mt-4">
           Back to Dashboard
         </button>
@@ -183,8 +183,8 @@ const ProjectEditor = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{project.title}</h1>
-          <p className="text-gray-600">{project.topic}</p>
+          <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">{project.title}</h1>
+          <p className="text-neutral-600 dark:text-neutral-400">{project.topic}</p>
         </div>
         <div className="flex space-x-2">
           <button
@@ -210,13 +210,13 @@ const ProjectEditor = () => {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md mb-6">
+        <div className="alert alert-error mb-6">
           {error}
         </div>
       )}
 
       {/* Chapter Navigation */}
-      <div className="flex space-x-1 mb-6 bg-gray-100 p-1 rounded-lg">
+      <div className="flex space-x-1 mb-6 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-2xl">
         {[1, 2, 3, 4, 5].map((chapterNum) => {
           const chapter = project.chapters?.find(c => c.chapterNumber === chapterNum);
           const hasContent = chapter && chapter.content;
@@ -225,10 +225,10 @@ const ProjectEditor = () => {
             <button
               key={chapterNum}
               onClick={() => setCurrentChapter(chapterNum)}
-              className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+              className={`flex-1 py-2 px-3 rounded-2xl text-sm font-medium transition-colors ${
                 currentChapter === chapterNum
-                  ? 'bg-white text-primary-700 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-white dark:bg-neutral-900 text-primary-700 dark:text-primary-300 shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100'
               }`}
             >
               {chapterNum}. {getChapterTitle(chapterNum)}
@@ -239,23 +239,23 @@ const ProjectEditor = () => {
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex space-x-1 mb-6 bg-gray-100 p-1 rounded-lg w-fit">
+      <div className="flex space-x-1 mb-6 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-2xl w-fit">
         <button
           onClick={() => setActiveTab('editor')}
-          className={`py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+          className={`py-2 px-4 rounded-2xl text-sm font-medium transition-colors ${
             activeTab === 'editor'
-              ? 'bg-white text-primary-700 shadow-sm'
-              : 'text-gray-600 hover:text-gray-900'
+              ? 'bg-white dark:bg-neutral-900 text-primary-700 dark:text-primary-300 shadow-sm'
+              : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100'
           }`}
         >
           Editor
         </button>
         <button
           onClick={() => setActiveTab('chat')}
-          className={`py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+          className={`py-2 px-4 rounded-2xl text-sm font-medium transition-colors ${
             activeTab === 'chat'
-              ? 'bg-white text-primary-700 shadow-sm'
-              : 'text-gray-600 hover:text-gray-900'
+              ? 'bg-white dark:bg-neutral-900 text-primary-700 dark:text-primary-300 shadow-sm'
+              : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100'
           }`}
         >
           AI Chat
@@ -346,7 +346,7 @@ const ProjectEditor = () => {
             {project.outline ? (
               <div className="space-y-3 text-sm">
                 {project.outline.overview && (
-                  <p className="text-gray-700 whitespace-pre-wrap">
+                  <p className="text-neutral-700 whitespace-pre-wrap">
                     {project.outline.overview}
                   </p>
                 )}
@@ -360,17 +360,17 @@ const ProjectEditor = () => {
                           setCurrentChapter(plan.chapterNumber);
                           setActiveTab('chat');
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-50 border border-gray-100 text-gray-700"
+                        className="w-full text-left px-3 py-2 rounded-2xl hover:bg-neutral-50 dark:hover:bg-neutral-800 border border-neutral-100 dark:border-neutral-700 text-neutral-700"
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-medium">
                             {plan.chapterNumber}. {plan.title}
                           </span>
-                          <span className="text-xs text-gray-500 capitalize">
+                          <span className="text-xs text-neutral-500 capitalize">
                             {plan.status || 'not-started'}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-gray-600 line-clamp-2">
+                        <p className="mt-1 text-xs text-neutral-600 line-clamp-2">
                           {plan.summary}
                         </p>
                       </button>
@@ -379,7 +379,7 @@ const ProjectEditor = () => {
                 )}
               </div>
             ) : (
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-neutral-600">
                 Generate an outline to see how the project will flow from Chapter 1 to 5.
               </p>
             )}
@@ -409,10 +409,10 @@ const ProjectEditor = () => {
                       setCurrentChapter(chapterNum);
                       setActiveTab('chat');
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-left transition-colors ${
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-2xl border text-left transition-colors ${
                       isActive
                         ? 'border-primary-200 bg-primary-50 text-primary-800'
-                        : 'border-gray-100 hover:bg-gray-50 text-gray-700'
+                        : 'border-neutral-100 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700'
                     }`}
                   >
                     <div className="flex-1 min-w-0">
@@ -420,7 +420,7 @@ const ProjectEditor = () => {
                         Chapter {chapterNum} chat
                       </p>
                       {preview && (
-                        <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                        <p className="text-[11px] text-neutral-500 truncate mt-0.5">
                           {preview}
                           {lastMessage?.content?.length > 60 ? '…' : ''}
                         </p>
@@ -433,7 +433,7 @@ const ProjectEditor = () => {
               {!Object.values(chatMessagesByChapter).some(
                 (msgs) => Array.isArray(msgs) && msgs.length > 0
               ) && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-neutral-500">
                   Start chatting in the <span className="font-medium">AI Chat</span> tab
                   for any chapter and a shortcut will appear here.
                 </p>
@@ -446,20 +446,20 @@ const ProjectEditor = () => {
             <h3 className="text-lg font-semibold mb-4">Project Info</h3>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-600">Department:</span>
-                <span className="text-gray-900">{project.department}</span>
+                <span className="text-neutral-600">Department:</span>
+                <span className="text-neutral-900">{project.department}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Status:</span>
-                <span className="text-gray-900 capitalize">{project.status}</span>
+                <span className="text-neutral-600">Status:</span>
+                <span className="text-neutral-900 capitalize">{project.status}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Total Words:</span>
-                <span className="text-gray-900">{project.totalWordCount || 0}</span>
+                <span className="text-neutral-600">Total Words:</span>
+                <span className="text-neutral-900">{project.totalWordCount || 0}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Last Saved:</span>
-                <span className="text-gray-900">
+                <span className="text-neutral-600">Last Saved:</span>
+                <span className="text-neutral-900">
                   {project.lastSaved ? new Date(project.lastSaved).toLocaleDateString() : 'Never'}
                 </span>
               </div>

@@ -35,7 +35,7 @@ const AuthenticatedLayout = ({ children }) => {
   }, []);
 
   return (
-    <div className="flex h-full w-full bg-neutral-100 overflow-hidden fixed inset-0">
+    <div className="flex h-full w-full bg-neutral-100 dark:bg-neutral-950 overflow-hidden fixed inset-0">
       {/* Sidebar stays fixed while main content scrolls */}
       <Sidebar
         collapsed={sidebarCollapsed}
@@ -45,9 +45,9 @@ const AuthenticatedLayout = ({ children }) => {
       />
 
       {/* Main content area scrolls independently */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-white">
-        {/* Top navbar for authenticated pages (branding moved here) */}
-        <div className="shrink-0 bg-white border-b border-neutral-200">
+      <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-neutral-950">
+        {/* Top navbar — auth actions; branding lives in sidebar header */}
+        <div className="shrink-0 bg-white dark:bg-neutral-950">
           <Navbar onMenuClick={() => setIsMobileMenuOpen(true)} />
         </div>
 

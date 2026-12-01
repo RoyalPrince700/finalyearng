@@ -70,10 +70,10 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between p-4 border-b border-neutral-100 flex-shrink-0">
-          <h3 className="font-semibold text-lg text-neutral-900">Save Content</h3>
+    <div className="modal-overlay backdrop-blur-sm p-4">
+      <div className="modal-content w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh] shadow-xl">
+        <div className="flex items-center justify-between p-4 border-b border-neutral-100 dark:border-neutral-800 flex-shrink-0">
+          <h3 className="font-semibold text-lg text-neutral-900 dark:text-neutral-100">Save Content</h3>
           <button 
             onClick={onClose}
             className="text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 p-1 rounded-full transition-colors"
@@ -83,7 +83,7 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
         </div>
 
         <div className="p-6 overflow-y-auto flex-1">
-          <p className="text-sm text-neutral-600 mb-4">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
             Select a category to save this content to. You can view all saved content in the "Saved Content" section.
           </p>
 
@@ -99,17 +99,17 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
                   <button
                     key={category}
                     onClick={() => handleCategorySelect(category)}
-                    className={`w-full flex items-center justify-between py-2 px-3 rounded-lg border text-left transition-all ${
+                    className={`w-full flex items-center justify-between py-2 px-3 rounded-2xl border text-left transition-all ${
                       selectedCategory === category
-                        ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
-                        : 'border-neutral-200 hover:border-primary-200 hover:bg-neutral-50'
+                        ? 'border-primary-500 bg-primary-50 dark:bg-neutral-800 ring-1 ring-primary-500 dark:ring-neutral-500'
+                        : 'border-neutral-200 dark:border-neutral-700 hover:border-primary-200 dark:hover:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800'
                     }`}
                   >
-                    <span className={`text-sm font-medium ${selectedCategory === category ? 'text-primary-900' : 'text-neutral-700'}`}>
+                    <span className={`text-sm font-medium ${selectedCategory === category ? 'text-primary-900 dark:text-neutral-100' : 'text-neutral-700 dark:text-neutral-300'}`}>
                       {category}
                     </span>
                     {exists && (
-                      <span className="text-xs bg-neutral-100 text-neutral-500 px-2 py-1 rounded border border-neutral-200">
+                      <span className="text-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 px-2 py-1 rounded border border-neutral-200 dark:border-neutral-600">
                         Existing
                       </span>
                     )}
@@ -120,7 +120,7 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
           )}
 
           {showOverwriteWarning && (
-            <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-amber-800 text-xs">
+            <div className="mt-4 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl flex items-start gap-2 text-amber-800 dark:text-amber-200 text-xs">
               <LuInfo className="w-4 h-4 shrink-0 mt-0.5" />
               <p>
                 Warning: Content for <strong>{selectedCategory}</strong> already exists. Saving will overwrite the existing content.
@@ -129,17 +129,17 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
           )}
         </div>
 
-        <div className="p-4 border-t border-neutral-100 bg-neutral-50 flex justify-end gap-3 flex-shrink-0">
+        <div className="p-4 border-t border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/80 flex justify-end gap-3 flex-shrink-0">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-800 hover:bg-neutral-100 rounded-lg transition-colors"
+            className="btn btn-ghost px-4 py-2 text-sm"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
             disabled={!selectedCategory || saving}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn btn-primary flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? 'Saving...' : 'Save'}
             {!saving && <LuCheck className="w-4 h-4" />}

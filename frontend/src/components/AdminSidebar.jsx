@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import ThemeToggle from './ThemeToggle';
 import {
   LuLayoutDashboard,
   LuUsers,
@@ -17,7 +18,7 @@ const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) 
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/signin');
   };
 
   const userInitials = user?.name
@@ -30,25 +31,26 @@ const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) 
     : 'A';
 
   const baseNavItemClasses =
-    'flex items-center rounded-lg px-3 py-2 text-sm transition-colors w-full text-left';
+    'flex items-center rounded-2xl px-3 py-2 text-sm transition-colors w-full text-left';
   const navLayoutClasses = collapsed ? 'justify-center' : 'gap-3';
   
   const getActiveClasses = (tabName) => 
     activeTab === tabName
-      ? 'bg-neutral-100 text-neutral-900'
-      : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900';
+      ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+      : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white';
 
   return (
     <aside
-      className={`fixed md:relative z-50 h-full flex flex-col bg-neutral-100 text-neutral-900 border-r border-neutral-200 transition-all duration-300 
+      className={`fixed md:relative z-50 h-full flex flex-col bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-r border-neutral-200 dark:border-neutral-800 transition-all duration-300 
       ${collapsed ? 'w-20' : 'w-64'}`}
     >
       {/* Collapse toggle */}
-      <div className={`flex items-center h-12 px-2 border-b border-neutral-200 ${collapsed ? 'justify-center' : 'justify-end'}`}>
+      <div className={`flex items-center h-12 px-2 border-b border-neutral-200 dark:border-neutral-800 ${collapsed ? 'justify-center' : 'justify-between gap-2'}`}>
+        {!collapsed && <ThemeToggle />}
         <button
           type="button"
           onClick={onToggle}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-2xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-800 transition-colors"
         >
           {collapsed ? (
             <LuChevronRight className="w-4 h-4" />
@@ -58,9 +60,9 @@ const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) 
         </button>
       </div>
 
-      <div className="p-4 border-b border-neutral-200">
+      <div className="p-4 border-b border-neutral-200 dark:border-neutral-800">
         {!collapsed ? (
-          <h2 className="text-lg font-bold text-neutral-800">Admin Panel</h2>
+          <h2 className="text-lg font-bold text-neutral-800 dark:text-neutral-100">Admin Panel</h2>
         ) : (
           <div className="flex justify-center">
              <span className="font-bold text-lg">AP</span>
@@ -134,7 +136,7 @@ const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) 
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-2xl text-xs font-medium text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
           >
             <LuLogOut className="w-4 h-4" />
             {!collapsed && <span>Logout</span>}

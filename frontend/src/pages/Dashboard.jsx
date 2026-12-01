@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ChatUI from '../components/ChatUI';
 import { conversationAPI, aiAPI } from '../api/api';
+import { useAuth } from '../context/AuthContext';
 
 const Dashboard = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   // On first load, try to restore the most recent conversation so the
   // dashboard chat remembers previous messages, but without showing any
@@ -21,6 +24,10 @@ const Dashboard = () => {
       setMessages([]);
       // Clear the state so refresh/back doesn't keep resetting
       window.history.replaceState({}, document.title);
+      return;
+    }
+
+    if (!isAuthenticated) {
       return;
     }
 
@@ -53,10 +60,15 @@ const Dashboard = () => {
     };
 
     initLastConversation();
-  }, [location.state]);
+  }, [location.state, isAuthenticated]);
 
   const handleSendMessage = async (message) => {
     if (!message || !message.trim()) return;
+
+    if (!isAuthenticated) {
+      navigate('/signin', { state: { from: '/' } });
+      return;
+    }
 
     if (!currentConversation) {
       // Create a new conversation if none exists yet
@@ -177,7 +189,6 @@ const Dashboard = () => {
           initialMessages={messages}
           onMessagesChange={handleMessagesChange}
           onSendMessage={handleSendMessage}
-          placeholder="Ask me anything about your final year project..."
           headerTitle="AI Assistant"
           headerSubtitle="FinalYearNG AI - Your project writing companion"
           showHeader={true}

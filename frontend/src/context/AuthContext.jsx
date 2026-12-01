@@ -63,6 +63,26 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const googleLogin = async (code) => {
+    try {
+      const response = await api.post('/auth/google', { code });
+      const { user, token } = response.data.data;
+
+      // Store token and set user
+      localStorage.setItem('token', token);
+      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      setUser(user);
+      setToken(token);
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Google login failed'
+      };
+    }
+  };
+
   const register = async (userData) => {
     try {
       const response = await api.post('/auth/register', userData);
@@ -153,6 +173,7 @@ export const AuthProvider = ({ children }) => {
     token,
     loading,
     login,
+    googleLogin,
     register,
     logout,
     updateUser,

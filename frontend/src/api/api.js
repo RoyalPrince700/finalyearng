@@ -11,9 +11,6 @@ const api = axios.create({
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
-    // Log request details
-    console.log(`[API Request] ${config.method.toUpperCase()} ${config.baseURL}${config.url}`);
-    
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -31,10 +28,13 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid
+      const hadToken = !!localStorage.getItem('token');
       localStorage.removeItem('token');
       delete api.defaults.headers.common['Authorization'];
-      window.location.href = '/login';
+      // Only redirect when a session existed (expired/invalid), not for anonymous browsing
+      if (hadToken) {
+        window.location.href = '/signin';
+      }
     }
     return Promise.reject(error);
   }

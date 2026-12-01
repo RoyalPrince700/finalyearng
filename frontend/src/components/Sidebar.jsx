@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   LuSparkles,
   LuSettings,
   LuLogOut,
   LuChevronLeft,
-  LuChevronRight,
   LuPlus,
-  LuPenLine,
-  LuCheck,
   LuX,
   LuSave
 } from 'react-icons/lu';
-import { conversationAPI, projectAPI } from '../api/api';
+import { conversationAPI } from '../api/api';
 
 const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) => {
   const { user, logout } = useAuth();
@@ -21,16 +18,10 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
   const [conversations, setConversations] = useState([]);
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [activeConversationMenuId, setActiveConversationMenuId] = useState(null);
-  const [projectTopic, setProjectTopic] = useState('');
-  const [isEditingTopic, setIsEditingTopic] = useState(false);
-  const [tempTopic, setTempTopic] = useState('');
-  const [projectId, setProjectId] = useState(null);
-  const [loadingTopic, setLoadingTopic] = useState(false);
-
   const handleLogout = (e) => {
     e.stopPropagation();
     logout();
-    navigate('/login');
+    navigate('/signin');
   };
 
   const userInitials = user?.name
@@ -41,24 +32,6 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
         .slice(0, 2)
         .toUpperCase()
     : 'U';
-
-  const loadProjectTopic = async () => {
-    try {
-      setLoadingTopic(true);
-      const response = await projectAPI.getProjects();
-      const projects = response.data.data || [];
-      if (projects.length > 0) {
-        // Get the most recent project
-        const latestProject = projects[0];
-        setProjectTopic(latestProject.topic);
-        setProjectId(latestProject._id);
-      }
-    } catch (error) {
-      console.error('Failed to load project topic:', error);
-    } finally {
-      setLoadingTopic(false);
-    }
-  };
 
   const loadConversations = async () => {
     try {
@@ -73,70 +46,25 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
   };
 
   useEffect(() => {
+    if (!user) {
+      setConversations([]);
+      setLoadingConversations(false);
+      return;
+    }
+
     loadConversations();
-    loadProjectTopic();
 
     const handleRefresh = () => {
       loadConversations();
     };
 
-    const handleTopicRefresh = () => {
-      loadProjectTopic();
-    };
-
     window.addEventListener('conversationListRefresh', handleRefresh);
-    window.addEventListener('projectTopicRefresh', handleTopicRefresh);
 
     return () => {
       window.removeEventListener('conversationListRefresh', handleRefresh);
-      window.removeEventListener('projectTopicRefresh', handleTopicRefresh);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleSaveTopic = async () => {
-    if (!tempTopic.trim()) {
-      setIsEditingTopic(false);
-      return;
-    }
-
-    try {
-      if (projectId) {
-        // Update existing project
-        await projectAPI.updateProject(projectId, { topic: tempTopic });
-        setProjectTopic(tempTopic);
-      } else {
-        // Create new project if none exists
-        // Note: We need a default department if creating new. 
-        // Ideally this flow should be "Create New Project" but for quick edit we can use user's dept
-        const response = await projectAPI.createProject({
-          title: tempTopic,
-          topic: tempTopic,
-          department: user.department || 'General'
-        });
-        setProjectId(response.data.data._id);
-        setProjectTopic(tempTopic);
-        
-        // Trigger refresh to update dashboard if needed
-        window.dispatchEvent(new CustomEvent('projectTopicRefresh'));
-      }
-    } catch (error) {
-      console.error('Failed to save topic:', error);
-      alert('Failed to save topic. Please try again.');
-    } finally {
-      setIsEditingTopic(false);
-    }
-  };
-
-  const startEditingTopic = () => {
-    setTempTopic(projectTopic);
-    setIsEditingTopic(true);
-  };
-
-  const cancelEditingTopic = () => {
-    setTempTopic('');
-    setIsEditingTopic(false);
-  };
+  }, [user]);
 
   const handleConversationClick = (conversationId) => {
     navigate('/conversations', { state: { conversationId } });
@@ -197,7 +125,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
   };
 
   const baseNavItemClasses =
-    'flex items-center rounded-lg px-3 py-2 text-sm transition-colors';
+    'flex items-center rounded-2xl px-3 py-2 text-sm transition-colors';
   const navLayoutClasses = collapsed ? 'justify-center' : 'gap-3';
 
   return (
@@ -211,84 +139,56 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       )}
 
       <aside
-        className={`fixed md:relative z-50 h-full flex flex-col bg-neutral-100 text-neutral-900 border-r border-neutral-200 transition-all duration-300 
+        className={`fixed md:relative z-50 h-full flex flex-col bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-r border-neutral-200 dark:border-neutral-800 transition-all duration-300 
         ${isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
         ${collapsed ? 'md:w-20' : 'md:w-64'} w-[90%]`}
       >
-        {/* Collapse toggle */}
-      <div className={`hidden md:flex items-center h-12 px-2 border-b border-neutral-200 ${collapsed ? 'justify-center' : 'justify-end'}`}>
-        <button
-          type="button"
-          onClick={isMobileOpen ? onMobileClose : onToggle}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
-          aria-label={collapsed && !isMobileOpen ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed && !isMobileOpen ? (
-            <LuChevronRight className="w-4 h-4" />
-          ) : (
-            <LuChevronLeft className="w-4 h-4" />
-          )}
-        </button>
-      </div>
+        {/* Brand + collapse */}
+      <div
+        className={`flex items-center h-14 px-3 border-b border-neutral-200 dark:border-neutral-800 shrink-0 gap-2 bg-white dark:bg-neutral-950 ${
+          collapsed && !isMobileOpen ? 'justify-center' : 'justify-between'
+        }`}
+      >
+        {collapsed && !isMobileOpen ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            className="hidden md:flex w-full h-full items-center justify-center rounded-2xl text-primary-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            title="Expand sidebar – FinalYearNG AI"
+            aria-label="Expand sidebar"
+          >
+            <LuSparkles className="w-5 h-5" />
+          </button>
+        ) : (
+          <Link
+            to="/"
+            className="flex flex-col min-w-0 flex-1"
+            onClick={() => isMobileOpen && onMobileClose && onMobileClose()}
+          >
+            <span className="text-sm font-semibold leading-tight text-neutral-900 dark:text-neutral-100 truncate">
+              FinalYearNG
+            </span>
+            <span className="text-xs text-neutral-500 truncate">
+              AI Project Assistant
+            </span>
+          </Link>
+        )}
 
-      {/* Project Topic Section - ONLY VISIBLE WHEN NOT COLLAPSED */}
-      {!collapsed && (
-        <div className="px-4 py-4 border-b border-neutral-200 bg-white">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 mb-2 flex items-center justify-between">
-            <span>Current Project Topic</span>
-            {!isEditingTopic && (
-              <button 
-                onClick={startEditingTopic}
-                className="text-neutral-400 hover:text-primary-600 transition-colors"
-                title="Edit Topic"
-              >
-                <LuPenLine className="w-3 h-3" />
-              </button>
+        {(!collapsed || isMobileOpen) && (
+          <button
+            type="button"
+            onClick={isMobileOpen ? onMobileClose : onToggle}
+            className="inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-2xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            aria-label={isMobileOpen ? 'Close sidebar' : 'Collapse sidebar'}
+          >
+            {isMobileOpen ? (
+              <LuX className="w-4 h-4" />
+            ) : (
+              <LuChevronLeft className="w-4 h-4" />
             )}
-          </div>
-          
-          {isEditingTopic ? (
-            <div className="flex flex-col gap-2">
-              <textarea
-                value={tempTopic}
-                onChange={(e) => setTempTopic(e.target.value)}
-                className="w-full text-xs p-2 border border-neutral-300 rounded-md focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none resize-none"
-                rows={3}
-                placeholder="Enter your project topic..."
-                autoFocus
-              />
-              <div className="flex justify-end gap-2">
-                <button 
-                  onClick={cancelEditingTopic}
-                  className="p-1 text-neutral-500 hover:text-red-600 hover:bg-red-50 rounded"
-                  title="Cancel"
-                >
-                  <LuX className="w-4 h-4" />
-                </button>
-                <button 
-                  onClick={handleSaveTopic}
-                  className="p-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded font-medium"
-                  title="Save"
-                >
-                  <LuCheck className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div 
-              className="text-sm font-medium text-neutral-800 line-clamp-3 cursor-pointer hover:text-primary-700 transition-colors"
-              onClick={startEditingTopic}
-              title={projectTopic || "Click to add a project topic"}
-            >
-              {loadingTopic ? (
-                <span className="text-neutral-400 italic">Loading...</span>
-              ) : (
-                projectTopic || <span className="text-neutral-400 italic">No topic set. Click to add one.</span>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+          </button>
+        )}
+      </div>
 
         {/* Navigation Links */}
       <nav className="px-2 py-4 flex-1 overflow-y-auto space-y-1 text-sm">
@@ -299,8 +199,8 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           className={({ isActive }) =>
             `${baseNavItemClasses} ${navLayoutClasses} ${
               isActive
-                ? 'bg-neutral-100 text-neutral-900'
-                : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
+                ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white'
             }`
           }
         >
@@ -314,8 +214,8 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           className={({ isActive }) =>
             `${baseNavItemClasses} ${navLayoutClasses} ${
               isActive
-                ? 'bg-neutral-100 text-neutral-900'
-                : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
+                ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white'
             }`
           }
         >
@@ -343,7 +243,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
                     <button
                       type="button"
                       onClick={() => handleConversationClick(conversation._id)}
-                      className="flex-1 text-left px-2 py-2 rounded-lg text-sm text-neutral-700 hover:bg-neutral-100 transition-colors truncate"
+                      className="flex-1 text-left px-2 py-2 rounded-2xl text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors truncate"
                       title={conversation.title}
                     >
                       {conversation.title}
@@ -351,7 +251,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
                     <button
                       type="button"
                       onClick={(event) => handleMenuToggle(event, conversation._id)}
-                      className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
+                      className="p-1 rounded-2xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
                       title="Conversation menu"
                     >
                       <span className="inline-flex items-center justify-center w-4 h-4 text-lg leading-none">
@@ -360,18 +260,18 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
                     </button>
 
                     {activeConversationMenuId === conversation._id && (
-                      <div className="absolute right-2 top-8 z-20 w-40 rounded-lg border border-neutral-200 bg-white shadow-lg text-xs">
+                      <div className="absolute right-2 top-8 z-20 w-40 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg text-xs">
                         <button
                           type="button"
                           onClick={(event) => handleRenameConversation(event, conversation)}
-                          className="block w-full px-3 py-2 text-left text-neutral-700 hover:bg-neutral-100"
+                          className="block w-full px-3 py-2 text-left text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                         >
                           Rename
                         </button>
                         <button
                           type="button"
                           onClick={(event) => handleDeleteConversation(event, conversation._id)}
-                          className="block w-full px-3 py-2 text-left text-red-600 hover:bg-red-50"
+                          className="block w-full px-3 py-2 text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
                         >
                           Delete
                         </button>
@@ -390,8 +290,8 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           className={({ isActive }) =>
             `${baseNavItemClasses} ${navLayoutClasses} ${
               isActive
-                ? 'bg-neutral-100 text-neutral-900'
-                : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
+                ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white'
+                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white'
             }`
           }
         >
@@ -401,36 +301,44 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       </nav>
 
       {/* User section / Logout */}
-      <div className="border-t border-neutral-200 px-3 py-3">
-        <div
-          className={`flex items-center cursor-pointer hover:bg-neutral-50 rounded-lg p-2 -m-2 transition-colors ${
-            collapsed ? 'flex-col-reverse justify-center gap-4' : 'flex-row justify-between'
-          }`}
-          onClick={() => navigate('/settings')}
-          title="Click to open settings"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-xs font-semibold text-primary-900">
-              {userInitials}
-            </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{user?.name}</p>
-                <p className="text-xs text-neutral-500 truncate">
-                  {user?.department || 'Student'}
-                </p>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={(e) => handleLogout(e)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+      <div className="border-t border-neutral-200 dark:border-neutral-800 px-3 py-3">
+        {user ? (
+          <div
+            className={`flex items-center cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-2xl p-2 -m-2 transition-colors ${
+              collapsed ? 'flex-col-reverse justify-center gap-4' : 'flex-row justify-between'
+            }`}
+            onClick={() => navigate('/settings')}
+            title="Click to open settings"
           >
-            <LuLogOut className="w-4 h-4" />
-            {!collapsed && <span>Logout</span>}
-          </button>
-        </div>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-xs font-semibold text-primary-900">
+                {userInitials}
+              </div>
+              {!collapsed && (
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{user.name}</p>
+                  <p className="text-xs text-neutral-500 truncate">
+                    {user.department || 'Student'}
+                  </p>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={(e) => handleLogout(e)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-2xl text-xs font-medium text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            >
+              <LuLogOut className="w-4 h-4" />
+              {!collapsed && <span>Logout</span>}
+            </button>
+          </div>
+        ) : (
+          !collapsed && (
+            <p className="text-xs text-neutral-500 px-2">
+              Log in to save conversations and project data.
+            </p>
+          )
+        )}
       </div>
     </aside>
     </>

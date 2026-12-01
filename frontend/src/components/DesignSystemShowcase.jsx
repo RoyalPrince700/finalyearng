@@ -15,27 +15,27 @@ const DesignSystemShowcase = () => {
         <h2 className="text-2xl font-bold text-neutral-900 mb-6">Color Palette</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           <div className="text-center">
-            <div className="w-16 h-16 bg-primary-900 rounded-lg mx-auto mb-2"></div>
+            <div className="w-16 h-16 bg-primary-900 rounded-2xl mx-auto mb-2"></div>
             <p className="text-sm font-medium">Primary 900</p>
             <p className="text-xs text-neutral-500">#1a1a1a</p>
           </div>
           <div className="text-center">
-            <div className="w-16 h-16 bg-neutral-50 rounded-lg mx-auto mb-2 border"></div>
+            <div className="w-16 h-16 bg-neutral-50 rounded-2xl mx-auto mb-2 border"></div>
             <p className="text-sm font-medium">Neutral 50</p>
             <p className="text-xs text-neutral-500">#ffffff</p>
           </div>
           <div className="text-center">
-            <div className="w-16 h-16 bg-neutral-900 rounded-lg mx-auto mb-2"></div>
+            <div className="w-16 h-16 bg-neutral-900 rounded-2xl mx-auto mb-2"></div>
             <p className="text-sm font-medium">Neutral 900</p>
             <p className="text-xs text-neutral-500">#111827</p>
           </div>
           <div className="text-center">
-            <div className="w-16 h-16 bg-accent-500 rounded-lg mx-auto mb-2"></div>
+            <div className="w-16 h-16 bg-accent-500 rounded-2xl mx-auto mb-2"></div>
             <p className="text-sm font-medium">Accent 500</p>
             <p className="text-xs text-neutral-500">#3b82f6</p>
           </div>
           <div className="text-center">
-            <div className="w-16 h-16 bg-success rounded-lg mx-auto mb-2"></div>
+            <div className="w-16 h-16 bg-success rounded-2xl mx-auto mb-2"></div>
             <p className="text-sm font-medium">Success</p>
             <p className="text-xs text-neutral-500">#10b981</p>
           </div>

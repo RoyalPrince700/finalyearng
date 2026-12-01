@@ -135,19 +135,19 @@ Feel free to share any ideas, preferences, or constraints you have in mind, and 
 
       {/* Generated Topics Display - Fixed at bottom, scrollable */}
       {generatedTopics.length > 0 && (
-        <div className="shrink-0 border-t border-neutral-200 bg-white max-h-[40vh] overflow-y-auto">
+        <div className="shrink-0 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 max-h-[40vh] overflow-y-auto">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <h2 className="text-xl font-bold text-gray-900 mb-3">Generated Topics</h2>
+            <h2 className="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-3">Generated Topics</h2>
             <div className="grid gap-3">
               {generatedTopics.map((topic, index) => (
                 <div key={index} className="card border-l-4 border-l-primary-500 p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-base font-semibold text-gray-900 mb-2">
+                      <h3 className="text-base font-semibold text-neutral-900 mb-2">
                         {topic.title || topic}
                       </h3>
                       {typeof topic === 'object' && (
-                        <div className="space-y-1 text-sm text-gray-600">
+                        <div className="space-y-1 text-sm text-neutral-600">
                           {topic.department && (
                             <p><strong>Department:</strong> {topic.department}</p>
                           )}
@@ -158,7 +158,7 @@ Feel free to share any ideas, preferences, or constraints you have in mind, and 
                             <p><strong>Keywords:</strong> {topic.keywords.join(', ')}</p>
                           )}
                           {topic.description && (
-                            <p className="text-gray-700 mt-2 text-xs">{topic.description}</p>
+                            <p className="text-neutral-700 mt-2 text-xs">{topic.description}</p>
                           )}
                         </div>
                       )}

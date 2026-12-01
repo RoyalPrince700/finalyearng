@@ -1,14 +1,18 @@
 import { Link } from 'react-router-dom';
 import PublicFooter from '../components/PublicFooter';
+import ThemeToggle from '../components/ThemeToggle';
 
 const PrivacyPolicy = () => {
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-neutral-50 text-neutral-900">
+    <div className="relative flex h-screen flex-col overflow-hidden bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+      <div className="absolute right-4 top-4 z-10 sm:right-6">
+        <ThemeToggle />
+      </div>
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="mb-10">
             <Link
-              to="/login"
+              to="/signin"
               className="text-sm font-medium text-accent-600 transition-colors hover:text-accent-700"
             >
               Back to sign in
@@ -20,7 +24,7 @@ const PrivacyPolicy = () => {
             </p>
           </div>
 
-          <div className="space-y-8 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="card space-y-8 sm:p-8">
             <section className="space-y-3">
               <h2 className="text-xl font-semibold">Information we use</h2>
               <p className="text-neutral-700">

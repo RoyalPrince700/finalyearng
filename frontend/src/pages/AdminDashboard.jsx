@@ -19,7 +19,7 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      navigate('/login');
+      navigate('/signin');
     } else if (!loading && user?.role !== 'admin') {
       navigate('/');
     }
@@ -65,15 +65,15 @@ const AdminDashboard = () => {
   const uniqueFaculties = [...new Set(users.map(u => u.faculty).filter(Boolean))];
   const uniqueDepartments = [...new Set(users.map(u => u.department).filter(Boolean))];
 
-  if (loading) return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  if (loading) return <div className="flex items-center justify-center h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100">Loading...</div>;
 
   const renderOverview = () => (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-neutral-800">Dashboard Overview</h2>
+      <h2 className="text-2xl font-bold text-neutral-800 dark:text-neutral-100">Dashboard Overview</h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-blue-100 rounded-lg text-blue-600">
+            <div className="p-3 bg-blue-100 rounded-2xl text-blue-600">
               <LuUser className="w-6 h-6" />
             </div>
             <span className="text-sm font-medium text-green-600 bg-green-50 px-2 py-1 rounded-full">+12%</span>
@@ -82,9 +82,9 @@ const AdminDashboard = () => {
           <p className="text-3xl font-bold text-neutral-900">{users.length}</p>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-purple-100 rounded-lg text-purple-600">
+            <div className="p-3 bg-purple-100 rounded-2xl text-purple-600">
               <LuBookOpen className="w-6 h-6" />
             </div>
           </div>
@@ -92,9 +92,9 @@ const AdminDashboard = () => {
           <p className="text-3xl font-bold text-neutral-900">{projects.length}</p>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-orange-100 rounded-lg text-orange-600">
+            <div className="p-3 bg-orange-100 rounded-2xl text-orange-600">
               <LuGraduationCap className="w-6 h-6" />
             </div>
           </div>
@@ -104,11 +104,11 @@ const AdminDashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
           <h3 className="text-lg font-semibold mb-4">Recent Users</h3>
           <div className="overflow-hidden">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-neutral-50 border-b border-neutral-200">
+              <thead className="bg-neutral-50 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700">
                 <tr>
                   <th className="px-4 py-2 font-medium text-neutral-600">Name</th>
                   <th className="px-4 py-2 font-medium text-neutral-600">Role</th>
@@ -130,11 +130,11 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
           <h3 className="text-lg font-semibold mb-4">Recent Projects</h3>
           <div className="overflow-hidden">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-neutral-50 border-b border-neutral-200">
+              <thead className="bg-neutral-50 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700">
                 <tr>
                   <th className="px-4 py-2 font-medium text-neutral-600">Topic</th>
                   <th className="px-4 py-2 font-medium text-neutral-600">User</th>
@@ -160,13 +160,13 @@ const AdminDashboard = () => {
   const renderUsers = () => (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-neutral-800">User Management</h2>
+        <h2 className="text-2xl font-bold text-neutral-800 dark:text-neutral-100">User Management</h2>
         <div className="relative">
            {/* Search placeholder */}
         </div>
       </div>
       
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+      <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-neutral-50 border-b border-neutral-200">
@@ -219,8 +219,8 @@ const AdminDashboard = () => {
 
   const renderProjects = () => (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-neutral-800">All Projects</h2>
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+      <h2 className="text-2xl font-bold text-neutral-800 dark:text-neutral-100">All Projects</h2>
+      <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-neutral-50 border-b border-neutral-200">
@@ -249,9 +249,9 @@ const AdminDashboard = () => {
 
   const renderFaculties = () => (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-neutral-800">Faculties & Departments</h2>
+      <h2 className="text-2xl font-bold text-neutral-800 dark:text-neutral-100">Faculties & Departments</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
           <h3 className="text-lg font-semibold mb-4">Active Faculties ({uniqueFaculties.length})</h3>
           <ul className="space-y-2">
             {uniqueFaculties.map((f, i) => (
@@ -262,7 +262,7 @@ const AdminDashboard = () => {
             ))}
           </ul>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
           <h3 className="text-lg font-semibold mb-4">Active Departments ({uniqueDepartments.length})</h3>
           <ul className="space-y-2">
             {uniqueDepartments.map((d, i) => (
@@ -278,7 +278,7 @@ const AdminDashboard = () => {
   );
 
   return (
-    <div className="flex h-screen bg-neutral-50 overflow-hidden">
+    <div className="flex h-screen bg-neutral-50 dark:bg-neutral-950 overflow-hidden">
       <AdminSidebar 
         collapsed={isSidebarCollapsed} 
         onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
@@ -286,7 +286,7 @@ const AdminDashboard = () => {
         setActiveTab={setActiveTab}
       />
       
-      <main className="flex-1 overflow-y-auto p-8">
+      <main className="flex-1 overflow-y-auto p-8 text-neutral-900 dark:text-neutral-100">
         <div className="max-w-7xl mx-auto">
           {isLoadingData ? (
              <div className="text-center py-10 text-neutral-500">Loading data...</div>

@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const axios = require('axios');
 const User = require('../models/User');
 const Project = require('../models/Project');
 const SavedContent = require('../models/SavedContent');
@@ -115,6 +116,124 @@ const login = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Login failed',
+      error: error.message
+    });
+  }
+};
+
+// @desc    Get public Google OAuth client ID
+// @route   GET /api/auth/google/client-id
+// @access  Public
+const getGoogleClientId = async (req, res) => {
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    return res.status(500).json({
+      success: false,
+      message: 'Google login is not configured'
+    });
+  }
+
+  res.json({
+    success: true,
+    data: {
+      clientId: process.env.GOOGLE_CLIENT_ID
+    }
+  });
+};
+
+// @desc    Authenticate user with Google and get token
+// @route   POST /api/auth/google
+// @access  Public
+const googleLogin = async (req, res) => {
+  try {
+    const { code } = req.body;
+
+    if (!code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Google authorization code is required'
+      });
+    }
+
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: 'Google login is not configured'
+      });
+    }
+
+    const tokenParams = new URLSearchParams({
+      code,
+      client_id: process.env.GOOGLE_CLIENT_ID,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: 'postmessage',
+      grant_type: 'authorization_code'
+    });
+
+    const tokenResponse = await axios.post('https://oauth2.googleapis.com/token', tokenParams, {
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded'
+      }
+    });
+
+    const { id_token: idToken } = tokenResponse.data;
+    if (!idToken) {
+      return res.status(401).json({
+        success: false,
+        message: 'Google login failed'
+      });
+    }
+
+    const googleResponse = await axios.get('https://oauth2.googleapis.com/tokeninfo', {
+      params: {
+        id_token: idToken
+      }
+    });
+
+    const googleUser = googleResponse.data;
+    if (googleUser.aud !== process.env.GOOGLE_CLIENT_ID || !['true', true].includes(googleUser.email_verified)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Google account could not be verified'
+      });
+    }
+
+    let user = await User.findOne({ email: googleUser.email });
+
+    if (user) {
+      user.googleId = user.googleId || googleUser.sub;
+      user.avatar = googleUser.picture || user.avatar;
+      if (user.authProvider !== 'google') {
+        user.authProvider = 'google';
+      }
+      await user.save();
+    } else {
+      user = await User.create({
+        name: googleUser.name || googleUser.email.split('@')[0],
+        email: googleUser.email,
+        googleId: googleUser.sub,
+        avatar: googleUser.picture,
+        authProvider: 'google',
+        university: 'Not provided',
+        faculty: 'Not provided',
+        department: 'Not provided'
+      });
+    }
+
+    const token = generateToken(user._id);
+
+    res.json({
+      success: true,
+      message: 'Google login successful',
+      data: {
+        user,
+        token
+      }
+    });
+  } catch (error) {
+    console.error('Google login error:', error.response?.data || error);
+    res.status(500).json({
+      success: false,
+      message: error.response?.data?.error_description || 'Google login failed',
       error: error.message
     });
   }
@@ -348,6 +467,8 @@ const deleteAccount = async (req, res) => {
 module.exports = {
   register,
   login,
+  getGoogleClientId,
+  googleLogin,
   getMe,
   getAllUsers,
   updateUserRole,
