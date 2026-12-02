@@ -1,0 +1,35 @@
+# FinalYearNG
+
+> FinalYearNG is an AI workspace for Nigerian undergraduates to plan final year project topics, draft chapters, organise literature reviews and methodology, and export DOCX or PDF drafts. The assistant does not replace a supervisor. FinalYearNG is free to use for now. Pricing will be introduced soon.
+
+FinalYearNG follows the common five-chapter project structure and APA referencing. Students remain the authors of their work. Departmental rules and supervisor feedback decide what can be submitted.
+
+## Product
+
+- [Home](https://finalyearng.com/): AI project assistant for Nigerian final year students.
+- [Features](https://finalyearng.com/features): Chapter drafting, literature review planning, methodology guidance, APA help, and DOCX or PDF export.
+- [How it works](https://finalyearng.com/how-it-works): From a topic idea to an exported project draft.
+- [FAQ](https://finalyearng.com/faq): Pricing, sign-in, export, universities, and what the assistant will not do. FinalYearNG is free for now. Pricing will be introduced soon.
+- [Prompt examples](https://finalyearng.com/prompt-examples): Example prompts for topics, chapters, literature reviews, methodology and APA references.
+- [Universities](https://finalyearng.com/universities): Faculties and departments from Nigerian universities used at sign-up.
+- [About](https://finalyearng.com/about): Why FinalYearNG exists.
+- [Academic integrity](https://finalyearng.com/academic-integrity): How to use the assistant and stay the author.
+- [Privacy policy](https://finalyearng.com/privacy-policy): What the account stores and how that data is handled.
+
+## Accounts
+
+- [Sign in](https://finalyearng.com/signin): Continue an existing account.
+- [Sign up](https://finalyearng.com/signup): Create an account. Free for now. Pricing will be introduced soon.
+
+## Optional
+
+- [Chapter drafting](https://finalyearng.com/features/chapter-drafting)
+- [Literature review planning](https://finalyearng.com/features/literature-review)
+- [Methodology guidance](https://finalyearng.com/features/methodology)
+- [APA referencing help](https://finalyearng.com/features/apa-referencing)
+- [DOCX and PDF export](https://finalyearng.com/features/export)
+- [Chapter 1](https://finalyearng.com/use-cases/chapter-1)
+- [Chapter 2](https://finalyearng.com/use-cases/chapter-2)
+- [Chapter 3](https://finalyearng.com/use-cases/chapter-3)
+- [Chapter 4](https://finalyearng.com/use-cases/chapter-4)
+- [Chapter 5](https://finalyearng.com/use-cases/chapter-5)

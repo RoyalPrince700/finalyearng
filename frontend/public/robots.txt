@@ -1,0 +1,12 @@
+# https://finalyearng.com/
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /settings
+Disallow: /topics
+Disallow: /project
+Disallow: /conversations
+Disallow: /saved-content
+Disallow: /api
+
+Sitemap: https://finalyearng.com/sitemap.xml
