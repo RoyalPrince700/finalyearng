@@ -7,9 +7,13 @@ import AuthenticatedLayout from './components/AuthenticatedLayout';
 // Page Components
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import ConfirmEmail from './pages/ConfirmEmail';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import Home from './pages/Home';
 import About from './pages/About';
+import Contact from './pages/Contact';
 import Universities from './pages/Universities';
 import Faq from './pages/Faq';
 import PromptExamples from './pages/PromptExamples';
@@ -59,10 +63,14 @@ function App() {
           {/* Public Routes */}
           <Route path="/signin" element={<Login />} />
           <Route path="/signup" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/confirm-email" element={<ConfirmEmail />} />
           <Route path="/login" element={<Navigate to="/signin" replace />} />
           <Route path="/register" element={<Navigate to="/signup" replace />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/universities" element={<Universities />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/prompt-examples" element={<PromptExamples />} />

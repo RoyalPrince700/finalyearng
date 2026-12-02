@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
+import CompleteProfile from './CompleteProfile';
+import { useAuth } from '../context/AuthContext';
+import { needsProfileSetup } from '../utils/profile';
 
 const AuthenticatedLayout = ({ children }) => {
+  const { user, token, loading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -34,6 +38,16 @@ const AuthenticatedLayout = ({ children }) => {
     };
   }, []);
 
+  if (loading && token) {
+    return (
+      <div className="fixed inset-0 flex h-full w-full items-center justify-center bg-white dark:bg-neutral-950">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-neutral-900 dark:border-white" />
+      </div>
+    );
+  }
+
+  const mainContent = needsProfileSetup(user) ? <CompleteProfile /> : children;
+
   return (
     <div className="flex h-full w-full bg-neutral-100 dark:bg-neutral-950 overflow-hidden fixed inset-0">
       {/* Sidebar stays fixed while main content scrolls */}
@@ -53,7 +67,7 @@ const AuthenticatedLayout = ({ children }) => {
 
         {/* Main content - full height for chat pages */}
         <div className="flex-1 flex flex-col min-h-0">
-          {children}
+          {mainContent}
         </div>
       </div>
     </div>

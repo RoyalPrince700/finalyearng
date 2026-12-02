@@ -1,9 +1,26 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const axios = require('axios');
 const User = require('../models/User');
 const Project = require('../models/Project');
 const SavedContent = require('../models/SavedContent');
 const Conversation = require('../models/Conversation');
+const { mailConfig } = require('../mailtrap/config');
+const {
+  sendWelcomeEmail,
+  sendConfirmEmail,
+  sendForgotPasswordEmail
+} = require('../mailtrap/mailer');
+
+const CONFIRM_EMAIL_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_PASSWORD_TTL_MS = 60 * 60 * 1000;
+
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+const issueEmailToken = () => {
+  const token = crypto.randomBytes(32).toString('hex');
+  return { token, hashed: hashToken(token) };
+};
 
 // Generate JWT Token
 const generateToken = (id) => {
@@ -45,6 +62,26 @@ const register = async (req, res) => {
       faculty,
       department
     });
+
+    const { token: confirmToken, hashed } = issueEmailToken();
+    await User.updateOne(
+      { _id: user._id },
+      {
+        emailConfirmToken: hashed,
+        emailConfirmExpire: new Date(Date.now() + CONFIRM_EMAIL_TTL_MS)
+      }
+    );
+
+    const confirmUrl = `${mailConfig.clientUrl}/confirm-email?token=${confirmToken}`;
+
+    try {
+      await Promise.all([
+        sendWelcomeEmail({ name: user.name, email: user.email }),
+        sendConfirmEmail({ name: user.name, email: user.email, confirmUrl })
+      ]);
+    } catch (mailError) {
+      console.error('Signup email error:', mailError.message);
+    }
 
     // Generate token
     const token = generateToken(user._id);
@@ -213,6 +250,7 @@ const googleLogin = async (req, res) => {
         googleId: googleUser.sub,
         avatar: googleUser.picture,
         authProvider: 'google',
+        emailVerified: true,
         university: 'Not provided',
         faculty: 'Not provided',
         department: 'Not provided'
@@ -320,21 +358,25 @@ const updateUserRole = async (req, res) => {
 const updateProfile = async (req, res) => {
   try {
     const { name, department, faculty, university } = req.body;
+    const isPlaceholder = (value) => {
+      const normalized = String(value || '').trim().toLowerCase();
+      return !normalized || normalized === 'not provided' || normalized === 'not specified';
+    };
 
     // Validation
-    if (!name || !department || !faculty || !university) {
+    if (isPlaceholder(name) || isPlaceholder(department) || isPlaceholder(faculty) || isPlaceholder(university)) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide all required fields'
+        message: 'Please provide your name, university, faculty and department'
       });
     }
 
     // Build update object
     const updateFields = {
-      name,
-      department,
-      faculty,
-      university
+      name: name.trim(),
+      department: department.trim(),
+      faculty: faculty.trim(),
+      university: university.trim()
     };
 
     // Update user
@@ -460,9 +502,151 @@ const deleteAccount = async (req, res) => {
   }
 };
 
-// TODO: Add logout functionality (client-side token removal)
-// TODO: Add password reset functionality
-// TODO: Add email verification
+// @desc    Send a password reset email
+// @route   POST /api/auth/forgot-password
+// @access  Public
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an email address'
+      });
+    }
+
+    const genericMessage = 'If an account exists for that email, a reset link is on the way.';
+    const user = await User.findOne({ email });
+
+    if (user) {
+      const { token, hashed } = issueEmailToken();
+      await User.updateOne(
+        { _id: user._id },
+        {
+          resetPasswordToken: hashed,
+          resetPasswordExpire: new Date(Date.now() + RESET_PASSWORD_TTL_MS)
+        }
+      );
+
+      const resetUrl = `${mailConfig.clientUrl}/reset-password?token=${token}`;
+      await sendForgotPasswordEmail({
+        name: user.name,
+        email: user.email,
+        resetUrl
+      });
+    }
+
+    res.json({
+      success: true,
+      message: genericMessage
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Could not send the reset email',
+      error: error.message
+    });
+  }
+};
+
+// @desc    Reset password with a token from email
+// @route   POST /api/auth/reset-password
+// @access  Public
+const resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a reset token and a new password'
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters'
+      });
+    }
+
+    const user = await User.findOne({
+      resetPasswordToken: hashToken(token),
+      resetPasswordExpire: { $gt: Date.now() }
+    }).select('+password +resetPasswordToken +resetPasswordExpire');
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'This reset link is invalid or has expired'
+      });
+    }
+
+    user.password = password;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Password updated. You can sign in with the new password.'
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Could not reset the password',
+      error: error.message
+    });
+  }
+};
+
+// @desc    Confirm the email address used at signup
+// @route   POST /api/auth/confirm-email
+// @access  Public
+const confirmEmail = async (req, res) => {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      return res.status(400).json({
+        success: false,
+        message: 'Confirmation token is missing'
+      });
+    }
+
+    const user = await User.findOne({
+      emailConfirmToken: hashToken(token),
+      emailConfirmExpire: { $gt: Date.now() }
+    }).select('+emailConfirmToken +emailConfirmExpire');
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'This confirmation link is invalid or has expired'
+      });
+    }
+
+    user.emailVerified = true;
+    user.emailConfirmToken = undefined;
+    user.emailConfirmExpire = undefined;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Email confirmed. You can sign in.'
+    });
+  } catch (error) {
+    console.error('Confirm email error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Could not confirm the email',
+      error: error.message
+    });
+  }
+};
 
 module.exports = {
   register,
@@ -474,5 +658,8 @@ module.exports = {
   updateUserRole,
   updateProfile,
   updatePassword,
-  deleteAccount
+  deleteAccount,
+  forgotPassword,
+  resetPassword,
+  confirmEmail
 };

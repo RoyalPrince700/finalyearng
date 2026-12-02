@@ -1,11 +1,20 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { aiAPI } from '../api/api';
 import SaveContentModal from './SaveContentModal';
 import { handleDownloadDocx, handleDownloadPdf } from '../utils/downloadUtils';
-import { LuArrowUp } from 'react-icons/lu';
+import { LuArrowUp, LuArrowUpRight, LuPlus } from 'react-icons/lu';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
 import { BrandMark } from './brand/Logo';
+
+const heroChips = [
+  { label: 'Chat with FinalYearNG' },
+  { label: 'Topic ideas', prompt: 'Suggest final year project topic ideas for my department' },
+  { label: 'Chapter drafts', prompt: 'Write Chapter 1 introduction for online library management' },
+  { label: 'Literature review', prompt: 'Outline Chapter 2 literature review for my project' },
+  { label: 'Features', to: '/features' },
+];
 
 const ChatUI = ({
   projectId,
@@ -18,6 +27,7 @@ const ChatUI = ({
   customChatHandler,
   placeholder = 'Ask anything',
   promptExamples = CHAT_PROMPT_EXAMPLES,
+  variant = 'default',
   showHeader = true,
   headerTitle = "AI Assistant",
   headerSubtitle = null,
@@ -31,6 +41,9 @@ const ChatUI = ({
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [contentToSave, setContentToSave] = useState('');
   const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
+  const navigate = useNavigate();
+  const isHero = variant === 'hero';
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -177,9 +190,71 @@ const ChatUI = ({
   const showTypewriterPrompt =
     isEmptyChat && !inputFocused && !inputMessage.trim();
   const typewriterText = useTypewriterCycle(promptExamples, showTypewriterPrompt);
-  const inputPlaceholder = isEmptyChat && showTypewriterPrompt ? ' ' : placeholder;
+  const inputPlaceholder = isHero
+    ? showTypewriterPrompt
+      ? typewriterText || ' '
+      : 'Ask anything about your final year project'
+    : showTypewriterPrompt
+      ? ' '
+      : placeholder;
 
-  const messageInputForm = (
+  const handleNewProject = () => {
+    setInputMessage('');
+    navigate('/chat', { state: { resetChat: true } });
+  };
+
+  const handleChip = (chip) => {
+    if (chip.to) {
+      navigate(chip.to);
+      return;
+    }
+    if (chip.prompt) {
+      setInputMessage(chip.prompt);
+    }
+    inputRef.current?.focus();
+  };
+
+  const messageInputForm = isHero ? (
+    <form onSubmit={handleSendMessage} className="w-full">
+      <label htmlFor="chat-prompt" className="sr-only">
+        Ask FinalYearNG
+      </label>
+      <div className="rounded-[1.6rem] border border-neutral-400/50 bg-neutral-100 p-2 text-left shadow-[0_2px_20px_-8px_rgba(0,0,0,0.15)] transition-colors focus-within:border-neutral-400 focus-within:bg-white dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-black/40 dark:focus-within:border-neutral-600 dark:focus-within:bg-neutral-900">
+        <input
+          id="chat-prompt"
+          ref={inputRef}
+          type="text"
+          value={inputMessage}
+          onChange={(e) => setInputMessage(e.target.value)}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
+          placeholder={inputPlaceholder}
+          autoComplete="off"
+          disabled={isLoading}
+          aria-label="Ask FinalYearNG"
+          className="block w-full border-0 bg-transparent px-4 pb-2 pt-3 text-base text-neutral-950 placeholder:text-neutral-500 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white dark:placeholder:text-neutral-400 sm:text-[1.05rem]"
+        />
+        <div className="flex items-center justify-between px-2 pb-1 pt-1">
+          <button
+            type="button"
+            onClick={handleNewProject}
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-neutral-600 transition-colors hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
+          >
+            <LuPlus className="h-4 w-4" aria-hidden />
+            New project
+          </button>
+          <button
+            type="submit"
+            className="grid h-9 w-9 place-items-center rounded-full bg-neutral-950 text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+            aria-label="Send message"
+            disabled={!inputMessage.trim() || isLoading}
+          >
+            <LuArrowUp className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+    </form>
+  ) : (
     <form onSubmit={handleSendMessage} className="flex gap-2 w-full">
       <input
         type="text"
@@ -206,6 +281,29 @@ const ChatUI = ({
   return (
     <div className="flex flex-col h-full bg-white dark:bg-neutral-950">
       {isEmptyChat ? (
+        isHero ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
+            <div className="flex w-full max-w-3xl flex-col items-center text-center">
+              <h1 className="text-4xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-[3.25rem]">
+                What can I help with?
+              </h1>
+              <div className="mt-8 w-full sm:mt-10">{messageInputForm}</div>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                {heroChips.map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => handleChip(chip)}
+                    className="inline-flex items-center gap-1 rounded-full border border-neutral-400/50 bg-white px-3.5 py-1.5 text-sm text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-neutral-600 dark:hover:text-white"
+                  >
+                    {chip.label}
+                    {chip.to && <LuArrowUpRight className="h-3.5 w-3.5" aria-hidden />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-10">
           <div className="w-full max-w-2xl">
             <BrandMark size={44} className="mx-auto mb-6 text-neutral-900 dark:text-white" title="FinalYearNG" />
@@ -224,6 +322,7 @@ const ChatUI = ({
             <div className="w-full">{messageInputForm}</div>
           </div>
         </div>
+        )
       ) : (
         <>
       {/* Messages */}
@@ -332,7 +431,7 @@ const ChatUI = ({
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="shrink-0 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 pb-[env(safe-area-inset-bottom)]">
+      <div className={`shrink-0 bg-white pb-[env(safe-area-inset-bottom)] dark:bg-neutral-950 ${isHero ? '' : 'border-t border-neutral-200 dark:border-neutral-800'}`}>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           {messageInputForm}
         </div>

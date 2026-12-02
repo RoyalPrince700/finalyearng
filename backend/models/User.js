@@ -6,7 +6,7 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Please add a name'],
     trim: true,
-    maxlength: [50, 'Name cannot be more than 50 characters']
+    maxlength: [120, 'Name cannot be more than 120 characters']
   },
   email: {
     type: String,
@@ -52,6 +52,26 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Please add a department'],
     trim: true
+  },
+  emailVerified: {
+    type: Boolean,
+    default: false
+  },
+  emailConfirmToken: {
+    type: String,
+    select: false
+  },
+  emailConfirmExpire: {
+    type: Date,
+    select: false
+  },
+  resetPasswordToken: {
+    type: String,
+    select: false
+  },
+  resetPasswordExpire: {
+    type: Date,
+    select: false
   },
   role: {
     type: String,

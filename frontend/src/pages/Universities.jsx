@@ -32,7 +32,7 @@ const Universities = () => {
         description="Choose your institution when you create an account. Topics and drafts can then sit closer to your faculty and department, instead of a generic list."
       >
         <PrimaryButton onClick={openChat}>Try FinalYearNG</PrimaryButton>
-        <SecondaryButton to="/signup">Create an account</SecondaryButton>
+        <SecondaryButton to="/signup">Sign up</SecondaryButton>
       </PageHero>
 
       <MarketingSection

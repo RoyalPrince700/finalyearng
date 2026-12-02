@@ -28,19 +28,19 @@ const heroChips = [
   { label: 'Topic ideas', action: 'chat' },
   { label: 'Chapter drafts', action: 'chat' },
   { label: 'Literature review', action: 'chat' },
-  { label: 'More', action: 'route', to: '/features' },
+  { label: 'Features', action: 'route', to: '/features' },
 ];
 
 const featuredCards = [
   {
-    tag: 'Topic generator',
+    tag: 'Topics',
     title: 'Project topics matched to your department, faculty and level.',
     to: '/topics',
     art: 'from-[#f97316] via-[#ec4899] to-[#8b5cf6]',
     size: 'large',
   },
   {
-    tag: 'Chapter workspace',
+    tag: 'Dashboard',
     title: 'Draft Chapter 1 to 5 with structure your supervisor expects.',
     to: '/dashboard',
     art: 'from-[#0ea5e9] via-[#6366f1] to-[#1e1b4b]',
@@ -183,7 +183,7 @@ const faqs = [
 ];
 
 const Section = ({ id, eyebrow, title, description, children, className = '' }) => (
-  <section id={id} className={`scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-28 ${className}`}>
+  <section id={id} className={`scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8 lg:py-28 ${className}`}>
     <div className="mx-auto max-w-7xl">
       {(eyebrow || title) && (
         <div className="max-w-3xl">
@@ -284,7 +284,7 @@ const Home = () => {
 
       <main>
         {/* Hero */}
-        <section className="relative flex min-h-[calc(100svh-3.5rem)] items-center px-4 py-20 sm:px-6 lg:px-8">
+        <section className="relative flex min-h-[calc(100svh-4.5rem)] items-center px-4 py-20 sm:px-6 lg:px-8">
           <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
             <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(5,150,105,0.12),transparent)] dark:bg-[radial-gradient(closest-side,rgba(52,211,153,0.09),transparent)]" />
           </div>
@@ -359,22 +359,23 @@ const Home = () => {
                 <Link
                   key={card.tag}
                   to={card.to}
-                  className={`group relative isolate flex min-h-[18rem] flex-col justify-end overflow-hidden rounded-3xl p-6 text-white sm:p-8 ${
+                  className={`group relative isolate flex min-h-[18rem] flex-col justify-end overflow-hidden rounded-3xl p-6 text-white shadow-[0_12px_40px_-28px_rgba(0,0,0,0.55)] transition-all duration-500 ease-out hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-28px_rgba(0,0,0,0.7)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8 ${
                     card.size === 'large' ? 'lg:col-span-2 lg:row-span-2 lg:min-h-[32rem]' : 'lg:min-h-0'
                   }`}
                 >
-                  <div className={`absolute inset-0 -z-10 bg-gradient-to-br ${card.art} transition-transform duration-700 ease-out group-hover:scale-105`} />
+                  <div className={`absolute inset-0 -z-10 bg-gradient-to-br ${card.art} transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100`} />
                   <div className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_100%_0%,rgba(255,255,255,0.28),transparent_55%)]" />
                   <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
-                  <span className="absolute left-6 top-6 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur sm:left-8 sm:top-8">
+                  <div className="pointer-events-none absolute inset-y-0 -left-1/2 -z-10 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 transition-all duration-700 ease-out group-hover:left-[120%] group-hover:opacity-100 motion-reduce:hidden" />
+                  <span className="absolute left-6 top-6 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur transition-colors duration-300 group-hover:bg-white/25 sm:left-8 sm:top-8">
                     {card.tag}
                   </span>
-                  <h3 className={`max-w-xl font-medium tracking-tight ${card.size === 'large' ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-2xl'}`}>
+                  <h3 className={`max-w-xl font-medium tracking-tight transition-transform duration-500 group-hover:-translate-y-1 motion-reduce:group-hover:translate-y-0 ${card.size === 'large' ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-2xl'}`}>
                     {card.title}
                   </h3>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-white/85">
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-white/85 transition-colors duration-300 group-hover:text-white">
                     Open
-                    <LuArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+                    <LuArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
                   </span>
                 </Link>
               ))}
@@ -394,22 +395,29 @@ const Home = () => {
             {chapters.map((chapter) => (
               <article
                 key={chapter.number}
-                className="flex w-[17rem] shrink-0 snap-start flex-col rounded-3xl border border-neutral-400/50 bg-neutral-100/60 p-6 transition-colors hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900/60 dark:hover:border-neutral-600 lg:w-auto"
+                className="group flex w-[17rem] shrink-0 snap-start flex-col rounded-3xl border border-neutral-400/50 bg-neutral-100/60 p-6 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-neutral-950 hover:bg-white hover:shadow-[0_24px_48px_-28px_rgba(0,0,0,0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-neutral-800 dark:bg-neutral-900/60 dark:hover:border-white dark:hover:bg-neutral-900 dark:hover:shadow-[0_24px_48px_-28px_rgba(0,0,0,0.8)] lg:w-auto"
               >
-                <span className="text-3xl font-light tracking-tight text-neutral-400 dark:text-neutral-500">{chapter.number}</span>
-                <h3 className="mt-6 text-lg font-medium text-neutral-950 dark:text-white">{chapter.title}</h3>
+                <span className="text-3xl font-light tracking-tight text-neutral-400 transition-colors duration-300 group-hover:text-neutral-950 dark:text-neutral-500 dark:group-hover:text-white">
+                  {chapter.number}
+                </span>
+                <h3 className="mt-6 text-lg font-medium text-neutral-950 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0 dark:text-white">
+                  {chapter.title}
+                </h3>
                 <p className="mt-2 flex-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{chapter.copy}</p>
                 <button
                   type="button"
                   onClick={openChatEntry}
-                  className="mt-6 inline-flex items-start gap-2 rounded-2xl border border-neutral-400/50 bg-white p-3 text-left text-xs leading-5 text-neutral-700 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
+                  className="mt-6 inline-flex items-start gap-2 rounded-2xl border border-neutral-400/50 bg-white p-3 text-left text-xs leading-5 text-neutral-700 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-950 hover:text-neutral-950 hover:shadow-sm motion-reduce:hover:translate-y-0 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
                 >
-                  <LuMessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <LuMessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:scale-110 motion-reduce:group-hover:scale-100" aria-hidden />
                   “{chapter.prompt}”
                 </button>
-                <Link to={chapter.to} className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-neutral-950 dark:text-white">
+                <Link
+                  to={chapter.to}
+                  className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-neutral-950 transition-colors dark:text-white"
+                >
                   Read the chapter guide
-                  <LuArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                  <LuArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
                 </Link>
               </article>
             ))}
@@ -425,17 +433,24 @@ const Home = () => {
         >
           <div className="mt-12 grid gap-x-10 gap-y-0 md:grid-cols-2 lg:grid-cols-3">
             {features.map(({ icon: Icon, title, copy }) => (
-              <article key={title} className="border-t border-neutral-400/50 py-8 dark:border-neutral-800">
-                <Icon className="h-6 w-6 text-neutral-950 dark:text-white" aria-hidden />
+              <article
+                key={title}
+                className="group -mx-4 rounded-2xl border-t border-neutral-400/50 px-4 py-8 transition-colors duration-300 hover:bg-neutral-100/80 dark:border-neutral-800 dark:hover:bg-neutral-900/70"
+              >
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-neutral-400/50 bg-white text-neutral-950 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-neutral-950 group-hover:bg-neutral-950 group-hover:text-white motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white dark:group-hover:border-white dark:group-hover:bg-white dark:group-hover:text-neutral-950">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
                 <h3 className="mt-5 text-lg font-medium text-neutral-950 dark:text-white">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{copy}</p>
+                <p className="mt-2 text-sm leading-6 text-neutral-600 transition-colors duration-300 group-hover:text-neutral-800 dark:text-neutral-400 dark:group-hover:text-neutral-200">
+                  {copy}
+                </p>
               </article>
             ))}
           </div>
         </Section>
 
         {/* Universities */}
-        <section id="universities" className="scroll-mt-20 overflow-hidden border-t border-neutral-400/50 py-20 dark:border-neutral-800 lg:py-28">
+        <section id="universities" className="scroll-mt-24 overflow-hidden border-t border-neutral-400/50 py-20 dark:border-neutral-800 lg:py-28">
           <div className="px-4 sm:px-6 lg:px-8">
             <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
               <div className="max-w-3xl">
@@ -454,9 +469,16 @@ const Home = () => {
                   ['DOCX/PDF', 'Export formats'],
                   ['24/7', 'Availability'],
                 ].map(([value, label]) => (
-                  <div key={label}>
-                    <dt className="text-sm text-neutral-500 dark:text-neutral-400">{label}</dt>
-                    <dd className="mt-1 text-2xl font-medium tracking-tight text-neutral-950 dark:text-white">{value}</dd>
+                  <div
+                    key={label}
+                    className="group -mx-3 rounded-2xl px-3 py-2 transition-colors duration-300 hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                  >
+                    <dt className="text-sm text-neutral-500 transition-colors duration-300 group-hover:text-neutral-700 dark:text-neutral-400 dark:group-hover:text-neutral-200">
+                      {label}
+                    </dt>
+                    <dd className="mt-1 text-2xl font-medium tracking-tight text-neutral-950 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0 dark:text-white">
+                      {value}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -467,13 +489,13 @@ const Home = () => {
             {marqueeRows.map((row, rowIndex) => (
               <div key={rowIndex} className="flex overflow-hidden">
                 <ul
-                  className={`flex shrink-0 gap-3 pr-3 motion-reduce:animate-none ${rowIndex === 0 ? 'animate-marquee' : 'animate-marquee-reverse'}`}
+                  className={`flex shrink-0 gap-3 pr-3 motion-reduce:animate-none hover:[animation-play-state:paused] ${rowIndex === 0 ? 'animate-marquee' : 'animate-marquee-reverse'}`}
                 >
                   {[...row, ...row].map((name, index) => (
                     <li
                       key={`${name}-${index}`}
                       aria-hidden={index >= row.length}
-                      className="whitespace-nowrap rounded-full border border-neutral-400/50 bg-white px-4 py-2 text-sm text-neutral-700 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300"
+                      className="whitespace-nowrap rounded-full border border-neutral-400/50 bg-white px-4 py-2 text-sm text-neutral-700 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-950 hover:text-neutral-950 hover:shadow-sm motion-reduce:hover:translate-y-0 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
                     >
                       {name}
                     </li>
@@ -503,11 +525,18 @@ const Home = () => {
             </div>
             <ol className="divide-y divide-neutral-400/50 border-y border-neutral-400/50 dark:divide-neutral-800 dark:border-neutral-800">
               {steps.map((step, index) => (
-                <li key={step.title} className="grid gap-4 py-8 sm:grid-cols-[4rem_1fr]">
-                  <span className="text-sm font-medium text-neutral-400 dark:text-neutral-500">0{index + 1}</span>
+                <li
+                  key={step.title}
+                  className="group -mx-4 grid gap-4 rounded-2xl px-4 py-8 transition-colors duration-300 hover:bg-neutral-100/80 sm:grid-cols-[4rem_1fr] dark:hover:bg-neutral-900/70"
+                >
+                  <span className="text-sm font-medium text-neutral-400 transition-colors duration-300 group-hover:text-neutral-950 dark:text-neutral-500 dark:group-hover:text-white">
+                    0{index + 1}
+                  </span>
                   <div>
                     <h3 className="text-xl font-medium text-neutral-950 dark:text-white">{step.title}</h3>
-                    <p className="mt-2 text-base leading-7 text-neutral-600 dark:text-neutral-400">{step.copy}</p>
+                    <p className="mt-2 text-base leading-7 text-neutral-600 transition-colors duration-300 group-hover:text-neutral-800 dark:text-neutral-400 dark:group-hover:text-neutral-200">
+                      {step.copy}
+                    </p>
                   </div>
                 </li>
               ))}
@@ -516,7 +545,7 @@ const Home = () => {
         </Section>
 
         {/* About / principles */}
-        <section id="about" className="scroll-mt-20 px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
+        <section id="about" className="scroll-mt-24 px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
           <div className="mx-auto max-w-7xl rounded-[2rem] bg-neutral-950 px-6 py-14 text-white dark:bg-neutral-900 sm:px-10 lg:px-16 lg:py-20">
             <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr]">
               <div>
@@ -534,11 +563,11 @@ const Home = () => {
               </div>
               <ul className="divide-y divide-white/10 border-y border-white/10">
                 {principles.map((principle) => (
-                  <li key={principle.title} className="flex gap-4 py-6">
-                    <LuShieldCheck className="mt-1 h-5 w-5 shrink-0 text-white/70" aria-hidden />
+                  <li key={principle.title} className="group -mx-4 flex gap-4 rounded-2xl px-4 py-6 transition-colors duration-300 hover:bg-white/[0.06]">
+                    <LuShieldCheck className="mt-1 h-5 w-5 shrink-0 text-white/70 transition-transform duration-300 group-hover:scale-110 group-hover:text-white motion-reduce:group-hover:scale-100" aria-hidden />
                     <div>
                       <h3 className="text-lg font-medium">{principle.title}</h3>
-                      <p className="mt-1.5 text-sm leading-6 text-white/65">{principle.copy}</p>
+                      <p className="mt-1.5 text-sm leading-6 text-white/65 transition-colors duration-300 group-hover:text-white/85">{principle.copy}</p>
                     </div>
                   </li>
                 ))}
@@ -563,24 +592,32 @@ const Home = () => {
               {faqs.map((faq, index) => {
                 const isOpen = openFaq === index;
                 return (
-                  <div key={faq.question}>
+                  <div key={faq.question} className="group">
                     <button
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? -1 : index)}
-                      className="flex w-full items-center justify-between gap-6 py-5 text-left"
+                      className="-mx-3 flex w-[calc(100%+1.5rem)] items-center justify-between gap-6 rounded-2xl px-3 py-5 text-left transition-colors duration-300 hover:bg-neutral-100/80 dark:hover:bg-neutral-900/70"
                       aria-expanded={isOpen}
                       aria-controls={`faq-panel-${index}`}
                     >
                       <span className="text-base font-medium text-neutral-950 dark:text-white sm:text-lg">{faq.question}</span>
-                      <LuChevronDown className={`h-5 w-5 shrink-0 text-neutral-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
+                      <LuChevronDown
+                        className={`h-5 w-5 shrink-0 text-neutral-500 transition-transform duration-300 group-hover:text-neutral-950 motion-reduce:transition-none dark:group-hover:text-white ${isOpen ? 'rotate-180' : ''}`}
+                        aria-hidden
+                      />
                     </button>
-                    <p
+                    <div
                       id={`faq-panel-${index}`}
-                      hidden={!isOpen}
-                      className="pb-6 pr-10 text-sm leading-6 text-neutral-600 dark:text-neutral-400 sm:text-base sm:leading-7"
+                      role="region"
+                      aria-hidden={!isOpen}
+                      className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
                     >
-                      {faq.answer}
-                    </p>
+                      <div className="overflow-hidden">
+                        <p className="pb-6 pr-10 text-sm leading-6 text-neutral-600 dark:text-neutral-400 sm:text-base sm:leading-7">
+                          {faq.answer}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 );
               })}
@@ -601,7 +638,7 @@ const Home = () => {
               <button
                 type="button"
                 onClick={openChatEntry}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-6 py-3 text-base font-medium text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-neutral-800 hover:shadow-lg motion-reduce:hover:translate-y-0 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 sm:w-auto"
               >
                 Try FinalYearNG
                 <LuArrowUpRight className="h-4 w-4" aria-hidden />
@@ -609,9 +646,9 @@ const Home = () => {
               {!isAuthenticated && (
                 <Link
                   to="/signup"
-                  className="inline-flex w-full items-center justify-center rounded-full border border-neutral-300 px-6 py-3 text-base font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900 sm:w-auto"
+                  className="inline-flex w-full items-center justify-center rounded-full border border-neutral-300 px-6 py-3 text-base font-medium text-neutral-950 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-950 hover:bg-neutral-100 hover:shadow-sm motion-reduce:hover:translate-y-0 dark:border-neutral-700 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900 sm:w-auto"
                 >
-                  Create an account
+                  Sign up
                 </Link>
               )}
             </div>

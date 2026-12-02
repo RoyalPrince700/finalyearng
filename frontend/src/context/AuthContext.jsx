@@ -74,7 +74,7 @@ export const AuthProvider = ({ children }) => {
       setUser(user);
       setToken(token);
 
-      return { success: true };
+      return { success: true, user };
     } catch (error) {
       return {
         success: false,

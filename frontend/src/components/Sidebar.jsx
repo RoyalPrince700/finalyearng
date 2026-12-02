@@ -11,6 +11,7 @@ import {
 } from 'react-icons/lu';
 import { conversationAPI } from '../api/api';
 import { BrandLogo, BrandMark } from './brand/Logo';
+import SocialMediaLinks from './SocialMediaLinks';
 
 const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) => {
   const { user, logout } = useAuth();
@@ -145,7 +146,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       >
         {/* Brand + collapse */}
       <div
-        className={`flex items-center h-14 px-3 border-b border-neutral-200 dark:border-neutral-800 shrink-0 gap-2 bg-white dark:bg-neutral-950 ${
+        className={`flex h-[4.5rem] shrink-0 items-center gap-2 border-b border-neutral-200 bg-white px-4 dark:border-neutral-800 dark:bg-neutral-950 ${
           collapsed && !isMobileOpen ? 'justify-center' : 'justify-between'
         }`}
       >
@@ -174,7 +175,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           <button
             type="button"
             onClick={isMobileOpen ? onMobileClose : onToggle}
-            className="inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-2xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
             aria-label={isMobileOpen ? 'Close sidebar' : 'Collapse sidebar'}
           >
             {isMobileOpen ? (
@@ -295,6 +296,14 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           {!collapsed && <span>Settings</span>}
         </NavLink>
       </nav>
+
+      <div
+        className={`shrink-0 border-t border-neutral-200 px-3 py-3 dark:border-neutral-800 ${
+          collapsed && !isMobileOpen ? 'flex justify-center' : ''
+        }`}
+      >
+        <SocialMediaLinks size="sm" className={collapsed && !isMobileOpen ? 'flex-col' : ''} />
+      </div>
 
       {/* User section / Logout */}
       <div className="border-t border-neutral-200 dark:border-neutral-800 px-3 py-3">

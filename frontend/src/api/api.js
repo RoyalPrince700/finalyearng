@@ -44,8 +44,15 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (data) => api.post('/auth/login', data),
   register: (data) => api.post('/auth/register', data),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (data) => api.post('/auth/reset-password', data),
+  confirmEmail: (token) => api.post('/auth/confirm-email', { token }),
   getMe: () => api.get('/auth/me'),
   deleteAccount: () => api.delete('/auth/account'),
+};
+
+export const contactAPI = {
+  send: (data) => api.post('/contact', data),
 };
 
 export const adminAPI = {

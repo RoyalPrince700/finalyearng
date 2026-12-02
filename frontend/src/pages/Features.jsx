@@ -84,8 +84,8 @@ const FeaturesIndex = () => {
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { label: 'AI chat', to: '/chat', copy: 'Ask about the project you are writing now.' },
-            { label: 'Topic generator', to: '/topics', copy: 'Ideas filtered by department and faculty.' },
-            { label: 'Project editor', to: '/dashboard', copy: 'Write and refine chapters in one place.' },
+            { label: 'Topics', to: '/topics', copy: 'Ideas filtered by department and faculty.' },
+            { label: 'Dashboard', to: '/dashboard', copy: 'Write and refine chapters in one place.' },
             { label: 'Saved content', to: '/saved-content', copy: 'Keep outlines, drafts and references.' },
           ].map((item) => (
             <li key={item.to}>

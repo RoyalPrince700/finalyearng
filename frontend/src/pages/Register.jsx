@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import { useAuth } from '../context/AuthContext';
+import { projectAPI } from '../api/api';
 import { getUniversities, getFaculties, getDepartments } from '../constants/universities';
 import { AuthError, AuthField, AuthInput, AuthPage, AuthSelect, AuthSubmit, AuthSwitch } from '../components/AuthPage';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -13,7 +15,8 @@ const Register = () => {
     confirmPassword: '',
     university: '', // No default university - user must select
     faculty: '',
-    department: ''
+    department: '',
+    projectTopic: ''
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -81,6 +84,18 @@ const Register = () => {
       });
 
       if (result.success) {
+        const projectTopic = formData.projectTopic.trim().slice(0, 200);
+        if (projectTopic) {
+          try {
+            await projectAPI.createProject({
+              title: projectTopic,
+              topic: projectTopic,
+              department: formData.department,
+            });
+          } catch (topicError) {
+            console.error('Failed to save project topic during signup:', topicError);
+          }
+        }
         navigate('/chat');
       } else {
         setError(result.message);
@@ -106,6 +121,22 @@ const Register = () => {
       <form className="space-y-5" onSubmit={handleSubmit}>
         <AuthError>{error}</AuthError>
 
+        <GoogleAuthButton
+          label="Sign up with Google"
+          loadingLabel="Signing up with Google..."
+          disabled={loading}
+          onError={setError}
+        />
+
+        <div className="relative py-1">
+          <div className="absolute inset-0 flex items-center" aria-hidden="true">
+            <div className="w-full border-t border-neutral-400/50 dark:border-neutral-700" />
+          </div>
+          <div className="relative flex justify-center">
+            <span className="bg-neutral-100 px-3 text-sm text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">Or sign up with email</span>
+          </div>
+        </div>
+
         <AuthField
           id="name"
           label="Full name"
@@ -118,6 +149,7 @@ const Register = () => {
             autoComplete="name"
             required
             placeholder="Enter your full name"
+            maxLength={120}
             value={formData.name}
             onChange={handleChange}
           />
@@ -174,6 +206,22 @@ const Register = () => {
               </option>
             ))}
           </AuthSelect>
+        </AuthField>
+
+        <AuthField
+          id="projectTopic"
+          label="Project topic (optional)"
+          hint="Optional. If you already have a topic, it shows in the project topic bar."
+        >
+          <AuthInput
+            id="projectTopic"
+            name="projectTopic"
+            type="text"
+            maxLength={200}
+            placeholder="Design and implementation of an online library system"
+            value={formData.projectTopic}
+            onChange={handleChange}
+          />
         </AuthField>
 
         <AuthField id="email" label="Email address">

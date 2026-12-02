@@ -43,6 +43,12 @@ export const PUBLIC_PAGES = {
     keywords: 'FinalYearNG sign in, final year project login, student project account',
     index: true,
   },
+  '/contact': {
+    title: 'Contact | FinalYearNG',
+    description: 'Send a message to FinalYearNG about your account, the workspace, or your final year project.',
+    keywords: 'FinalYearNG contact, support, final year project help',
+    index: true,
+  },
   '/signup': {
     title: 'Sign up | FinalYearNG',
     description:

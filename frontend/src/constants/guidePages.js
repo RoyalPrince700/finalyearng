@@ -17,7 +17,7 @@ export const FEATURE_PAGES = {
     title: 'Draft every chapter with the structure supervisors expect.',
     description:
       'FinalYearNG follows the five-chapter undergraduate format: introduction, literature review, methodology, results and discussion, then summary and conclusion.',
-    secondary: { label: 'See chapter guides', to: '/use-cases/chapter-1' },
+    secondary: { label: 'Chapter 1', to: '/use-cases/chapter-1' },
     paragraphs: [
       'A blank document is a poor place to start a final year project. Chapter drafting gives you a working structure first: the sections your department usually asks for, written as a draft you can edit, shorten, or reject.',
       'The draft is a starting point. Your supervisor, your department’s guidelines, and the sources you actually read remain the authority. Use the workspace to iterate, not to submit untouched text.',
@@ -61,7 +61,7 @@ export const FEATURE_PAGES = {
     title: 'Plan the literature review before you write it.',
     description:
       'Chapter 2 is easier when the themes, theories and gap are visible first. FinalYearNG helps you organise that plan, then draft from it.',
-    secondary: { label: 'Chapter 2 guide', to: '/use-cases/chapter-2' },
+    secondary: { label: 'Chapter 2', to: '/use-cases/chapter-2' },
     paragraphs: [
       'A literature review is not a stack of article summaries. Nigerian undergraduate projects usually expect a conceptual review, a theoretical framework, an empirical review and a gap that justifies the study.',
       'Use the planner to group sources by theme, name the theory you will lean on, and write the gap in one paragraph. Then draft. You still need to read the papers you cite.',
@@ -102,7 +102,7 @@ export const FEATURE_PAGES = {
     title: 'Choose a method you can actually carry out.',
     description:
       'Chapter 3 should describe a study you can complete with the time, access and tools you have. FinalYearNG helps you make that choice explicit.',
-    secondary: { label: 'Chapter 3 guide', to: '/use-cases/chapter-3' },
+    secondary: { label: 'Chapter 3', to: '/use-cases/chapter-3' },
     paragraphs: [
       'Social science, education and management projects usually need a research design, population, sample, instrument and method of analysis. Computing and engineering projects often add requirements, system design and testing.',
       'Ask for options, then pick the one your supervisor will accept. Do not describe a method you will not use.',
@@ -127,7 +127,7 @@ export const FEATURE_PAGES = {
       'Outline system analysis and design for a hostel allocation system',
     ],
     related: [
-      { label: 'Chapter 3 guide', to: '/use-cases/chapter-3' },
+      { label: 'Chapter 3', to: '/use-cases/chapter-3' },
       { label: 'Chapter drafting', to: '/features/chapter-drafting' },
       { label: 'Sciences', to: '/use-cases/sciences' },
     ],
@@ -178,7 +178,7 @@ export const FEATURE_PAGES = {
     title: 'Export a draft your supervisor can open.',
     description:
       'When a chapter or a saved note is ready for review, download it as DOCX or PDF from your workspace.',
-    secondary: { label: 'Open saved content', to: '/saved-content' },
+    secondary: { label: 'Saved content', to: '/saved-content' },
     paragraphs: [
       'Export is the last step, not the first. Save the outlines, paragraphs and references you want to keep, continue editing in the project workspace, then download a file you can send or print.',
       'The file is your draft. Read it once more against your department’s format: preliminary pages, chapter numbering, and reference style are still yours to confirm.',
@@ -197,7 +197,7 @@ export const FEATURE_PAGES = {
     ],
     related: [
       { label: 'Saved content', to: '/saved-content' },
-      { label: 'Project editor', to: '/dashboard' },
+      { label: 'Dashboard', to: '/dashboard' },
       { label: 'Chapter drafting', to: '/features/chapter-drafting' },
     ],
   },
@@ -248,7 +248,7 @@ export const USE_CASE_PAGES = {
     title: 'Literature review: show what is already known, then the gap.',
     description:
       'Chapter 2 reviews concepts, theory and previous studies. The point is the gap your project responds to, not a list of unrelated summaries.',
-    secondary: { label: 'Plan a review', to: '/features/literature-review' },
+    secondary: { label: 'Literature review', to: '/features/literature-review' },
     pointsTitle: 'A review with a direction',
     points: [
       { title: 'Conceptual review', copy: 'The ideas your topic depends on, compared across authors rather than defined once and abandoned.' },
@@ -341,7 +341,7 @@ export const USE_CASE_PAGES = {
     title: 'Summary and conclusion: close the project you actually did.',
     description:
       'Chapter 5 should follow from your objectives and your findings. Recommendations that were not supported in Chapter 4 are easy for a supervisor to challenge.',
-    secondary: { label: 'Export the draft', to: '/features/export' },
+    secondary: { label: 'Export', to: '/features/export' },
     pointsTitle: 'Close each thread you opened',
     points: [
       { title: 'Summary', copy: 'A short restatement of the problem, the method and the findings. Not a second copy of Chapter 1.' },
@@ -372,7 +372,7 @@ export const USE_CASE_PAGES = {
     title: 'Projects that design, build and document a system.',
     description:
       'Computing projects are often titled as a design and implementation. The write-up still has to explain the problem, the literature, the method, what you built, and what you concluded.',
-    secondary: { label: 'Open the chat', to: '/chat' },
+    secondary: { label: 'Chat', to: '/chat' },
     pointsTitle: 'What usually belongs in the report',
     points: [
       { title: 'A real problem', copy: 'Attendance, results, hostel allocation, library circulation, clinic records. The system should answer a problem you can describe.' },
@@ -389,7 +389,7 @@ export const USE_CASE_PAGES = {
     related: [
       { label: 'Chapter 3', to: '/use-cases/chapter-3' },
       { label: 'Chapter 4', to: '/use-cases/chapter-4' },
-      { label: 'Topic generator', to: '/topics' },
+      { label: 'Topics', to: '/topics' },
     ],
   },
   engineering: {
@@ -419,7 +419,7 @@ export const USE_CASE_PAGES = {
     related: [
       { label: 'Methodology', to: '/features/methodology' },
       { label: 'Chapter 4', to: '/use-cases/chapter-4' },
-      { label: 'Topic generator', to: '/topics' },
+      { label: 'Topics', to: '/topics' },
     ],
   },
   business: {

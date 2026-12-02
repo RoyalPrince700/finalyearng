@@ -1,5 +1,5 @@
 const express = require('express');
-const { register, login, getGoogleClientId, googleLogin, getMe, getAllUsers, updateUserRole, updateProfile, updatePassword, deleteAccount } = require('../controllers/authController');
+const { register, login, getGoogleClientId, googleLogin, getMe, getAllUsers, updateUserRole, updateProfile, updatePassword, deleteAccount, forgotPassword, resetPassword, confirmEmail } = require('../controllers/authController');
 const { protect, authorize } = require('../middleware/auth');
 
 const router = express.Router();
@@ -7,6 +7,9 @@ const router = express.Router();
 // Public routes
 router.post('/register', register);
 router.post('/login', login);
+router.post('/forgot-password', forgotPassword);
+router.post('/reset-password', resetPassword);
+router.post('/confirm-email', confirmEmail);
 router.get('/google/client-id', getGoogleClientId);
 router.post('/google', googleLogin);
 
@@ -19,8 +22,5 @@ router.delete('/account', protect, deleteAccount);
 // Admin routes
 router.get('/users', protect, authorize('admin'), getAllUsers);
 router.put('/users/:id/role', protect, authorize('admin'), updateUserRole);
-
-// TODO: Add password reset routes
-// TODO: Add email verification routes
 
 module.exports = router;

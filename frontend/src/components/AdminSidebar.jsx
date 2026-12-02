@@ -115,7 +115,7 @@ const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) 
           className={`${baseNavItemClasses} ${navLayoutClasses} text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900`}
         >
           <LuChevronLeft className="w-4 h-4" />
-          {!collapsed && <span>Back to App</span>}
+          {!collapsed && <span>Home</span>}
         </NavLink>
       </div>
 

@@ -95,7 +95,7 @@ export const ClosingCta = ({ title = 'Start your final year project today.', cop
         <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-neutral-600 dark:text-neutral-300 sm:text-lg">{copy}</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <PrimaryButton onClick={openChat}>Try FinalYearNG</PrimaryButton>
-          {!isAuthenticated && <SecondaryButton to="/signup">Create an account</SecondaryButton>}
+          {!isAuthenticated && <SecondaryButton to="/signup">Sign up</SecondaryButton>}
         </div>
       </div>
     </section>

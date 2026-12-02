@@ -18,7 +18,7 @@ const Wordmark = ({ onClick }) => (
   <Link
     to="/"
     onClick={onClick}
-    className="flex items-center rounded-lg px-1 py-1 text-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:text-white"
+    className="nav-hit rounded-lg px-2 text-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:text-white"
     aria-label="FinalYearNG home"
   >
     <BrandLogo size={30} />
@@ -26,7 +26,7 @@ const Wordmark = ({ onClick }) => (
 );
 
 const MegaPanel = ({ menu, onNavigate }) => (
-  <div className="mx-auto flex max-w-7xl flex-wrap gap-x-20 gap-y-8 px-4 py-8 sm:px-6 lg:px-8">
+  <div className="nav-bar-pad mx-auto flex max-w-7xl flex-wrap gap-x-20 gap-y-8 py-8">
     {menu.columns.map((column) => (
       <div key={column.heading} className="w-72 shrink-0">
         <p className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">{column.heading}</p>
@@ -226,7 +226,7 @@ const PublicNavbar = () => {
   const elevated = Boolean(activeMenu) || mobileOpen;
 
   const primaryCta = isAuthenticated
-    ? { to: '/chat', label: 'Open workspace' }
+    ? { to: '/chat', label: 'Chat' }
     : { to: '/chat', label: 'Try FinalYearNG' };
 
   return (
@@ -240,11 +240,11 @@ const PublicNavbar = () => {
             : 'border-neutral-400/40 bg-white/85 backdrop-blur-xl dark:border-neutral-800/70 dark:bg-neutral-950/85'
         }`}
       >
-        <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
-          <div className="flex items-center gap-1 lg:gap-2">
+        <nav className="nav-bar nav-bar-pad mx-auto flex max-w-7xl items-center justify-between gap-4" aria-label="Main navigation">
+          <div className="flex items-center gap-1 xl:gap-2">
             <Wordmark />
 
-            <ul className="ml-4 hidden items-center lg:flex" role="menubar">
+            <ul className="ml-4 hidden items-center xl:flex" role="menubar">
               {NAV_MENUS.map((menu) => {
                 const isOpen = openMenu === menu.id;
                 return (
@@ -255,7 +255,7 @@ const PublicNavbar = () => {
                       aria-haspopup="true"
                       aria-expanded={isOpen}
                       onClick={() => setOpenMenu(isOpen ? null : menu.id)}
-                      className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                      className={`nav-hit rounded-lg px-4 text-sm font-medium transition-colors ${
                         isOpen
                           ? 'bg-neutral-100 text-neutral-950 dark:bg-neutral-900 dark:text-white'
                           : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white'
@@ -270,7 +270,7 @@ const PublicNavbar = () => {
                 <button
                   type="button"
                   onClick={() => setSearchOpen(true)}
-                  className="ml-1 grid h-8 w-8 place-items-center rounded-lg text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
+                  className="nav-hit ml-1 w-11 rounded-lg text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
                   aria-label="Search (Ctrl+K)"
                   title="Search (Ctrl+K)"
                 >
@@ -280,11 +280,11 @@ const PublicNavbar = () => {
             </ul>
           </div>
 
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden items-center gap-3 xl:flex">
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="rounded-full px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
+                className="nav-hit rounded-full px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
               >
                 Dashboard
               </Link>
@@ -295,9 +295,9 @@ const PublicNavbar = () => {
                   onClick={() => { setLoginOpen((value) => !value); setOpenMenu(null); }}
                   aria-haspopup="true"
                   aria-expanded={loginOpen}
-                  className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
+                  className="nav-hit gap-1.5 rounded-full px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
                 >
-                  Log in
+                  Sign in
                   <LuChevronDown className={`h-3.5 w-3.5 transition-transform ${loginOpen ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
                 {loginOpen && (
@@ -307,7 +307,7 @@ const PublicNavbar = () => {
                       <span className="block text-xs font-normal text-neutral-500 dark:text-neutral-400">Continue where you left off</span>
                     </Link>
                     <Link to="/signup" onClick={closeAll} className="block rounded-xl px-3 py-2 text-sm font-medium text-neutral-950 hover:bg-neutral-100 dark:text-white dark:hover:bg-neutral-900">
-                      Create an account
+                      Sign up
                       <span className="block text-xs font-normal text-neutral-500 dark:text-neutral-400">Free for now</span>
                     </Link>
                   </div>
@@ -318,42 +318,42 @@ const PublicNavbar = () => {
             {!isAuthenticated && (
               <Link
                 to="/signup"
-                className="rounded-full border border-neutral-300 px-4 py-1.5 text-sm font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900"
+                className="nav-hit rounded-full border border-neutral-300 px-5 text-sm font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900"
               >
-                Talk to us
+                Sign up
               </Link>
             )}
 
             <Link
               to={primaryCta.to}
-              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+              className="nav-hit gap-1.5 rounded-full bg-neutral-950 px-5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
             >
               {primaryCta.label}
               <LuArrowUpRight className="h-4 w-4" aria-hidden />
             </Link>
 
-            <ThemeToggle className="!rounded-full !p-1.5" />
+            <ThemeToggle className="!h-11 !w-11 !justify-center !rounded-full !p-0" />
           </div>
 
-          <div className="flex items-center gap-1 lg:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="grid h-9 w-9 place-items-center rounded-full text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900"
+              className="nav-hit w-11 rounded-full text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900"
               aria-label="Search"
             >
               <LuSearch className="h-5 w-5" aria-hidden />
             </button>
             <Link
               to={primaryCta.to}
-              className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-3 py-1.5 text-sm font-medium text-white dark:bg-white dark:text-neutral-950"
+              className="nav-hit gap-1 rounded-full bg-neutral-950 px-4 text-sm font-medium text-white dark:bg-white dark:text-neutral-950"
             >
-              Try
-              <LuArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              {isAuthenticated ? 'Chat' : 'Try'}
+              <LuArrowUpRight className="h-4 w-4" aria-hidden />
             </Link>
             <button
               type="button"
-              className="grid h-9 w-9 place-items-center rounded-full text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900"
+              className="nav-hit w-11 rounded-full text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900"
               onClick={() => setMobileOpen((value) => !value)}
               aria-expanded={mobileOpen}
               aria-controls="mobile-menu"
@@ -367,14 +367,14 @@ const PublicNavbar = () => {
         {activeMenu && (
           <div
             onMouseEnter={cancelClose}
-            className="absolute inset-x-0 top-full hidden border-b border-neutral-400/50 bg-white shadow-[0_24px_48px_-24px_rgba(0,0,0,0.25)] dark:border-neutral-800 dark:bg-neutral-950 lg:block"
+            className="absolute inset-x-0 top-full hidden border-b border-neutral-400/50 bg-white shadow-[0_24px_48px_-24px_rgba(0,0,0,0.25)] dark:border-neutral-800 dark:bg-neutral-950 xl:block"
           >
             <MegaPanel menu={activeMenu} onNavigate={closeAll} />
           </div>
         )}
 
         {mobileOpen && (
-          <div id="mobile-menu" className="absolute inset-x-0 top-full h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-neutral-400/50 bg-white px-4 pb-10 pt-2 dark:border-neutral-800 dark:bg-neutral-950 lg:hidden">
+          <div id="mobile-menu" className="nav-bar-pad absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-neutral-400/50 bg-white pb-10 pt-2 dark:border-neutral-800 dark:bg-neutral-950 xl:hidden">
             <ul className="divide-y divide-neutral-400/50 dark:divide-neutral-800">
               {NAV_MENUS.map((menu) => {
                 const expanded = mobileSection === menu.id;
@@ -397,7 +397,7 @@ const PublicNavbar = () => {
                             <ul className="mt-2 space-y-1">
                               {column.links.map((link) => (
                                 <li key={link.label}>
-                                  <SiteLink to={link.to} onClick={closeAll} className="block py-1.5 text-base text-neutral-800 dark:text-neutral-200">
+                                  <SiteLink to={link.to} onClick={closeAll} className="block py-2.5 text-base text-neutral-800 dark:text-neutral-200">
                                     {link.label}
                                   </SiteLink>
                                 </li>
@@ -424,10 +424,10 @@ const PublicNavbar = () => {
               {!isAuthenticated && (
                 <>
                   <Link to="/signup" onClick={closeAll} className="inline-flex items-center justify-center rounded-full border border-neutral-300 px-4 py-3 text-base font-medium text-neutral-950 dark:border-neutral-700 dark:text-white">
-                    Create an account
+                    Sign up
                   </Link>
                   <Link to="/signin" onClick={closeAll} className="inline-flex items-center justify-center rounded-full px-4 py-3 text-base font-medium text-neutral-700 dark:text-neutral-300">
-                    Log in
+                    Sign in
                   </Link>
                 </>
               )}

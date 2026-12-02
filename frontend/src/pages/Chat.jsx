@@ -247,6 +247,7 @@ const Chat = () => {
         headerTitle="AI Assistant"
         headerSubtitle="FinalYearNG AI - Your project writing companion"
         showHeader={true}
+        variant="hero"
       />
     </div>
   );

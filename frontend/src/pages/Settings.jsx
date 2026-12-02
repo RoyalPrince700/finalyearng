@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getUniversities, getFaculties, getDepartments } from '../constants/universities';
-import { LuSave, LuUser, LuMail, LuBuilding, LuBookOpen, LuGraduationCap, LuTriangleAlert, LuTrash2, LuEye, LuEyeOff, LuSun, LuMoon, LuMonitor } from 'react-icons/lu';
+import { LuSave, LuUser, LuMail, LuBuilding, LuBookOpen, LuGraduationCap, LuTriangleAlert, LuTrash2, LuEye, LuEyeOff, LuSun, LuMoon, LuMonitor, LuX } from 'react-icons/lu';
 import { useTheme } from '../context/ThemeContext';
 import SuccessModal from '../components/SuccessModal';
 import DeleteAccountModal from '../components/DeleteAccountModal';
@@ -174,9 +174,20 @@ const Settings = () => {
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="max-w-4xl mx-auto p-6">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">Settings</h1>
-          <p className="text-neutral-600 dark:text-neutral-400">Manage your account settings and preferences</p>
+        <div className="mb-8 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">Settings</h1>
+            <p className="text-neutral-600 dark:text-neutral-400">Manage your account settings and preferences</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/chat')}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white transition-colors"
+            aria-label="Close settings and return to chat"
+            title="Close"
+          >
+            <LuX className="h-5 w-5" />
+          </button>
         </div>
 
         <div className="card mb-8">

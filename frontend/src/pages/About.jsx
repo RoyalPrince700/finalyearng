@@ -102,8 +102,8 @@ const About = () => {
       >
         <div className="mt-10 flex flex-wrap gap-3">
           {[
-            { label: 'Universities we cover', to: '/universities' },
-            { label: 'Chapter guides', to: '/use-cases/chapter-1' },
+            { label: 'Universities', to: '/universities' },
+            { label: 'Chapter 1', to: '/use-cases/chapter-1' },
             { label: 'Computer Science and IT', to: '/use-cases/computer-science' },
             { label: 'Business and Management', to: '/use-cases/business' },
             { label: 'Education and Social Sciences', to: '/use-cases/education' },

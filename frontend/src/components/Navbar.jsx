@@ -8,13 +8,13 @@ const Navbar = ({ onMenuClick }) => {
   const { user } = useAuth();
 
   return (
-    <nav className="bg-white dark:bg-neutral-950 border-b border-neutral-200 dark:border-neutral-800 h-14 shrink-0">
-      <div className="h-full w-full px-4 sm:px-6 lg:px-8">
+    <nav className="nav-bar border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="nav-bar-pad h-full w-full">
         <div className="flex h-full items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               type="button"
-              className="md:hidden p-2 -ml-2 rounded-2xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500 shrink-0"
+              className="nav-hit -ml-2 w-11 shrink-0 rounded-2xl text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white md:hidden"
               onClick={onMenuClick}
               aria-label="Open menu"
             >
@@ -24,12 +24,12 @@ const Navbar = ({ onMenuClick }) => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <ThemeToggle />
+            <ThemeToggle className="!h-11 !w-11 !justify-center !p-0" />
             {user ? (
               user.role === 'admin' && (
                 <Link
                   to="/admin"
-                  className="hidden md:flex items-center gap-2 px-3 py-2 rounded-2xl text-sm font-medium text-white bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white transition-colors"
+                  className="nav-hit hidden gap-2 rounded-2xl bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white md:flex"
                 >
                   <LuLayoutDashboard className="w-4 h-4" />
                   Admin Dashboard
@@ -39,13 +39,13 @@ const Navbar = ({ onMenuClick }) => {
               <>
                 <Link
                   to="/signin"
-                  className="px-3 py-2 rounded-2xl text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-800 transition-colors"
+                  className="nav-hit rounded-2xl px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/signup"
-                  className="px-3 py-2 rounded-2xl text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 transition-colors"
+                  className="nav-hit rounded-2xl bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
                 >
                   Sign up
                 </Link>

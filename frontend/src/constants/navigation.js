@@ -12,8 +12,8 @@ export const NAV_MENUS = [
         heading: 'Workspace',
         links: [
           { label: 'AI chat', description: 'Ask anything about your final year project.', to: '/chat' },
-          { label: 'Topic generator', description: 'Department-specific project ideas in seconds.', to: '/topics' },
-          { label: 'Project editor', description: 'Write, refine and export chapters.', to: '/dashboard' },
+          { label: 'Topics', description: 'Department-specific project ideas in seconds.', to: '/topics' },
+          { label: 'Dashboard', description: 'Write, refine and export chapters.', to: '/dashboard' },
           { label: 'Saved content', description: 'Keep outlines, drafts and references together.', to: '/saved-content' },
         ],
       },
@@ -84,9 +84,10 @@ export const NAV_MENUS = [
         heading: 'FinalYearNG',
         links: [
           { label: 'About', description: 'Why we built an AI assistant for Nigerian students.', to: '/about' },
+          { label: 'Contact', description: 'Questions about the workspace or your account.', to: '/contact' },
           { label: 'Universities', description: 'Coverage across Nigerian institutions.', to: '/universities' },
           { label: 'Features', description: 'Drafting, reviews, references and export.', to: '/features' },
-          { label: 'Create an account', description: 'Free for now.', to: '/signup' },
+          { label: 'Sign up', description: 'Free for now.', to: '/signup' },
         ],
       },
     ],
@@ -98,8 +99,8 @@ export const FOOTER_COLUMNS = [
     heading: 'Product',
     links: [
       { label: 'AI chat', to: '/chat' },
-      { label: 'Topic generator', to: '/topics' },
-      { label: 'Project editor', to: '/dashboard' },
+      { label: 'Topics', to: '/topics' },
+      { label: 'Dashboard', to: '/dashboard' },
       { label: 'Saved content', to: '/saved-content' },
       { label: 'Features', to: '/features' },
     ],
@@ -128,9 +129,10 @@ export const FOOTER_COLUMNS = [
     heading: 'Company',
     links: [
       { label: 'About', to: '/about' },
+      { label: 'Contact', to: '/contact' },
       { label: 'Academic integrity', to: '/academic-integrity' },
       { label: 'Sign in', to: '/signin' },
-      { label: 'Create an account', to: '/signup' },
+      { label: 'Sign up', to: '/signup' },
     ],
   },
 ];
