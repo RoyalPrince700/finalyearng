@@ -4,6 +4,13 @@ export const SITE_URL = 'https://finalyearng.com';
 
 export const SITE_NAME = 'FinalYearNG';
 
+export const SOCIAL_LINKS = {
+  facebook: 'https://www.facebook.com/finalyearng',
+  instagram: 'https://www.instagram.com/finalyearng_/',
+  tiktok: 'https://www.tiktok.com/@finalyearng',
+  twitter: 'https://x.com/finalyearng_',
+};
+
 export const DEFAULT_TITLE = 'FinalYearNG: AI Final Year Project Assistant for Nigerian Students';
 
 export const DEFAULT_DESCRIPTION =

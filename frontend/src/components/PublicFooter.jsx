@@ -1,9 +1,14 @@
 import { Link } from 'react-router-dom';
+import { FaFacebook, FaInstagram, FaTiktok, FaXTwitter } from 'react-icons/fa6';
 import { LuArrowUpRight } from 'react-icons/lu';
 import { FOOTER_COLUMNS } from '../constants/navigation';
+import { SOCIAL_LINKS } from '../constants/site';
 import SiteLink from './SiteLink';
 import ThemeToggle from './ThemeToggle';
 import { BrandLogo } from './brand/Logo';
+
+const socialIconClass =
+  'inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:text-neutral-400 dark:hover:border-white dark:hover:text-white';
 
 const PublicFooter = () => {
   const year = new Date().getFullYear();
@@ -26,6 +31,44 @@ const PublicFooter = () => {
               Start a chat
               <LuArrowUpRight className="h-4 w-4" aria-hidden />
             </Link>
+            <div className="mt-5 flex items-center gap-2">
+              <a
+                href={SOCIAL_LINKS.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={socialIconClass}
+                aria-label="FinalYearNG on Facebook"
+              >
+                <FaFacebook className="h-4 w-4" aria-hidden />
+              </a>
+              <a
+                href={SOCIAL_LINKS.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={socialIconClass}
+                aria-label="FinalYearNG on Instagram"
+              >
+                <FaInstagram className="h-4 w-4" aria-hidden />
+              </a>
+              <a
+                href={SOCIAL_LINKS.tiktok}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={socialIconClass}
+                aria-label="FinalYearNG on TikTok"
+              >
+                <FaTiktok className="h-4 w-4" aria-hidden />
+              </a>
+              <a
+                href={SOCIAL_LINKS.twitter}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={socialIconClass}
+                aria-label="FinalYearNG on X (Twitter)"
+              >
+                <FaXTwitter className="h-4 w-4" aria-hidden />
+              </a>
+            </div>
           </div>
 
           {FOOTER_COLUMNS.map((column) => (
