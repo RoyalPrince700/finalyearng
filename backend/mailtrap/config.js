@@ -1,17 +1,25 @@
 const nodemailer = require('nodemailer');
 
-const getClientUrl = () => {
-  const configured = (process.env.CLIENT_URL || '').trim().replace(/\/$/, '');
+const normalizeUrl = (value) => String(value || '').trim().replace(/\/$/, '');
 
-  if (configured) {
-    return configured;
+const isLocalUrl = (value) => /localhost|127\.0\.0\.1/i.test(value);
+
+// Every link in a mail template is built from APP_URL.
+// CLIENT_URL stays the browser origin for CORS and can be localhost in development.
+const getAppUrl = () => {
+  const appUrl = normalizeUrl(process.env.APP_URL);
+  const clientUrl = normalizeUrl(process.env.CLIENT_URL);
+  const selected = appUrl || clientUrl;
+
+  if (!selected) {
+    throw new Error('Set APP_URL to the public site URL. Every link in mail is built from it.');
   }
 
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Set CLIENT_URL to the production frontend URL on Render.');
+  if (process.env.NODE_ENV === 'production' && isLocalUrl(selected)) {
+    throw new Error('APP_URL points at localhost. Set APP_URL to the production site URL.');
   }
 
-  return 'http://localhost:5173';
+  return selected;
 };
 
 const getFromAddress = () => {
@@ -41,14 +49,21 @@ const mailConfig = {
   get from() {
     return getFromAddress();
   },
+  get appUrl() {
+    return getAppUrl();
+  },
   get clientUrl() {
-    return getClientUrl();
+    return getAppUrl();
+  },
+  get siteUrl() {
+    return getAppUrl();
+  },
+  get logoUrl() {
+    return `${getAppUrl()}/brand/logo-horizontal.png`;
   },
   get adminMail() {
     return (process.env.ADMIN_MAIL || '').trim();
   },
-  siteUrl: 'https://finalyearng.com',
-  logoUrl: 'https://finalyearng.com/brand/logo-horizontal.png',
 };
 
 let transporter;

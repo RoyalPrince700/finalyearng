@@ -72,7 +72,7 @@ const register = async (req, res) => {
       }
     );
 
-    const confirmUrl = `${mailConfig.clientUrl}/confirm-email?token=${confirmToken}`;
+    const confirmUrl = `${mailConfig.appUrl}/confirm-email?token=${confirmToken}`;
 
     try {
       await Promise.all([
@@ -80,7 +80,7 @@ const register = async (req, res) => {
         sendConfirmEmail({ name: user.name, email: user.email, confirmUrl })
       ]);
     } catch (mailError) {
-      console.error('Signup email error:', mailError.message);
+      console.error('Signup email error:', mailError.response || mailError.message);
     }
 
     // Generate token
@@ -529,7 +529,7 @@ const forgotPassword = async (req, res) => {
         }
       );
 
-      const resetUrl = `${mailConfig.clientUrl}/reset-password?token=${token}`;
+      const resetUrl = `${mailConfig.appUrl}/reset-password?token=${token}`;
       await sendForgotPasswordEmail({
         name: user.name,
         email: user.email,

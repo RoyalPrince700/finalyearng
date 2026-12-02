@@ -59,7 +59,7 @@ const layout = ({ preview, eyebrow, title, body, buttonLabel, buttonUrl, note })
         <p style="max-width:560px;margin:20px auto 0;font-family:'Noto Sans','Segoe UI',system-ui,sans-serif;font-size:12px;line-height:18px;color:#8a8a8a;text-align:center;">
           FinalYear<span style="color:#059669;">NG</span>
           &nbsp;&middot;&nbsp;
-          <a href="${mailConfig.siteUrl}" style="color:#059669;text-decoration:none;">finalyearng.com</a>
+          <a href="${escapeHtml(mailConfig.appUrl)}" style="color:#059669;text-decoration:none;">${escapeHtml(siteLabel())}</a>
         </p>
       </td>
     </tr>
@@ -67,12 +67,20 @@ const layout = ({ preview, eyebrow, title, body, buttonLabel, buttonUrl, note })
 </body>
 </html>`;
 
+const siteLabel = () => {
+  try {
+    return new URL(mailConfig.appUrl).host;
+  } catch (error) {
+    return mailConfig.appUrl;
+  }
+};
+
 const paragraph = (text) =>
   `<p style="margin:0 0 12px;">${escapeHtml(text)}</p>`;
 
 const welcomeTemplate = ({ name }) => {
   const greeting = firstName(name);
-  const openUrl = mailConfig.clientUrl;
+  const openUrl = mailConfig.appUrl;
 
   return {
     subject: 'Welcome to FinalYearNG',
