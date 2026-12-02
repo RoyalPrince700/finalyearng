@@ -1,0 +1,90 @@
+import { Link } from 'react-router-dom';
+import MarketingPageShell from './MarketingPageShell';
+
+const fieldClass =
+  'block w-full rounded-2xl border border-neutral-400/50 bg-white px-4 py-3 text-base text-neutral-950 placeholder:text-neutral-500 transition-colors focus:border-neutral-950 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:disabled:bg-neutral-900 dark:disabled:text-neutral-500';
+
+export const AuthPage = ({ eyebrow, title, description, points, children }) => (
+  <MarketingPageShell>
+    <section className="relative px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute left-1/2 top-0 h-[32rem] w-[32rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(5,150,105,0.12),transparent)] dark:bg-[radial-gradient(closest-side,rgba(52,211,153,0.09),transparent)]" />
+      </div>
+
+      <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-20">
+        <div className="lg:sticky lg:top-24">
+          {eyebrow && <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{eyebrow}</p>}
+          <h1 className="mt-3 text-4xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
+            {title}
+          </h1>
+          {description && (
+            <p className="mt-5 max-w-md text-base leading-7 text-neutral-600 dark:text-neutral-300 sm:text-lg">{description}</p>
+          )}
+          {points?.length > 0 && (
+            <ul className="mt-10 hidden divide-y divide-neutral-400/50 border-y border-neutral-400/50 dark:divide-neutral-800 dark:border-neutral-800 lg:block">
+              {points.map((point) => (
+                <li key={point.title} className="py-5">
+                  <h2 className="text-base font-medium text-neutral-950 dark:text-white">{point.title}</h2>
+                  <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{point.copy}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-[2rem] border border-neutral-400/50 bg-neutral-100/60 p-5 sm:p-8 dark:border-neutral-800 dark:bg-neutral-900/60">
+          {children}
+        </div>
+      </div>
+    </section>
+  </MarketingPageShell>
+);
+
+export const AuthField = ({ id, label, hint, children }) => (
+  <div>
+    <label htmlFor={id} className="block text-sm font-medium text-neutral-950 dark:text-white">
+      {label}
+    </label>
+    <div className="mt-2">{children}</div>
+    {hint && <p className="mt-2 text-xs leading-5 text-neutral-500 dark:text-neutral-400">{hint}</p>}
+  </div>
+);
+
+export const AuthInput = ({ className = '', ...props }) => (
+  <input {...props} className={`${fieldClass} ${className}`} />
+);
+
+export const AuthSelect = ({ className = '', ...props }) => (
+  <select {...props} className={`${fieldClass} ${className}`} />
+);
+
+export const AuthSubmit = ({ loading, children, loadingLabel }) => (
+  <button
+    type="submit"
+    disabled={loading}
+    className="inline-flex w-full items-center justify-center rounded-full bg-neutral-950 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+  >
+    {loading ? loadingLabel : children}
+  </button>
+);
+
+export const AuthError = ({ children }) => {
+  if (!children) return null;
+
+  return (
+    <div
+      role="alert"
+      className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+    >
+      {children}
+    </div>
+  );
+};
+
+export const AuthSwitch = ({ to, children }) => (
+  <p className="text-center text-sm text-neutral-600 dark:text-neutral-400">
+    <Link to={to} className="font-medium text-neutral-950 underline-offset-4 hover:underline dark:text-white">
+      {children}
+    </Link>
+  </p>
+);

@@ -41,31 +41,36 @@ export default {
           200: '#f5f5f5',
           300: '#f0f0f0',
           400: '#d1d1d1',
-          500: '#9ca3af',
-          600: '#6b7280',
-          700: '#4b5563',
-          800: '#374151',
-          900: '#111827',
+          // True (non-blue-cast) neutrals so dark surfaces match the logo ink (#0a0a0a).
+          500: '#8a8a8a',
+          600: '#5f5f5f',
+          700: '#404040',
+          800: '#262626',
+          900: '#171717',
         },
-        // Accent colors for highlights and links
+        // Accent colors for highlights and links — brand green from the
+        // Capstone logo (600 on light grounds, 400 on dark). Keep in sync with
+        // components/brand/Logo.jsx and graphics/.../finalYearNgTokens.js.
         accent: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#ecfdf5',
+          100: '#d1fae5',
+          200: '#a7f3d0',
+          300: '#6ee7b7',
+          400: '#34d399',
+          500: '#10b981',
+          600: '#059669',
+          700: '#047857',
+          800: '#065f46',
+          900: '#064e3b',
         },
         // Status colors
-        success: '#10b981',
+        success: '#059669',
         warning: '#f59e0b',
         error: '#ef4444',
       },
       fontFamily: {
+        // Brand wordmark only (Manrope ExtraBold) — see components/brand/Logo.jsx
+        display: ['Manrope', 'Noto Sans', 'system-ui', 'sans-serif'],
         sans: [
           'Noto Sans',
           'system-ui',
@@ -139,10 +144,16 @@ export default {
           '0%, 100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
           '50%': { transform: 'translate3d(6%, -8%, 0) scale(1.12)' },
         },
+        marquee: {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
       },
       animation: {
         aura: 'aura 16s ease-in-out infinite',
         'aura-slow': 'aura 22s ease-in-out infinite reverse',
+        marquee: 'marquee 70s linear infinite',
+        'marquee-reverse': 'marquee 85s linear infinite reverse',
       },
     },
   },

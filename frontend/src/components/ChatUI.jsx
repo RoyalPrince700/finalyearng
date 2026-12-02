@@ -5,6 +5,7 @@ import { handleDownloadDocx, handleDownloadPdf } from '../utils/downloadUtils';
 import { LuArrowUp } from 'react-icons/lu';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
+import { BrandMark } from './brand/Logo';
 
 const ChatUI = ({
   projectId,
@@ -207,6 +208,7 @@ const ChatUI = ({
       {isEmptyChat ? (
         <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-10">
           <div className="w-full max-w-2xl">
+            <BrandMark size={44} className="mx-auto mb-6 text-neutral-900 dark:text-white" title="FinalYearNG" />
             <p
               className={`mb-8 min-h-[2rem] text-center text-xl sm:text-2xl font-medium tracking-tight text-neutral-700 dark:text-neutral-300 transition-opacity duration-300 ease-out ${
                 showTypewriterPrompt ? 'opacity-100' : 'pointer-events-none opacity-0'
@@ -234,6 +236,14 @@ const ChatUI = ({
               }`}
             >
               <div className="w-full max-w-3xl flex">
+                {message.role === 'assistant' && (
+                  <span
+                    className="mr-3 mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white"
+                    aria-hidden="true"
+                  >
+                    <BrandMark size={15} />
+                  </span>
+                )}
                 <div
                   className={`message-bubble ${
                     message.role === 'user'

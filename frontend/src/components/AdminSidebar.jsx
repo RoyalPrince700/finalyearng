@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggle from './ThemeToggle';
+import { BrandLogo, BrandMark } from './brand/Logo';
 import {
   LuLayoutDashboard,
   LuUsers,
@@ -62,10 +63,13 @@ const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) 
 
       <div className="p-4 border-b border-neutral-200 dark:border-neutral-800">
         {!collapsed ? (
-          <h2 className="text-lg font-bold text-neutral-800 dark:text-neutral-100">Admin Panel</h2>
+          <div className="flex flex-col gap-1.5 text-neutral-900 dark:text-neutral-100">
+            <BrandLogo size={26} />
+            <span className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">Admin panel</span>
+          </div>
         ) : (
-          <div className="flex justify-center">
-             <span className="font-bold text-lg">AP</span>
+          <div className="flex justify-center text-neutral-900 dark:text-neutral-100" title="FinalYearNG admin">
+            <BrandMark size={26} />
           </div>
         )}
       </div>

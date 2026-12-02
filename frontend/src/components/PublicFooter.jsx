@@ -1,25 +1,67 @@
 import { Link } from 'react-router-dom';
+import { LuArrowUpRight } from 'react-icons/lu';
+import { FOOTER_COLUMNS } from '../constants/navigation';
+import SiteLink from './SiteLink';
+import ThemeToggle from './ThemeToggle';
+import { BrandLogo } from './brand/Logo';
 
 const PublicFooter = () => {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
-      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-sm text-neutral-600 dark:text-neutral-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-        <p>&copy; {year} FinalYearNG. Built to support academic project work.</p>
-        <div className="flex items-center gap-4">
-          <Link
-            to="/privacy-policy"
-            className="font-medium text-accent-600 transition-colors hover:text-accent-700"
-          >
-            Privacy Policy
-          </Link>
-          <Link
-            to="/signin"
-            className="transition-colors hover:text-neutral-900 dark:hover:text-neutral-100"
-          >
-            Sign in
-          </Link>
+    <footer className="border-t border-neutral-400/50 bg-white dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
+          <div className="max-w-xs">
+            <Link to="/" className="inline-flex text-neutral-950 dark:text-white" aria-label="FinalYearNG home">
+              <BrandLogo size={32} />
+            </Link>
+            <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+              An AI workspace for undergraduate research. Generate topics, draft chapters, plan literature reviews and export project work.
+            </p>
+            <Link
+              to="/chat"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900"
+            >
+              Start a chat
+              <LuArrowUpRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </div>
+
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.heading}>
+              <p className="text-sm font-medium text-neutral-950 dark:text-white">{column.heading}</p>
+              <ul className="mt-4 space-y-2.5">
+                {column.links.map((link) => (
+                  <li key={link.label}>
+                    <SiteLink
+                      to={link.to}
+                      className="text-sm text-neutral-600 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
+                    >
+                      {link.label}
+                    </SiteLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-14 flex flex-col gap-4 border-t border-neutral-400/50 pt-6 text-sm text-neutral-500 dark:border-neutral-800 dark:text-neutral-400 sm:flex-row sm:items-center sm:justify-between">
+          <p>&copy; {year} FinalYearNG. All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link to="/privacy-policy" className="transition-colors hover:text-neutral-950 dark:hover:text-white">
+              Privacy policy
+            </Link>
+            <Link to="/academic-integrity" className="transition-colors hover:text-neutral-950 dark:hover:text-white">
+              Academic integrity
+            </Link>
+            <span className="hidden text-neutral-300 dark:text-neutral-700 sm:inline">|</span>
+            <span className="inline-flex items-center gap-1">
+              English (Nigeria)
+            </span>
+            <ThemeToggle showLabel className="!rounded-full !px-2 !py-1 text-xs" />
+          </div>
         </div>
       </div>
     </footer>

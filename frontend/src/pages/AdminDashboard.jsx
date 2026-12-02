@@ -21,7 +21,7 @@ const AdminDashboard = () => {
     if (!loading && !isAuthenticated) {
       navigate('/signin');
     } else if (!loading && user?.role !== 'admin') {
-      navigate('/');
+      navigate('/chat');
     }
   }, [loading, isAuthenticated, user, navigate]);
 
@@ -73,7 +73,7 @@ const AdminDashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-blue-100 rounded-2xl text-blue-600">
+            <div className="p-3 bg-accent-100 rounded-2xl text-accent-700">
               <LuUser className="w-6 h-6" />
             </div>
             <span className="text-sm font-medium text-green-600 bg-green-50 px-2 py-1 rounded-full">+12%</span>
@@ -192,7 +192,7 @@ const AdminDashboard = () => {
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize
                       ${u.role === 'admin' ? 'bg-purple-100 text-purple-800' : 
-                        u.role === 'lecturer' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
+                        u.role === 'lecturer' ? 'bg-accent-100 text-accent-800' : 'bg-neutral-200 text-neutral-700'}`}>
                       {u.role}
                     </span>
                   </td>

@@ -171,7 +171,7 @@ const ProjectEditor = () => {
     return (
       <div className="text-center py-12">
         <p className="text-neutral-600">Project not found</p>
-        <button onClick={() => navigate('/')} className="btn btn-primary mt-4">
+        <button onClick={() => navigate('/chat')} className="btn btn-primary mt-4">
           Back to Dashboard
         </button>
       </div>
@@ -478,7 +478,7 @@ const ProjectEditor = () => {
                 💾 Save Draft
               </button>
               <button
-                onClick={() => navigate('/')}
+                onClick={() => navigate('/chat')}
                 className="w-full btn btn-secondary text-left"
               >
                 ← Back to Dashboard

@@ -66,7 +66,7 @@ const Dashboard = () => {
     if (!message || !message.trim()) return;
 
     if (!isAuthenticated) {
-      navigate('/signin', { state: { from: '/' } });
+      navigate('/signin', { state: { from: '/chat' } });
       return;
     }
 

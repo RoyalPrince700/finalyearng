@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import { useAuth } from '../context/AuthContext';
 import { getUniversities, getFaculties, getDepartments } from '../constants/universities';
-import PublicFooter from '../components/PublicFooter';
-import ThemeToggle from '../components/ThemeToggle';
+import { AuthError, AuthField, AuthInput, AuthPage, AuthSelect, AuthSubmit, AuthSwitch } from '../components/AuthPage';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -82,7 +81,7 @@ const Register = () => {
       });
 
       if (result.success) {
-        navigate('/');
+        navigate('/chat');
       } else {
         setError(result.message);
       }
@@ -94,214 +93,157 @@ const Register = () => {
   };
 
   return (
-    <div className="relative flex h-screen w-full flex-col overflow-hidden bg-neutral-50 dark:bg-neutral-950">
-      <div className="absolute right-4 top-4 z-10 sm:right-6">
-        <ThemeToggle />
-      </div>
-      <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
-        <div className="flex justify-center py-12 px-4 pb-8 sm:px-6 lg:px-8">
-          <div className="max-w-md w-full space-y-8">
-        <div className="text-center">
-          <Link
-            to="/"
-            className="avatar avatar-lg mx-auto bg-primary-900 dark:bg-neutral-100 inline-flex transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
-            aria-label="Go to FinalYearNG home"
+    <AuthPage
+      eyebrow="Get started"
+      title="Create your FinalYearNG account."
+      description="Pick your institution, faculty and department so topics and drafts match your academic context."
+      points={[
+        { title: 'Department-aware topics', copy: 'Research ideas are filtered by your university, faculty and department.' },
+        { title: 'Five-chapter drafts', copy: 'Structure Chapter 1 to 5 in the format Nigerian universities expect.' },
+        { title: 'Free to start', copy: 'Create an account and begin generating topics, outlines and chapter drafts.' },
+      ]}
+    >
+      <form className="space-y-5" onSubmit={handleSubmit}>
+        <AuthError>{error}</AuthError>
+
+        <AuthField
+          id="name"
+          label="Full name"
+          hint="Used for attribution in your project writing and reports."
+        >
+          <AuthInput
+            id="name"
+            name="name"
+            type="text"
+            autoComplete="name"
+            required
+            placeholder="Enter your full name"
+            value={formData.name}
+            onChange={handleChange}
+          />
+        </AuthField>
+
+        <AuthField id="university" label="University">
+          <AuthSelect
+            id="university"
+            name="university"
+            required
+            value={formData.university}
+            onChange={handleChange}
           >
-            <span className="text-white dark:text-neutral-900 font-bold text-xl">FY</span>
-          </Link>
-          <h2 className="mt-6 text-3xl font-extrabold text-neutral-900 dark:text-neutral-100">
-            Create your account
-          </h2>
-          <p className="mt-2 text-center text-sm text-neutral-600 dark:text-neutral-400">
-            Already have an account?{' '}
-            <Link to="/signin" className="font-medium text-primary-600 hover:text-primary-500">
-              Sign in here
-            </Link>
-          </p>
-        </div>
+            <option value="">Select your university</option>
+            {getUniversities().map((university) => (
+              <option key={university} value={university}>
+                {university}
+              </option>
+            ))}
+          </AuthSelect>
+        </AuthField>
 
-        <form className="form-container mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="alert alert-error">
-              {error}
-            </div>
-          )}
+        <AuthField id="faculty" label="Faculty">
+          <AuthSelect
+            id="faculty"
+            name="faculty"
+            required
+            value={formData.faculty}
+            onChange={handleChange}
+            disabled={!formData.university}
+          >
+            <option value="">Select your faculty</option>
+            {availableFaculties.map((faculty) => (
+              <option key={faculty} value={faculty}>
+                {faculty}
+              </option>
+            ))}
+          </AuthSelect>
+        </AuthField>
 
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-neutral-700">
-                Full Name
-              </label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                required
-                className="input mt-1"
-                placeholder="Enter your full name"
-                value={formData.name}
-                onChange={handleChange}
-              />
-              <p className="mt-1 text-xs text-neutral-500">
-                Your full name will be used for proper attribution in your academic project writing and reports.
-              </p>
-            </div>
+        <AuthField id="department" label="Department">
+          <AuthSelect
+            id="department"
+            name="department"
+            required
+            value={formData.department}
+            onChange={handleChange}
+            disabled={!formData.faculty}
+          >
+            <option value="">Select your department</option>
+            {availableDepartments.map((department) => (
+              <option key={department} value={department}>
+                {department}
+              </option>
+            ))}
+          </AuthSelect>
+        </AuthField>
 
-            <div>
-              <label htmlFor="university" className="block text-sm font-medium text-neutral-700">
-                University
-              </label>
-              <select
-                id="university"
-                name="university"
-                required
-                className="input mt-1"
-                value={formData.university}
-                onChange={handleChange}
-              >
-                {getUniversities().map((university) => (
-                  <option key={university} value={university}>
-                    {university}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <AuthField id="email" label="Email address">
+          <AuthInput
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="you@university.edu.ng"
+            value={formData.email}
+            onChange={handleChange}
+          />
+        </AuthField>
 
-            <div>
-              <label htmlFor="faculty" className="block text-sm font-medium text-neutral-700">
-                Faculty
-              </label>
-              <select
-                id="faculty"
-                name="faculty"
-                required
-                className="input mt-1"
-                value={formData.faculty}
-                onChange={handleChange}
-                disabled={!formData.university}
-              >
-                <option value="">Select your faculty</option>
-                {availableFaculties.map((faculty) => (
-                  <option key={faculty} value={faculty}>
-                    {faculty}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="department" className="block text-sm font-medium text-neutral-700">
-                Department
-              </label>
-              <select
-                id="department"
-                name="department"
-                required
-                className="input mt-1"
-                value={formData.department}
-                onChange={handleChange}
-                disabled={!formData.faculty}
-              >
-                <option value="">Select your department</option>
-                {availableDepartments.map((department) => (
-                  <option key={department} value={department}>
-                    {department}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-neutral-700">
-                Email address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                className="input mt-1"
-                placeholder="Enter your email"
-                value={formData.email}
-                onChange={handleChange}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-neutral-700">
-                Password
-              </label>
-              <div className="relative mt-1">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  className="input pr-10"
-                  placeholder="Create a password"
-                  value={formData.password}
-                  onChange={handleChange}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-500 hover:text-neutral-700"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <LuEyeOff className="w-5 h-5" /> : <LuEye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-neutral-700">
-                Confirm Password
-              </label>
-              <div className="relative mt-1">
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  required
-                  className="input pr-10"
-                  placeholder="Confirm your password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-500 hover:text-neutral-700"
-                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                >
-                  {showConfirmPassword ? <LuEyeOff className="w-5 h-5" /> : <LuEye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div>
+        <AuthField id="password" label="Password">
+          <div className="relative">
+            <AuthInput
+              id="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              required
+              className="pr-12"
+              placeholder="Create a password"
+              value={formData.password}
+              onChange={handleChange}
+            />
             <button
-              type="submit"
-              className="w-full btn btn-primary"
-              disabled={loading}
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute inset-y-0 right-0 flex items-center rounded-full px-4 text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              {loading ? 'Creating account...' : 'Create account'}
+              {showPassword ? <LuEyeOff className="h-5 w-5" /> : <LuEye className="h-5 w-5" />}
             </button>
           </div>
+        </AuthField>
 
-          <div className="text-center">
-            <Link to="/signin" className="text-sm text-primary-600 hover:text-primary-500">
-              Already have an account? Sign in
-            </Link>
+        <AuthField id="confirmPassword" label="Confirm password">
+          <div className="relative">
+            <AuthInput
+              id="confirmPassword"
+              name="confirmPassword"
+              type={showConfirmPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              required
+              className="pr-12"
+              placeholder="Confirm your password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword((prev) => !prev)}
+              className="absolute inset-y-0 right-0 flex items-center rounded-full px-4 text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
+              aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+            >
+              {showConfirmPassword ? <LuEyeOff className="h-5 w-5" /> : <LuEye className="h-5 w-5" />}
+            </button>
           </div>
-        </form>
-          </div>
-        </div>
-      </main>
-      <PublicFooter />
-    </div>
+        </AuthField>
+
+        <AuthSubmit loading={loading} loadingLabel="Creating account...">
+          Create account
+        </AuthSubmit>
+
+        <AuthSwitch to="/signin">Already have an account? Sign in</AuthSwitch>
+      </form>
+    </AuthPage>
   );
 };
 

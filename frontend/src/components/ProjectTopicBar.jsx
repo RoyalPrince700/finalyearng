@@ -82,7 +82,7 @@ const ProjectTopicBar = ({ className = '' }) => {
 
   const startEditingTopic = () => {
     if (!user) {
-      navigate('/signin', { state: { from: '/' } });
+      navigate('/signin', { state: { from: '/chat' } });
       return;
     }
     setTempTopic(projectTopic);

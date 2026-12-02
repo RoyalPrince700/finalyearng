@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  LuSparkles,
   LuSettings,
   LuLogOut,
   LuChevronLeft,
@@ -11,6 +10,7 @@ import {
   LuSave
 } from 'react-icons/lu';
 import { conversationAPI } from '../api/api';
+import { BrandLogo, BrandMark } from './brand/Logo';
 
 const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) => {
   const { user, logout } = useAuth();
@@ -117,7 +117,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
 
       // If user is currently viewing this conversation, send them back to dashboard
       if (window.location.pathname.startsWith('/conversations')) {
-        navigate('/');
+        navigate('/chat');
       }
     } catch (error) {
       console.error('Failed to delete conversation:', error);
@@ -153,24 +153,20 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           <button
             type="button"
             onClick={onToggle}
-            className="hidden md:flex w-full h-full items-center justify-center rounded-2xl text-primary-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-            title="Expand sidebar – FinalYearNG AI"
+            className="hidden md:flex w-full h-full items-center justify-center rounded-2xl text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            title="Expand sidebar – FinalYearNG"
             aria-label="Expand sidebar"
           >
-            <LuSparkles className="w-5 h-5" />
+            <BrandMark size={26} />
           </button>
         ) : (
           <Link
             to="/"
-            className="flex flex-col min-w-0 flex-1"
+            className="flex items-center min-w-0 flex-1 text-neutral-900 dark:text-neutral-100"
             onClick={() => isMobileOpen && onMobileClose && onMobileClose()}
+            aria-label="FinalYearNG home"
           >
-            <span className="text-sm font-semibold leading-tight text-neutral-900 dark:text-neutral-100 truncate">
-              FinalYearNG
-            </span>
-            <span className="text-xs text-neutral-500 truncate">
-              AI Project Assistant
-            </span>
+            <BrandLogo size={28} />
           </Link>
         )}
 
@@ -193,7 +189,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
         {/* Navigation Links */}
       <nav className="px-2 py-4 flex-1 overflow-y-auto space-y-1 text-sm">
         <NavLink
-          to="/"
+          to="/chat"
           state={{ resetChat: true }}
           onClick={() => isMobileOpen && onMobileClose && onMobileClose()}
           className={({ isActive }) =>

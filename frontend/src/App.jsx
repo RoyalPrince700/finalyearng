@@ -8,6 +8,13 @@ import AuthenticatedLayout from './components/AuthenticatedLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import Home from './pages/Home';
+import About from './pages/About';
+import Universities from './pages/Universities';
+import Faq from './pages/Faq';
+import PromptExamples from './pages/PromptExamples';
+import Features from './pages/Features';
+import UseCases, { AcademicIntegrity, HowItWorks } from './pages/UseCases';
 import Dashboard from './pages/Dashboard';
 import TopicGenerator from './pages/TopicGenerator';
 import ProjectEditor from './pages/ProjectEditor';
@@ -55,10 +62,30 @@ function App() {
           <Route path="/login" element={<Navigate to="/signin" replace />} />
           <Route path="/register" element={<Navigate to="/signup" replace />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/universities" element={<Universities />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/prompt-examples" element={<PromptExamples />} />
+          <Route path="/faq" element={<Faq />} />
+          <Route path="/academic-integrity" element={<AcademicIntegrity />} />
+          <Route path="/features" element={<Features />} />
+          <Route path="/features/:slug" element={<Features />} />
+          <Route path="/use-cases/:slug" element={<UseCases />} />
+
+          {/* Public landing page */}
+          <Route path="/" element={<Home />} />
+          <Route
+            path="/chat"
+            element={
+              <PublicHomeRoute>
+                <Dashboard />
+              </PublicHomeRoute>
+            }
+          />
 
           {/* Protected Routes (use sidebar + navbar layout) */}
           <Route
-            path="/"
+            path="/dashboard"
             element={
               <PublicHomeRoute>
                 <Dashboard />

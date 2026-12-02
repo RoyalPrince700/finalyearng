@@ -1,11 +1,13 @@
+import { MARKETING_SEO } from './guidePages';
+
 export const SITE_URL = 'https://finalyearng.com';
 
 export const SITE_NAME = 'FinalYearNG';
 
-export const DEFAULT_TITLE = 'FinalYearNG: Write, Research and Manage Final Year Projects';
+export const DEFAULT_TITLE = 'FinalYearNG: AI Final Year Project Assistant for Nigerian Students';
 
 export const DEFAULT_DESCRIPTION =
-  'Generate final year project topics, draft chapters, literature reviews and methodology, then edit and export your Nigerian university project.';
+  'Use FinalYearNG to generate final year project topics, draft chapters, plan literature reviews, refine methodology and manage your Nigerian university project with AI.';
 
 export const DEFAULT_KEYWORDS =
   'final year project, final year project topics, Nigerian university project, project chapter writing, literature review, research methodology, project proposal, undergraduate project, AI project assistant, academic writing, DOCX export, PDF export';
@@ -14,9 +16,11 @@ export const INDEX_ROBOTS = 'index, follow, max-snippet:-1, max-image-preview:la
 
 export const PUBLIC_PAGES = {
   '/': {
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
-    keywords: DEFAULT_KEYWORDS,
+    title: 'FinalYearNG: AI Final Year Project Assistant for Nigerian Students',
+    description:
+      'Generate final year project topics, draft chapters, literature review outlines, methodology ideas and academic project content with the FinalYearNG AI chat workspace.',
+    keywords:
+      'FinalYearNG, final year project topics Nigeria, AI project assistant, Nigerian university project, undergraduate project writing, project chapter generator, literature review AI, research methodology assistant',
     index: true,
   },
   '/privacy-policy': {
@@ -39,6 +43,7 @@ export const PUBLIC_PAGES = {
     keywords: 'FinalYearNG sign up, create project account, Nigerian final year project',
     index: true,
   },
+  ...MARKETING_SEO,
 };
 
 export const PRIVATE_PREFIXES = [
@@ -46,6 +51,8 @@ export const PRIVATE_PREFIXES = [
   '/settings',
   '/topics',
   '/project',
+  '/chat',
+  '/dashboard',
   '/conversations',
   '/saved-content',
 ];

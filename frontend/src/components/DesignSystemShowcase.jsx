@@ -27,12 +27,12 @@ const DesignSystemShowcase = () => {
           <div className="text-center">
             <div className="w-16 h-16 bg-neutral-900 rounded-2xl mx-auto mb-2"></div>
             <p className="text-sm font-medium">Neutral 900</p>
-            <p className="text-xs text-neutral-500">#111827</p>
+            <p className="text-xs text-neutral-500">#171717</p>
           </div>
           <div className="text-center">
             <div className="w-16 h-16 bg-accent-500 rounded-2xl mx-auto mb-2"></div>
             <p className="text-sm font-medium">Accent 500</p>
-            <p className="text-xs text-neutral-500">#3b82f6</p>
+            <p className="text-xs text-neutral-500">#10b981</p>
           </div>
           <div className="text-center">
             <div className="w-16 h-16 bg-success rounded-2xl mx-auto mb-2"></div>

@@ -27,6 +27,15 @@
     @apply bg-neutral-50 text-neutral-900 leading-relaxed font-sans dark:bg-neutral-950 dark:text-neutral-100;
   }
 
+  /* Brand-green text selection (accent palette = Capstone logo green) */
+  ::selection {
+    @apply bg-accent-200 text-neutral-950;
+  }
+
+  .dark ::selection {
+    @apply bg-accent-700 text-white;
+  }
+
   /* Scrollbar */
   ::-webkit-scrollbar {
     width: 8px;
@@ -159,7 +168,7 @@
   }
 
   .alert-info {
-    @apply alert bg-blue-50 border border-blue-200 text-blue-700 dark:bg-blue-950/50 dark:border-blue-800 dark:text-blue-300;
+    @apply alert bg-accent-50 border border-accent-200 text-accent-800 dark:bg-accent-900/40 dark:border-accent-800 dark:text-accent-300;
   }
 
   /* Loading spinner */

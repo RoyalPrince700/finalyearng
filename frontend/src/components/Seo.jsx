@@ -76,8 +76,11 @@ const Seo = () => {
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', canonical);
     upsertMeta('property', 'og:site_name', SITE_NAME);
+    upsertMeta('property', 'og:image', `${SITE_URL}/brand/og-image.png`);
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
+    upsertMeta('name', 'twitter:image', `${SITE_URL}/brand/og-image.png`);
     upsertCanonical(canonical);
     if (indexable) {
       upsertAlternate('en', canonical);
