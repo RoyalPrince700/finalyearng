@@ -7,7 +7,7 @@
  * (three concrete tasks), and keywords.
  * A production build regenerates sitemap.xml and a static HTML page per URL.
  */
-import { INDEX_ROBOTS, SITE_NAME, SITE_URL } from './site.js';
+import { INDEX_ROBOTS, LOGO_ALT, LOGO_URL, SITE_NAME, SITE_URL } from './site.js';
 
 export const TOPIC_INDEX_PATH = '/final-year-project-topics';
 
@@ -900,7 +900,12 @@ const publisher = {
   url: SITE_URL,
   logo: {
     '@type': 'ImageObject',
-    url: `${SITE_URL}/brand/icon-192.png`,
+    url: LOGO_URL,
+    contentUrl: LOGO_URL,
+    width: 1200,
+    height: 295,
+    name: LOGO_ALT,
+    caption: LOGO_ALT,
   },
 };
 

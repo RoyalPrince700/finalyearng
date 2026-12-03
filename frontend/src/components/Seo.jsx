@@ -8,6 +8,7 @@ import {
   INDEX_ROBOTS,
   PRIVATE_PREFIXES,
   PUBLIC_PAGES,
+  OG_IMAGE_ALT,
   SITE_NAME,
   SITE_URL,
 } from '../constants/site';
@@ -105,10 +106,15 @@ const Seo = () => {
     }
     upsertMeta('property', 'og:site_name', SITE_NAME);
     upsertMeta('property', 'og:image', `${SITE_URL}/brand/og-image.png`);
+    upsertMeta('property', 'og:image:alt', OG_IMAGE_ALT);
+    upsertMeta('property', 'og:image:width', '1200');
+    upsertMeta('property', 'og:image:height', '630');
+    upsertMeta('property', 'og:image:type', 'image/png');
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
     upsertMeta('name', 'twitter:image', `${SITE_URL}/brand/og-image.png`);
+    upsertMeta('name', 'twitter:image:alt', OG_IMAGE_ALT);
     upsertCanonical(canonical);
     upsertAlternate('en', indexable ? canonical : null);
     upsertAlternate('x-default', indexable ? canonical : null);

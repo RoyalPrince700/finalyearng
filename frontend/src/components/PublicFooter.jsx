@@ -2,10 +2,9 @@ import { Link } from 'react-router-dom';
 import { FaFacebook, FaInstagram, FaTiktok, FaXTwitter } from 'react-icons/fa6';
 import { LuArrowUpRight } from 'react-icons/lu';
 import { FOOTER_COLUMNS } from '../constants/navigation';
-import { SOCIAL_LINKS } from '../constants/site';
+import { LOGO_ALT, SOCIAL_LINKS } from '../constants/site';
 import SiteLink from './SiteLink';
 import ThemeToggle from './ThemeToggle';
-import { BrandLogo } from './brand/Logo';
 
 const socialIconClass =
   'inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:text-neutral-400 dark:hover:border-white dark:hover:text-white';
@@ -18,8 +17,21 @@ const PublicFooter = () => {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
           <div className="max-w-xs">
-            <Link to="/" className="inline-flex text-neutral-950 dark:text-white" aria-label="FinalYearNG home">
-              <BrandLogo size={32} />
+            <Link to="/" className="inline-flex">
+              <img
+                src="/brand/finalyearng-logo.png"
+                alt={LOGO_ALT}
+                width="1200"
+                height="295"
+                className="h-8 w-auto dark:hidden"
+              />
+              <img
+                src="/brand/finalyearng-logo-on-dark.png"
+                alt={LOGO_ALT}
+                width="1200"
+                height="295"
+                className="hidden h-8 w-auto dark:block"
+              />
             </Link>
             <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
               An AI workspace for undergraduate research. Generate topics, draft chapters, plan literature reviews and export project work.

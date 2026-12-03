@@ -4,7 +4,7 @@ import { LuArrowUpRight } from 'react-icons/lu';
 import MarketingPageShell from '../components/MarketingPageShell';
 import { ClosingCta, PageHero } from '../components/MarketingCta';
 import { BLOG_POSTS, getBlogPost, readingMinutes } from '../constants/blogPosts';
-import { INDEX_ROBOTS, SITE_NAME, SITE_URL } from '../constants/site';
+import { INDEX_ROBOTS, LOGO_ALT, LOGO_URL, SITE_NAME, SITE_URL } from '../constants/site';
 
 const linkClass =
   'font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 transition-colors hover:decoration-neutral-950 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white';
@@ -171,7 +171,15 @@ export const BlogPost = () => {
               '@type': 'Organization',
               name: SITE_NAME,
               url: `${SITE_URL}/`,
-              logo: { '@type': 'ImageObject', url: `${SITE_URL}/brand/og-image.png` },
+              logo: {
+                '@type': 'ImageObject',
+                url: LOGO_URL,
+                contentUrl: LOGO_URL,
+                width: 1200,
+                height: 295,
+                name: LOGO_ALT,
+                caption: LOGO_ALT,
+              },
             },
             isPartOf: { '@type': 'Blog', '@id': `${SITE_URL}/blog#blog`, name: `${SITE_NAME} Blog` },
           },

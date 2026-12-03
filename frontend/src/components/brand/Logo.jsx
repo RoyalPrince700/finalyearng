@@ -9,6 +9,8 @@
  * The mark uses `currentColor` for the tiers, so it follows the surrounding
  * text color in light and dark mode; the capstone stays brand green.
  */
+import { useId } from 'react';
+
 const MARK_TIERS = [
   { x: 4, y: 79, w: 88 },
   { x: 13, y: 60, w: 70 },
@@ -25,16 +27,19 @@ const BRAND_GREEN_BRIGHT = '#34D399';
 const capClass = 'fill-accent-600 dark:fill-accent-400';
 
 /** The symbol alone. Tiers follow `currentColor`; capstone is brand green. */
-export const BrandMark = ({ size = 28, className = '', title = 'FinalYearNG', monochrome = false, ...rest }) => (
+export const BrandMark = ({ size = 28, className = '', title = 'FinalYearNG logo', monochrome = false, ...rest }) => {
+  const titleId = useId();
+  return (
   <svg
     width={size}
     height={size}
     viewBox="0 0 96 96"
     role="img"
-    aria-label={title}
+    aria-labelledby={titleId}
     className={`shrink-0 ${className}`}
     {...rest}
   >
+    <title id={titleId}>{title}</title>
     {MARK_TIERS.map((t) => (
       <rect key={t.y} x={t.x} y={t.y} width={t.w} height={TIER_H} rx={TIER_R} fill="currentColor" />
     ))}
@@ -48,11 +53,15 @@ export const BrandMark = ({ size = 28, className = '', title = 'FinalYearNG', mo
       className={monochrome ? undefined : capClass}
     />
   </svg>
-);
+  );
+};
 
 /** App-icon tile: ink ground, white tiers, bright green capstone. */
-export const BrandAppIcon = ({ size = 40, className = '', radius = 0.22 }) => (
-  <svg width={size} height={size} viewBox="0 0 96 96" role="img" aria-label="FinalYearNG" className={`shrink-0 ${className}`}>
+export const BrandAppIcon = ({ size = 40, className = '', radius = 0.22 }) => {
+  const titleId = useId();
+  return (
+  <svg width={size} height={size} viewBox="0 0 96 96" role="img" aria-labelledby={titleId} className={`shrink-0 ${className}`}>
+    <title id={titleId}>FinalYearNG logo</title>
     <rect width="96" height="96" rx={96 * radius} fill="#0A0A0A" />
     <g transform="translate(48 49) scale(0.68) translate(-48 -48)">
       {MARK_TIERS.map((t) => (
@@ -61,7 +70,8 @@ export const BrandAppIcon = ({ size = 40, className = '', radius = 0.22 }) => (
       <rect x={MARK_CAP.x} y={MARK_CAP.y} width={MARK_CAP.w} height={TIER_H} rx={TIER_R} fill={BRAND_GREEN_BRIGHT} />
     </g>
   </svg>
-);
+  );
+};
 
 /** Wordmark: Manrope 800, tight tracking, "NG" in brand green. */
 const WORDMARK_FONT = "'Manrope', 'Noto Sans', system-ui, sans-serif";

@@ -5,6 +5,12 @@ export const SITE_URL = 'https://finalyearng.com';
 
 export const SITE_NAME = 'FinalYearNG';
 
+export const LOGO_URL = 'https://www.finalyearng.com/brand/finalyearng-logo.png';
+
+export const LOGO_ALT = 'FinalYearNG logo';
+
+export const OG_IMAGE_ALT = 'FinalYearNG — AI assistant for your final year project';
+
 export const SOCIAL_LINKS = {
   facebook: 'https://www.facebook.com/finalyearng',
   instagram: 'https://www.instagram.com/finalyearng_/',
