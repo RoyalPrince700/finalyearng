@@ -62,7 +62,9 @@ export const NAV_MENUS = [
       {
         heading: 'Learn',
         links: [
+          { label: 'Blog', description: 'Guides on topics, proposals and the project year.', to: '/blog' },
           { label: 'How it works', description: 'From idea to exported project in three steps.', to: '/how-it-works' },
+          { label: 'Browse project topics', description: 'Science, arts and commercial topics by department.', to: '/final-year-project-topics' },
           { label: 'Prompt examples', description: 'Real prompts students use every day.', to: '/prompt-examples' },
           { label: 'FAQ', description: 'Common questions before you start.', to: '/faq' },
         ],
@@ -118,7 +120,9 @@ export const FOOTER_COLUMNS = [
   {
     heading: 'Resources',
     links: [
+      { label: 'Blog', to: '/blog' },
       { label: 'How it works', to: '/how-it-works' },
+      { label: 'Project topics', to: '/final-year-project-topics' },
       { label: 'Prompt examples', to: '/prompt-examples' },
       { label: 'Universities', to: '/universities' },
       { label: 'FAQ', to: '/faq' },

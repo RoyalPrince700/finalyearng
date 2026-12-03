@@ -3,32 +3,129 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ChatUI from '../components/ChatUI';
 import { conversationAPI, aiAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
+import { clearChatStarter, readChatStarter, saveChatStarter } from '../utils/chatStarter';
+
+const starterJobs = new Map();
+let pendingStarter = '';
+
+const runStarterChat = (message) => {
+  const existing = starterJobs.get(message);
+  if (existing) return existing;
+
+  const job = (async () => {
+    const response = await conversationAPI.createConversation({
+      title: message.substring(0, 50) + (message.length > 50 ? '...' : ''),
+      type: 'general',
+      initialMessage: { role: 'user', content: message },
+    });
+    const created = response.data.data;
+    const conversation = { ...created, _id: created._id || created.id };
+    window.dispatchEvent(new CustomEvent('conversationListRefresh'));
+
+    const userMessage = { role: 'user', content: message, timestamp: new Date().toISOString() };
+    let aiText = 'Sorry, I encountered an error. Please try again.';
+    let isError = true;
+    try {
+      const aiResponse = await aiAPI.chat({ messages: [{ role: 'user', content: message }] });
+      if (aiResponse.data?.data?.response) {
+        aiText = aiResponse.data.data.response;
+        isError = false;
+      }
+    } catch (error) {
+      console.error('Failed to get AI response:', error);
+    }
+
+    try {
+      await conversationAPI.addMessage(conversation._id || conversation.id, {
+        role: 'assistant',
+        content: aiText,
+      });
+    } catch (error) {
+      console.error('Failed to save AI response:', error);
+    }
+
+    return {
+      conversation,
+      messages: [
+        userMessage,
+        { role: 'assistant', content: aiText, timestamp: new Date().toISOString(), isError },
+      ],
+    };
+  })();
+
+  starterJobs.set(message, job);
+  job.finally(() => {
+    window.setTimeout(() => starterJobs.delete(message), 1500);
+  });
+  return job;
+};
 
 const Dashboard = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
   const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const [loading, setLoading] = useState(() => Boolean((location.state?.starterPrompt || readChatStarter() || '').trim()));
 
-  // On first load, try to restore the most recent conversation so the
-  // dashboard chat remembers previous messages, but without showing any
-  // separate conversations panel in the UI. When navigating with
-  // `state: { resetChat: true }` (e.g. clicking "New Project"), skip
-  // restoring and start with a completely fresh chat.
   useEffect(() => {
-    // If navigation requested a reset, clear current state and skip loading
+    const fromNavigation = (location.state?.starterPrompt || readChatStarter() || '').trim();
+    const starter = fromNavigation || (pendingStarter && starterJobs.has(pendingStarter) ? pendingStarter : '');
+
+    if (starter) {
+      if (!isAuthenticated) {
+        saveChatStarter(starter);
+        navigate('/signin', { state: { from: '/chat' } });
+        return undefined;
+      }
+
+      if (!starterJobs.has(starter)) {
+        pendingStarter = starter;
+        clearChatStarter();
+        const historyState = window.history.state || {};
+        window.history.replaceState({ ...historyState, usr: null }, '');
+      }
+
+      let ignore = false;
+      setLoading(true);
+      setCurrentConversation(null);
+      setMessages([]);
+      runStarterChat(starter)
+        .then((result) => {
+          if (ignore || !result) return;
+          setCurrentConversation(result.conversation);
+          setMessages(result.messages);
+        })
+        .catch((error) => {
+          console.error('Failed to start topic chat:', error);
+          if (ignore) return;
+          setMessages([
+            {
+              role: 'assistant',
+              content: 'Sorry, I encountered an error. Please try again.',
+              timestamp: new Date().toISOString(),
+              isError: true,
+            },
+          ]);
+        })
+        .finally(() => {
+          if (!ignore) setLoading(false);
+        });
+
+      return () => {
+        ignore = true;
+      };
+    }
+
     if (location.state?.resetChat) {
       setCurrentConversation(null);
       setMessages([]);
-      // Clear the state so refresh/back doesn't keep resetting
       window.history.replaceState({}, document.title);
-      return;
+      return undefined;
     }
 
     if (!isAuthenticated) {
-      return;
+      return undefined;
     }
 
     const initLastConversation = async () => {

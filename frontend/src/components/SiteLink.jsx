@@ -14,13 +14,13 @@ export const scrollToHash = (hash) => {
   return true;
 };
 
-const SiteLink = ({ to, onClick, children, ...rest }) => {
+const SiteLink = ({ to, onClick, children, rel = 'follow', ...rest }) => {
   const location = useLocation();
   const isHashLink = typeof to === 'string' && to.startsWith('/#');
 
   if (!isHashLink) {
     return (
-      <Link to={to} onClick={onClick} {...rest}>
+      <Link to={to} onClick={onClick} {...rest} rel={rel}>
         {children}
       </Link>
     );
@@ -38,7 +38,7 @@ const SiteLink = ({ to, onClick, children, ...rest }) => {
   };
 
   return (
-    <Link to={{ pathname: '/', hash }} onClick={handleClick} {...rest}>
+    <Link to={{ pathname: '/', hash }} onClick={handleClick} {...rest} rel={rel}>
       {children}
     </Link>
   );

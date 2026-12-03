@@ -5,7 +5,7 @@
       "destination": "/api/index.js"
     },
     {
-      "source": "/((?!robots\\.txt$|sitemap\\.xml$|llms\\.txt$).*)",
+      "source": "/((?!robots\\.txt$|sitemap\\.xml$|llms\\.txt$|favicon\\.png$|favicon\\.ico$|site\\.webmanifest$).*)",
       "destination": "/index.html"
     }
   ]

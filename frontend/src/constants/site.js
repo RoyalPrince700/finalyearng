@@ -1,4 +1,5 @@
-import { MARKETING_SEO } from './guidePages';
+import { BLOG_SEO } from './blogPosts.js';
+import { MARKETING_SEO } from './guidePages.js';
 
 export const SITE_URL = 'https://finalyearng.com';
 
@@ -57,6 +58,7 @@ export const PUBLIC_PAGES = {
     index: true,
   },
   ...MARKETING_SEO,
+  ...BLOG_SEO,
 };
 
 export const PRIVATE_PREFIXES = [

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { resolveTopicSeo } from '../constants/projectTopics';
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_KEYWORDS,
@@ -33,10 +34,28 @@ const upsertCanonical = (href) => {
 
 const upsertAlternate = (hreflang, href) => {
   let el = document.head.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`);
+  if (!href) {
+    el?.remove();
+    return;
+  }
   if (!el) {
     el = document.createElement('link');
     el.setAttribute('rel', 'alternate');
     el.setAttribute('hreflang', hreflang);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+};
+
+const upsertNamedLink = (rel, href) => {
+  let el = document.head.querySelector(`link[rel="${rel}"]`);
+  if (!href) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', rel);
     document.head.appendChild(el);
   }
   el.setAttribute('href', href);
@@ -48,20 +67,21 @@ const normalizePath = (pathname) => {
 };
 
 const Seo = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
     const path = normalizePath(pathname);
-    const page = PUBLIC_PAGES[path];
+    const topicPage = resolveTopicSeo(path, search);
+    const page = topicPage || PUBLIC_PAGES[path];
     const isPrivate = PRIVATE_PREFIXES.some(
       (prefix) => path === prefix || path.startsWith(`${prefix}/`)
     );
-    const indexable = Boolean(page) && !isPrivate;
-    const canonical = `${SITE_URL}${path === '/' ? '/' : path}`;
+    const indexable = topicPage ? Boolean(topicPage.index) : Boolean(page) && !isPrivate;
+    const canonical = topicPage?.canonical || `${SITE_URL}${path === '/' ? '/' : path}`;
     const title = page?.title || DEFAULT_TITLE;
     const description = page?.description || DEFAULT_DESCRIPTION;
     const keywords = page?.keywords || DEFAULT_KEYWORDS;
-    const robots = indexable ? INDEX_ROBOTS : 'noindex, nofollow';
+    const robots = topicPage?.robots || (indexable ? INDEX_ROBOTS : 'noindex, nofollow');
 
     document.title = title;
     upsertMeta('name', 'description', description);
@@ -72,9 +92,17 @@ const Seo = () => {
     }
     upsertMeta('name', 'robots', robots);
     upsertMeta('name', 'googlebot', robots);
+    upsertMeta('property', 'og:type', page?.ogType || 'website');
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', canonical);
+    if (page?.published) {
+      upsertMeta('property', 'article:published_time', page.published);
+      upsertMeta('property', 'article:modified_time', page.modified || page.published);
+    } else {
+      document.head.querySelector('meta[property="article:published_time"]')?.remove();
+      document.head.querySelector('meta[property="article:modified_time"]')?.remove();
+    }
     upsertMeta('property', 'og:site_name', SITE_NAME);
     upsertMeta('property', 'og:image', `${SITE_URL}/brand/og-image.png`);
     upsertMeta('name', 'twitter:card', 'summary_large_image');
@@ -82,11 +110,11 @@ const Seo = () => {
     upsertMeta('name', 'twitter:description', description);
     upsertMeta('name', 'twitter:image', `${SITE_URL}/brand/og-image.png`);
     upsertCanonical(canonical);
-    if (indexable) {
-      upsertAlternate('en', canonical);
-      upsertAlternate('x-default', canonical);
-    }
-  }, [pathname]);
+    upsertAlternate('en', indexable ? canonical : null);
+    upsertAlternate('x-default', indexable ? canonical : null);
+    upsertNamedLink('prev', topicPage?.prev || null);
+    upsertNamedLink('next', topicPage?.next || null);
+  }, [pathname, search]);
 
   return null;
 };

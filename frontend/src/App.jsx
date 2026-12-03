@@ -15,10 +15,13 @@ import Home from './pages/Home';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import Universities from './pages/Universities';
+import BrowseTopics from './pages/BrowseTopics';
+import TopicDetail from './pages/TopicDetail';
 import Faq from './pages/Faq';
 import PromptExamples from './pages/PromptExamples';
 import Features from './pages/Features';
 import UseCases, { AcademicIntegrity, HowItWorks } from './pages/UseCases';
+import Blog, { BlogPost } from './pages/Blog';
 import Dashboard from './pages/Dashboard';
 import TopicGenerator from './pages/TopicGenerator';
 import ProjectEditor from './pages/ProjectEditor';
@@ -72,10 +75,15 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/universities" element={<Universities />} />
+          <Route path="/final-year-project-topics" element={<BrowseTopics />} />
+          <Route path="/final-year-project-topics/field/:fieldSlug" element={<BrowseTopics />} />
+          <Route path="/final-year-project-topics/:slug" element={<TopicDetail />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/prompt-examples" element={<PromptExamples />} />
           <Route path="/faq" element={<Faq />} />
           <Route path="/academic-integrity" element={<AcademicIntegrity />} />
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="/features" element={<Features />} />
           <Route path="/features/:slug" element={<Features />} />
           <Route path="/use-cases/:slug" element={<UseCases />} />

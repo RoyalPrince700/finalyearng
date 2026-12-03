@@ -1,5 +1,8 @@
 # https://finalyearng.com/
 User-agent: *
+Allow: /favicon.png
+Allow: /favicon.ico
+Allow: /brand/
 Allow: /
 Disallow: /admin
 Disallow: /settings

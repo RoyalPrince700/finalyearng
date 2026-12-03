@@ -21,6 +21,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
 import { UNIVERSITY_DATA } from '../constants/universities';
+import { BLOG_POSTS } from '../constants/blogPosts';
 import { SITE_NAME, SITE_URL } from '../constants/site';
 
 const heroChips = [
@@ -380,6 +381,15 @@ const Home = () => {
                 </Link>
               ))}
             </div>
+            <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+              <Link
+                to="/final-year-project-topics"
+                className="font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white"
+              >
+                Browse final year project topics
+              </Link>{' '}
+              in science, arts and commercial departments.
+            </p>
           </div>
         </section>
 
@@ -575,6 +585,40 @@ const Home = () => {
             </div>
           </div>
         </section>
+
+        <Section
+          id="guides"
+          className="border-t border-neutral-400/50 dark:border-neutral-800"
+          eyebrow="Guides"
+          title="Written for the search every final year student makes."
+          description="Topics, ideas, the proposal, and how to write the project. Each guide links into the workspace so you can use it on your own work."
+        >
+          <ul className="mt-12 grid gap-4 md:grid-cols-2">
+            {BLOG_POSTS.map((post) => (
+              <li key={post.slug}>
+                <Link
+                  to={`/blog/${post.slug}`}
+                  rel="follow"
+                  className="group flex h-full flex-col rounded-3xl border border-neutral-400/50 bg-neutral-100/50 p-6 transition-colors hover:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-900/40 dark:hover:border-white"
+                >
+                  <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{post.kicker}</span>
+                  <span className="mt-3 text-xl font-medium tracking-tight text-neutral-950 group-hover:underline dark:text-white">
+                    {post.title}
+                  </span>
+                  <span className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{post.excerpt}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/blog"
+            rel="follow"
+            className="mt-8 inline-flex items-center gap-1.5 text-sm font-medium text-neutral-950 dark:text-white"
+          >
+            All final year project guides
+            <LuArrowUpRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </Section>
 
         {/* FAQ */}
         <Section id="faq" className="border-t border-neutral-400/50 dark:border-neutral-800">

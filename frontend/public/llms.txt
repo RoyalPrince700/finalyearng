@@ -27,6 +27,7 @@ FinalYearNG is ideal for:
 The workspace includes:
 
 - **AI chat**: Ask about a topic, a chapter, a supervisor comment, or a revision
+- **Topic catalogue**: Public final year project topics in science, arts and commercial fields, each with a faculty, department and short description. Browse at https://finalyearng.com/final-year-project-topics
 - **Topic generator**: Department-aware project ideas from university, faculty, and department
 - **Project editor**: Write and refine chapters in one place
 - **Saved content**: Keep outlines, paragraphs, and references, then reuse them
@@ -101,6 +102,10 @@ Sign in is required before the first message. A topic, a rejected paragraph, or 
 - How it works: https://finalyearng.com/how-it-works
 - Prompt examples: https://finalyearng.com/prompt-examples
 - Universities: https://finalyearng.com/universities
+- Final year project topics: https://finalyearng.com/final-year-project-topics
+- Science topics: https://finalyearng.com/final-year-project-topics/field/science
+- Arts topics: https://finalyearng.com/final-year-project-topics/field/arts
+- Commercial topics: https://finalyearng.com/final-year-project-topics/field/commercial
 - FAQ: https://finalyearng.com/faq
 - About: https://finalyearng.com/about
 - Chapter 1: https://finalyearng.com/use-cases/chapter-1
@@ -113,6 +118,12 @@ Sign in is required before the first message. A topic, a rejected paragraph, or 
 - Business and Management: https://finalyearng.com/use-cases/business
 - Sciences: https://finalyearng.com/use-cases/sciences
 - Education and Social Sciences: https://finalyearng.com/use-cases/education
+- Blog: https://finalyearng.com/blog
+- Final year project topics: https://finalyearng.com/blog/final-year-project-topics
+- Final year student guide: https://finalyearng.com/blog/final-year-student-guide
+- How to write a final year project: https://finalyearng.com/blog/how-to-write-a-final-year-project
+- Final year project ideas: https://finalyearng.com/blog/final-year-project-ideas
+- Final year project proposal: https://finalyearng.com/blog/final-year-project-proposal
 
 ## Common Questions
 

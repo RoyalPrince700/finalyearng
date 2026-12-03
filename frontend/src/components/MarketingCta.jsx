@@ -21,7 +21,7 @@ export const PrimaryButton = ({ children, onClick, to }) => {
 
   if (to) {
     return (
-      <Link to={to} className={className}>
+      <Link to={to} rel="follow" className={className}>
         {children}
         <LuArrowUpRight className="h-4 w-4" aria-hidden />
       </Link>
@@ -39,6 +39,7 @@ export const PrimaryButton = ({ children, onClick, to }) => {
 export const SecondaryButton = ({ children, to }) => (
   <Link
     to={to}
+    rel="follow"
     className="inline-flex items-center justify-center rounded-full border border-neutral-300 px-6 py-3 text-base font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900"
   >
     {children}
@@ -105,6 +106,7 @@ export const ClosingCta = ({ title = 'Start your final year project today.', cop
 export const TextLink = ({ to, children }) => (
   <Link
     to={to}
+    rel="follow"
     className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-950 transition-colors hover:text-neutral-600 dark:text-white dark:hover:text-neutral-300"
   >
     {children}
