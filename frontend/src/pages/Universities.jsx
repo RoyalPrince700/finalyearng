@@ -1,35 +1,34 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { LuSearch } from 'react-icons/lu';
 import MarketingPageShell from '../components/MarketingPageShell';
 import { ClosingCta, MarketingSection, PageHero, PrimaryButton, SecondaryButton, useOpenChat } from '../components/MarketingCta';
-import { UNIVERSITY_DATA } from '../constants/universities';
+import { UNIVERSITY_PAGES } from '../constants/universityPages';
 
 const Universities = () => {
   const openChat = useOpenChat();
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState('');
 
-  const names = useMemo(
-    () => Object.keys(UNIVERSITY_DATA).sort((a, b) => a.localeCompare(b)),
+  const universities = useMemo(
+    () => [...UNIVERSITY_PAGES].sort((a, b) => a.name.localeCompare(b.name)),
     [],
   );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return names;
-    return names.filter((name) => name.toLowerCase().includes(q));
-  }, [names, query]);
-
-  const active = UNIVERSITY_DATA[selected];
-  const faculties = active ? Object.entries(active.faculties || {}) : [];
-  const departmentCount = faculties.reduce((total, [, departments]) => total + departments.length, 0);
+    if (!q) return universities;
+    return universities.filter((university) => {
+      const haystack = `${university.name} ${university.abbreviation || ''}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [universities, query]);
 
   return (
     <MarketingPageShell>
       <PageHero
         eyebrow="Coverage"
-        title={`Faculties and departments from ${names.length} Nigerian universities.`}
-        description="Choose your institution when you create an account. Topics and drafts can then sit closer to your faculty and department, instead of a generic list."
+        title={`Faculties and departments from ${universities.length} Nigerian universities.`}
+        description="Open your university for its faculties, departments and final year project topics. You can choose the same institution when you create an account."
       >
         <PrimaryButton onClick={openChat}>Try FinalYearNG</PrimaryButton>
         <SecondaryButton to="/signup">Sign up</SecondaryButton>
@@ -38,7 +37,7 @@ const Universities = () => {
       <MarketingSection
         eyebrow="Institutions"
         title="Find your university."
-        description="Search the list, then open a school to see the faculties and departments currently included."
+        description="Each university has its own page. Search by name or short name, such as UI, UNILAG or ABU."
       >
         <div className="mt-10 grid gap-8 lg:grid-cols-[22rem_1fr] lg:items-start">
           <div className="lg:sticky lg:top-20">
@@ -56,28 +55,27 @@ const Universities = () => {
               />
             </div>
             <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
-              {filtered.length} of {names.length} universities
+              {filtered.length} of {universities.length} universities
             </p>
             <ul className="mt-3 max-h-[28rem] space-y-1 overflow-y-auto pr-1">
-              {filtered.map((name) => {
-                const isSelected = name === selected;
-                return (
-                  <li key={name}>
-                    <button
-                      type="button"
-                      onClick={() => setSelected(name)}
-                      aria-pressed={isSelected}
-                      className={`w-full rounded-2xl px-3 py-2.5 text-left text-sm transition-colors ${
-                        isSelected
-                          ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
-                          : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900'
-                      }`}
-                    >
-                      {name}
-                    </button>
-                  </li>
-                );
-              })}
+              {filtered.map((university) => (
+                <li key={university.slug}>
+                  <Link
+                    to={university.path}
+                    className="flex w-full items-baseline justify-between gap-3 rounded-2xl px-3 py-2.5 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900"
+                  >
+                    <span>
+                      {university.name}
+                      {university.abbreviation ? (
+                        <span className="text-neutral-500 dark:text-neutral-400"> ({university.abbreviation})</span>
+                      ) : null}
+                    </span>
+                    <span className="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
+                      {university.facultyCount} faculties
+                    </span>
+                  </Link>
+                </li>
+              ))}
               {filtered.length === 0 && (
                 <li className="px-3 py-6 text-sm text-neutral-500 dark:text-neutral-400">
                   No university matches that search.
@@ -87,41 +85,28 @@ const Universities = () => {
           </div>
 
           <div className="min-h-[20rem] rounded-[2rem] border border-neutral-400/50 bg-neutral-100/40 p-6 dark:border-neutral-800 dark:bg-neutral-900/40 sm:p-8">
-            {!active && (
-              <div className="flex h-full min-h-[16rem] flex-col justify-end">
-                <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Select a university</p>
-                <h3 className="mt-3 max-w-md text-2xl font-medium tracking-tight text-neutral-950 dark:text-white">
-                  Faculties and departments appear here.
-                </h3>
-              </div>
-            )}
-            {active && (
-              <div>
-                <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
-                  {faculties.length} faculties · {departmentCount} departments
-                </p>
-                <h3 className="mt-2 text-2xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-3xl">
-                  {selected}
-                </h3>
-                <div className="mt-8 space-y-8">
-                  {faculties.map(([faculty, departments]) => (
-                    <div key={faculty}>
-                      <h4 className="text-base font-medium text-neutral-950 dark:text-white">{faculty}</h4>
-                      <ul className="mt-3 flex flex-wrap gap-2">
-                        {departments.map((department) => (
-                          <li
-                            key={department}
-                            className="rounded-full border border-neutral-400/50 bg-white px-3 py-1.5 text-xs text-neutral-700 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-300"
-                          >
-                            {department}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">University pages</p>
+            <h3 className="mt-3 max-w-md text-2xl font-medium tracking-tight text-neutral-950 dark:text-white">
+              Each school links to its own faculties and project topics.
+            </h3>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-neutral-600 dark:text-neutral-300">
+              Open a university to see the departments included for that school. Departments that already have topic ideas link through to the catalogue.
+            </p>
+            <ul className="mt-8 flex flex-wrap gap-2">
+              {['UI', 'UNILAG', 'ABU', 'UNN', 'OAU']
+                .map((abbreviation) => universities.find((university) => university.abbreviation === abbreviation))
+                .filter(Boolean)
+                .map((university) => (
+                  <li key={university.slug}>
+                    <Link
+                      to={university.path}
+                      className="inline-flex rounded-full border border-neutral-400/50 bg-white px-3 py-1.5 text-sm text-neutral-800 transition-colors hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white"
+                    >
+                      {university.abbreviation} final year project topics
+                    </Link>
+                  </li>
+                ))}
+            </ul>
           </div>
         </div>
       </MarketingSection>

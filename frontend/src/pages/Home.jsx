@@ -14,174 +14,41 @@ import {
   LuSearch,
   LuShieldCheck,
 } from 'react-icons/lu';
+import JsonLd from '../components/JsonLd';
 import PublicNavbar from '../components/PublicNavbar';
 import PublicFooter from '../components/PublicFooter';
 import { scrollToHash } from '../components/SiteLink';
 import { useAuth } from '../context/AuthContext';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
-import { UNIVERSITY_DATA } from '../constants/universities';
+import { UNIVERSITY_PAGES } from '../constants/universityPages';
 import { BLOG_POSTS } from '../constants/blogPosts';
-import { SITE_NAME, SITE_URL } from '../constants/site';
+import {
+  HOME_CHAPTERS as chapters,
+  HOME_DISCIPLINES as disciplines,
+  HOME_FAQS as faqs,
+  HOME_FEATURES,
+  HOME_FEATURED_CARDS as featuredCards,
+  HOME_H1,
+  HOME_HERO_CHIPS as heroChips,
+  HOME_PRINCIPLES as principles,
+  HOME_STEPS as steps,
+  homeSchema,
+} from '../constants/homeContent';
 
-const heroChips = [
-  { label: 'Chat with FinalYearNG', action: 'chat' },
-  { label: 'Topic ideas', action: 'chat' },
-  { label: 'Chapter drafts', action: 'chat' },
-  { label: 'Literature review', action: 'chat' },
-  { label: 'Features', action: 'route', to: '/features' },
-];
+const featureIcons = {
+  'Department-aware topic discovery': LuSearch,
+  'Structured chapter drafting': LuFileText,
+  'Literature review planning': LuLibrary,
+  'Conversations that remember context': LuMessageSquare,
+  'Saved content library': LuBookMarked,
+  'DOCX and PDF export': LuDownload,
+};
 
-const featuredCards = [
-  {
-    tag: 'Topics',
-    title: 'Project topics matched to your department, faculty and level.',
-    to: '/topics',
-    art: 'from-[#f97316] via-[#ec4899] to-[#8b5cf6]',
-    size: 'large',
-  },
-  {
-    tag: 'Dashboard',
-    title: 'Draft Chapter 1 to 5 with structure your supervisor expects.',
-    to: '/dashboard',
-    art: 'from-[#0ea5e9] via-[#6366f1] to-[#1e1b4b]',
-  },
-  {
-    tag: 'Saved content',
-    title: 'Keep outlines, references and drafts in one place, then export.',
-    to: '/saved-content',
-    art: 'from-[#10b981] via-[#14b8a6] to-[#0f172a]',
-  },
-];
-
-const chapters = [
-  {
-    number: '01',
-    title: 'Introduction',
-    to: '/use-cases/chapter-1',
-    copy: 'Background of study, problem statement, objectives, significance and scope.',
-    prompt: 'Write Chapter 1 introduction for online library management',
-  },
-  {
-    number: '02',
-    title: 'Literature review',
-    to: '/use-cases/chapter-2',
-    copy: 'Conceptual, theoretical and empirical review with a clear research gap.',
-    prompt: 'Outline Chapter 2 literature review for my project',
-  },
-  {
-    number: '03',
-    title: 'Methodology',
-    to: '/use-cases/chapter-3',
-    copy: 'Research design, population, sampling, instruments and analysis method.',
-    prompt: 'Draft Chapter 3 methodology for biometric attendance system',
-  },
-  {
-    number: '04',
-    title: 'Results and discussion',
-    to: '/use-cases/chapter-4',
-    copy: 'System implementation, data presentation, testing and interpretation.',
-    prompt: 'Help me present and discuss results for Chapter 4',
-  },
-  {
-    number: '05',
-    title: 'Summary and conclusion',
-    to: '/use-cases/chapter-5',
-    copy: 'Summary of findings, conclusion, recommendations and future work.',
-    prompt: 'Structure Chapter 5 summary and recommendations',
-  },
-];
-
-const features = [
-  {
-    icon: LuSearch,
-    title: 'Department-aware topic discovery',
-    copy: 'Generate researchable topics filtered by your university, faculty and department, not generic lists.',
-  },
-  {
-    icon: LuFileText,
-    title: 'Structured chapter drafting',
-    copy: 'Produce well-organised drafts for every chapter that follow the standard Nigerian five-chapter format.',
-  },
-  {
-    icon: LuLibrary,
-    title: 'Literature review planning',
-    copy: 'Outline themes, identify gaps and summarise sources before you commit to deep writing.',
-  },
-  {
-    icon: LuMessageSquare,
-    title: 'Conversations that remember context',
-    copy: 'Continue from your last session. Your project topic, chapters and decisions carry across chats.',
-  },
-  {
-    icon: LuBookMarked,
-    title: 'Saved content library',
-    copy: 'Pin useful outlines, paragraphs and references, then reuse them inside your project editor.',
-  },
-  {
-    icon: LuDownload,
-    title: 'DOCX and PDF export',
-    copy: 'Download formatted drafts ready for supervisor review or departmental submission.',
-  },
-];
-
-const steps = [
-  {
-    title: 'Tell FinalYearNG about your project',
-    copy: 'Share your department, interest area, supervisor feedback or an existing topic. The more context, the better the output.',
-  },
-  {
-    title: 'Generate, refine and iterate',
-    copy: 'Ask for topics, outlines or full chapter drafts. Push back, request changes and shape the writing in your own voice.',
-  },
-  {
-    title: 'Save and export your work',
-    copy: 'Keep the pieces you like, continue the conversation anytime and export clean DOCX or PDF files when you are ready.',
-  },
-];
-
-const principles = [
-  {
-    title: 'Assistance, not substitution',
-    copy: 'FinalYearNG helps you think, structure and draft faster. Your supervisor and departmental guidelines remain the final authority.',
-  },
-  {
-    title: 'Built around the Nigerian format',
-    copy: 'Five-chapter structure, APA referencing, project proposals and defence preparation are first-class, not afterthoughts.',
-  },
-  {
-    title: 'Your work stays yours',
-    copy: 'Drafts, saved content and conversations belong to your account. See the privacy policy for how data is handled.',
-  },
-];
-
-const faqs = [
-  {
-    question: 'Is FinalYearNG free to use?',
-    answer:
-      'FinalYearNG is free to use for now. You can create an account and generate topics, outlines and chapter drafts at no cost. Pricing will be introduced soon. Sign in is required so your conversations and saved content are kept for you.',
-  },
-  {
-    question: 'Is FinalYearNG only for Nigerian students?',
-    answer:
-      'It is built around Nigerian university project workflows, including the five-chapter format and local university and department lists, but any undergraduate can use it for topic planning, chapter drafting and research support.',
-  },
-  {
-    question: 'Can I go straight to the AI chat?',
-    answer:
-      'Yes. Use any of the Try FinalYearNG buttons or visit /chat directly. You will be asked to sign in before your first message is sent.',
-  },
-  {
-    question: 'Does the AI replace my supervisor?',
-    answer:
-      'No. FinalYearNG helps you draft, organise and iterate faster. Always align the output with your supervisor and departmental guidelines.',
-  },
-  {
-    question: 'Can I export my chapters?',
-    answer:
-      'Yes. Drafts and saved content can be exported as DOCX or PDF directly from your workspace.',
-  },
-];
+const features = HOME_FEATURES.map((feature) => ({
+  ...feature,
+  icon: featureIcons[feature.title],
+}));
 
 const Section = ({ id, eyebrow, title, description, children, className = '' }) => (
   <section id={id} className={`scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8 lg:py-28 ${className}`}>
@@ -212,12 +79,8 @@ const Home = () => {
 
   const typedPlaceholder = useTypewriterCycle(CHAT_PROMPT_EXAMPLES, !prompt && !promptFocused);
 
-  const universityNames = useMemo(() => Object.keys(UNIVERSITY_DATA), []);
-  const universityCount = universityNames.length;
-  const marqueeRows = useMemo(() => {
-    const half = Math.ceil(universityNames.length / 2);
-    return [universityNames.slice(0, half), universityNames.slice(half)];
-  }, [universityNames]);
+  const universities = UNIVERSITY_PAGES;
+  const universityCount = universities.length;
 
   const openChatEntry = () => {
     if (isAuthenticated) {
@@ -238,49 +101,11 @@ const Home = () => {
     return () => window.clearTimeout(id);
   }, [location.hash]);
 
-  useEffect(() => {
-    const schema = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'SoftwareApplication',
-          name: SITE_NAME,
-          applicationCategory: 'EducationalApplication',
-          operatingSystem: 'Web',
-          url: SITE_URL,
-          description:
-            'AI project assistant for Nigerian final year students to generate topics, draft chapters, plan literature reviews, and manage academic project work.',
-          offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'NGN',
-            description: 'Free for now. Pricing will be introduced soon.',
-          },
-        },
-        {
-          '@type': 'FAQPage',
-          mainEntity: faqs.map((faq) => ({
-            '@type': 'Question',
-            name: faq.question,
-            acceptedAnswer: { '@type': 'Answer', text: faq.answer },
-          })),
-        },
-      ],
-    };
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.id = 'finalyearng-home-schema';
-    script.textContent = JSON.stringify(schema);
-    document.head.appendChild(script);
-
-    return () => {
-      document.getElementById('finalyearng-home-schema')?.remove();
-    };
-  }, []);
+  const schema = useMemo(() => homeSchema(), []);
 
   return (
     <div className="h-full overflow-y-auto scroll-smooth bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+      <JsonLd id="finalyearng-home-schema" data={schema} />
       <PublicNavbar />
 
       <main>
@@ -290,12 +115,15 @@ const Home = () => {
             <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(5,150,105,0.12),transparent)] dark:bg-[radial-gradient(closest-side,rgba(52,211,153,0.09),transparent)]" />
           </div>
 
-          <div className="mx-auto flex w-full max-w-3xl flex-col items-center text-center">
-            <h1 className="text-4xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-[3.25rem]">
-              What can I help with?
+          <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
+            <h1 className="max-w-4xl text-4xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-[3.15rem] lg:leading-[1.12]">
+              {HOME_H1}
             </h1>
+            <p className="mt-5 text-lg font-medium text-neutral-600 dark:text-neutral-300 sm:text-xl">
+              What can I help with?
+            </p>
 
-            <form onSubmit={handlePromptSubmit} className="mt-8 w-full sm:mt-10">
+            <form onSubmit={handlePromptSubmit} className="mt-6 w-full max-w-3xl sm:mt-8">
               <label htmlFor="hero-prompt" className="sr-only">
                 Ask FinalYearNG
               </label>
@@ -388,7 +216,7 @@ const Home = () => {
               >
                 Browse final year project topics
               </Link>{' '}
-              in science, arts and commercial departments.
+              in science, arts, commercial, agriculture, law, health, engineering, pharmacy and environmental departments.
             </p>
           </div>
         </section>
@@ -401,7 +229,17 @@ const Home = () => {
           description="From the problem statement to the final recommendation, FinalYearNG follows the five-chapter structure used across Nigerian universities."
           className="border-t border-neutral-400/50 dark:border-neutral-800"
         >
-          <div className="mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0">
+          <p className="mt-6 max-w-3xl text-base leading-7 text-neutral-600 dark:text-neutral-300 sm:text-lg">
+            The full order is in{' '}
+            <Link
+              to="/blog/how-to-write-a-final-year-project"
+              className="font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white"
+            >
+              how to write a final year project
+            </Link>{' '}
+            from Chapter 1 to Chapter 5.
+          </p>
+          <div className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0">
             {chapters.map((chapter) => (
               <article
                 key={chapter.number}
@@ -424,13 +262,33 @@ const Home = () => {
                 </button>
                 <Link
                   to={chapter.to}
-                  className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-neutral-950 transition-colors dark:text-white"
+                  className="mt-4 inline-flex items-start gap-1 text-sm font-medium leading-5 text-neutral-950 transition-colors dark:text-white"
                 >
-                  Read the chapter guide
-                  <LuArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
+                  {chapter.linkLabel}
+                  <LuArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
                 </Link>
               </article>
             ))}
+          </div>
+          <div className="mt-14 border-t border-neutral-400/50 pt-10 dark:border-neutral-800">
+            <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">By discipline</p>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {disciplines.map((item) => (
+                <li key={item.title}>
+                  <Link
+                    to={item.to}
+                    className="group flex h-full flex-col rounded-2xl border border-neutral-400/50 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-neutral-950 hover:shadow-[0_16px_32px_-24px_rgba(0,0,0,0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-white"
+                  >
+                    <span className="text-base font-medium text-neutral-950 dark:text-white">{item.title}</span>
+                    <span className="mt-2 flex-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{item.copy}</span>
+                    <span className="mt-4 inline-flex items-start gap-1 text-sm font-medium leading-5 text-neutral-950 dark:text-white">
+                      {item.linkLabel}
+                      <LuArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </Section>
 
@@ -460,7 +318,7 @@ const Home = () => {
         </Section>
 
         {/* Universities */}
-        <section id="universities" className="scroll-mt-24 overflow-hidden border-t border-neutral-400/50 py-20 dark:border-neutral-800 lg:py-28">
+        <section id="universities" className="scroll-mt-24 border-t border-neutral-400/50 py-20 dark:border-neutral-800 lg:py-28">
           <div className="px-4 sm:px-6 lg:px-8">
             <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
               <div className="max-w-3xl">
@@ -469,7 +327,7 @@ const Home = () => {
                   Faculties and departments from {universityCount}+ Nigerian universities.
                 </h2>
                 <p className="mt-5 text-base leading-7 text-neutral-600 dark:text-neutral-300 sm:text-lg">
-                  Pick your institution, faculty and department during sign up so topics and drafts match your academic context.
+                  Open your university for its faculties, departments and project topics. You can pick the same institution when you sign up so drafts match that context.
                 </p>
               </div>
               <dl className="grid grid-cols-2 gap-x-10 gap-y-6 sm:grid-cols-4 lg:grid-cols-2">
@@ -495,25 +353,26 @@ const Home = () => {
             </div>
           </div>
 
-          <div className="relative mt-14 space-y-3 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-            {marqueeRows.map((row, rowIndex) => (
-              <div key={rowIndex} className="flex overflow-hidden">
-                <ul
-                  className={`flex shrink-0 gap-3 pr-3 motion-reduce:animate-none hover:[animation-play-state:paused] ${rowIndex === 0 ? 'animate-marquee' : 'animate-marquee-reverse'}`}
+          <ul className="mx-auto mt-14 flex max-w-7xl flex-wrap justify-center gap-3 px-4 sm:px-6 lg:px-8">
+            {universities.map((university) => (
+              <li key={university.slug}>
+                <Link
+                  to={university.path}
+                  className="inline-flex whitespace-nowrap rounded-full border border-neutral-400/50 bg-white px-4 py-2 text-sm text-neutral-700 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-950 hover:text-neutral-950 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 motion-reduce:hover:translate-y-0 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white dark:focus-visible:outline-white"
                 >
-                  {[...row, ...row].map((name, index) => (
-                    <li
-                      key={`${name}-${index}`}
-                      aria-hidden={index >= row.length}
-                      className="whitespace-nowrap rounded-full border border-neutral-400/50 bg-white px-4 py-2 text-sm text-neutral-700 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-950 hover:text-neutral-950 hover:shadow-sm motion-reduce:hover:translate-y-0 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
-                    >
-                      {name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  {university.name}
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
+          <p className="mx-auto mt-8 max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+            <Link
+              to="/universities"
+              className="text-sm font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 transition-colors hover:decoration-neutral-950 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white"
+            >
+              Browse all {universityCount} universities
+            </Link>
+          </p>
         </section>
 
         {/* How it works */}
@@ -591,10 +450,10 @@ const Home = () => {
           className="border-t border-neutral-400/50 dark:border-neutral-800"
           eyebrow="Guides"
           title="Written for the search every final year student makes."
-          description="Topics, ideas, the proposal, and how to write the project. Each guide links into the workspace so you can use it on your own work."
+          description="Topics, the literature review, methodology, Chapter 4 and the oral defence. Each guide links into the workspace so you can use it on your own work."
         >
           <ul className="mt-12 grid gap-4 md:grid-cols-2">
-            {BLOG_POSTS.map((post) => (
+            {[...BLOG_POSTS].sort((a, b) => b.date.localeCompare(a.date)).map((post) => (
               <li key={post.slug}>
                 <Link
                   to={`/blog/${post.slug}`}

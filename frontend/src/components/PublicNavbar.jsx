@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LuArrowUpRight,
   LuChevronDown,
@@ -12,16 +13,22 @@ import { NAV_MENUS } from '../constants/navigation';
 import { useAuth } from '../context/AuthContext';
 import SiteLink from './SiteLink';
 import ThemeToggle from './ThemeToggle';
-import { BrandLogo } from './brand/Logo';
+import { BrandLogo, BrandMark, BrandWordmark } from './brand/Logo';
 
 const Wordmark = ({ onClick }) => (
   <Link
     to="/"
     onClick={onClick}
-    className="nav-hit rounded-lg px-2 text-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:text-white"
+    className="nav-hit -ml-1 rounded-lg pl-0 pr-1.5 text-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:text-white xl:ml-0 xl:px-2"
     aria-label="FinalYearNG home"
   >
-    <BrandLogo size={30} />
+    <span className="inline-flex items-center gap-1.5 xl:hidden">
+      <BrandMark size={22} />
+      <BrandWordmark className="!leading-5" style={{ fontSize: 16 }} />
+    </span>
+    <span className="hidden xl:inline-flex">
+      <BrandLogo size={30} />
+    </span>
   </Link>
 );
 
@@ -62,11 +69,14 @@ const SearchOverlay = ({ open, onClose }) => {
 
   const allLinks = useMemo(
     () =>
-      NAV_MENUS.flatMap((menu) =>
-        menu.columns.flatMap((column) =>
+      NAV_MENUS.flatMap((menu) => {
+        if (menu.to) {
+          return [{ label: menu.label, description: menu.description, to: menu.to, group: menu.label }];
+        }
+        return menu.columns.flatMap((column) =>
           column.links.map((link) => ({ ...link, group: `${menu.label} / ${column.heading}` })),
-        ),
-      ),
+        );
+      }),
     [],
   );
 
@@ -176,17 +186,16 @@ const SearchOverlay = ({ open, onClose }) => {
 
 const PublicNavbar = () => {
   const [openMenu, setOpenMenu] = useState(null);
-  const [loginOpen, setLoginOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const headerRef = useRef(null);
   const closeTimer = useRef(null);
+  const location = useLocation();
   const { isAuthenticated } = useAuth();
 
   const closeAll = useCallback(() => {
     setOpenMenu(null);
-    setLoginOpen(false);
     setMobileOpen(false);
   }, []);
 
@@ -196,6 +205,16 @@ const PublicNavbar = () => {
   };
 
   const cancelClose = () => window.clearTimeout(closeTimer.current);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const scroller = headerRef.current?.parentElement;
+    const previous = scroller?.style.overflow;
+    if (scroller) scroller.style.overflow = 'hidden';
+    return () => {
+      if (scroller) scroller.style.overflow = previous;
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -211,7 +230,6 @@ const PublicNavbar = () => {
     const onPointer = (event) => {
       if (headerRef.current && !headerRef.current.contains(event.target)) {
         setOpenMenu(null);
-        setLoginOpen(false);
       }
     };
     document.addEventListener('keydown', onKey);
@@ -222,7 +240,7 @@ const PublicNavbar = () => {
     };
   }, [closeAll]);
 
-  const activeMenu = NAV_MENUS.find((menu) => menu.id === openMenu);
+  const activeMenu = NAV_MENUS.find((menu) => menu.id === openMenu && menu.columns);
   const elevated = Boolean(activeMenu) || mobileOpen;
 
   const primaryCta = isAuthenticated
@@ -240,15 +258,44 @@ const PublicNavbar = () => {
             : 'border-neutral-400/40 bg-white/85 backdrop-blur-xl dark:border-neutral-800/70 dark:bg-neutral-950/85'
         }`}
       >
-        <nav className="nav-bar nav-bar-pad mx-auto flex max-w-7xl items-center justify-between gap-4" aria-label="Main navigation">
-          <div className="flex items-center gap-1 xl:gap-2">
+        <nav className="nav-bar mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 xl:px-10" aria-label="Main navigation">
+          <div className="flex min-w-0 items-center">
+            <button
+              type="button"
+              className="nav-hit -ml-2.5 w-11 shrink-0 rounded-full text-neutral-800 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-900 xl:hidden"
+              onClick={() => setMobileOpen((value) => !value)}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-menu"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileOpen ? <LuX className="h-6 w-6" strokeWidth={2.25} aria-hidden /> : <LuMenu className="h-6 w-6" strokeWidth={2.25} aria-hidden />}
+            </button>
             <Wordmark />
 
             <ul className="ml-4 hidden items-center xl:flex" role="menubar">
               {NAV_MENUS.map((menu) => {
+                if (menu.to) {
+                  const isCurrent = location.pathname === menu.to || location.pathname.startsWith(`${menu.to}/`);
+                  return (
+                    <li key={menu.id} role="none" onMouseEnter={() => { cancelClose(); setOpenMenu(null); }}>
+                      <SiteLink
+                        to={menu.to}
+                        role="menuitem"
+                        aria-current={isCurrent ? 'page' : undefined}
+                        className={`nav-hit rounded-lg px-4 text-sm font-medium transition-colors ${
+                          isCurrent
+                            ? 'bg-neutral-100 text-neutral-950 dark:bg-neutral-900 dark:text-white'
+                            : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {menu.label}
+                      </SiteLink>
+                    </li>
+                  );
+                }
                 const isOpen = openMenu === menu.id;
                 return (
-                  <li key={menu.id} role="none" onMouseEnter={() => { cancelClose(); setOpenMenu(menu.id); setLoginOpen(false); }}>
+                  <li key={menu.id} role="none" onMouseEnter={() => { cancelClose(); setOpenMenu(menu.id); }}>
                     <button
                       type="button"
                       role="menuitem"
@@ -289,30 +336,12 @@ const PublicNavbar = () => {
                 Dashboard
               </Link>
             ) : (
-              <div className="relative" onMouseEnter={cancelClose}>
-                <button
-                  type="button"
-                  onClick={() => { setLoginOpen((value) => !value); setOpenMenu(null); }}
-                  aria-haspopup="true"
-                  aria-expanded={loginOpen}
-                  className="nav-hit gap-1.5 rounded-full px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
-                >
-                  Sign in
-                  <LuChevronDown className={`h-3.5 w-3.5 transition-transform ${loginOpen ? 'rotate-180' : ''}`} aria-hidden />
-                </button>
-                {loginOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-56 overflow-hidden rounded-2xl border border-neutral-400/50 bg-white p-1.5 shadow-xl dark:border-neutral-800 dark:bg-neutral-950">
-                    <Link to="/signin" onClick={closeAll} className="block rounded-xl px-3 py-2 text-sm font-medium text-neutral-950 hover:bg-neutral-100 dark:text-white dark:hover:bg-neutral-900">
-                      Sign in
-                      <span className="block text-xs font-normal text-neutral-500 dark:text-neutral-400">Continue where you left off</span>
-                    </Link>
-                    <Link to="/signup" onClick={closeAll} className="block rounded-xl px-3 py-2 text-sm font-medium text-neutral-950 hover:bg-neutral-100 dark:text-white dark:hover:bg-neutral-900">
-                      Sign up
-                      <span className="block text-xs font-normal text-neutral-500 dark:text-neutral-400">Free for now</span>
-                    </Link>
-                  </div>
-                )}
-              </div>
+              <Link
+                to="/signin"
+                className="nav-hit rounded-full px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
+              >
+                Sign in
+              </Link>
             )}
 
             {!isAuthenticated && (
@@ -336,31 +365,13 @@ const PublicNavbar = () => {
           </div>
 
           <div className="flex items-center gap-2 xl:hidden">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="nav-hit w-11 rounded-full text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900"
-              aria-label="Search"
-            >
-              <LuSearch className="h-5 w-5" aria-hidden />
-            </button>
             <Link
               to={primaryCta.to}
-              className="nav-hit gap-1 rounded-full bg-neutral-950 px-4 text-sm font-medium text-white dark:bg-white dark:text-neutral-950"
+              className="nav-hit gap-1 rounded-full bg-neutral-950 px-4 text-sm font-medium leading-5 text-white dark:bg-white dark:text-neutral-950"
             >
               {isAuthenticated ? 'Chat' : 'Try'}
-              <LuArrowUpRight className="h-4 w-4" aria-hidden />
+              <LuArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />
             </Link>
-            <button
-              type="button"
-              className="nav-hit w-11 rounded-full text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900"
-              onClick={() => setMobileOpen((value) => !value)}
-              aria-expanded={mobileOpen}
-              aria-controls="mobile-menu"
-              aria-label="Toggle navigation menu"
-            >
-              {mobileOpen ? <LuX className="h-5 w-5" aria-hidden /> : <LuMenu className="h-5 w-5" aria-hidden />}
-            </button>
           </div>
         </nav>
 
@@ -373,72 +384,125 @@ const PublicNavbar = () => {
           </div>
         )}
 
-        {mobileOpen && (
-          <div id="mobile-menu" className="nav-bar-pad absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-neutral-400/50 bg-white pb-10 pt-2 dark:border-neutral-800 dark:bg-neutral-950 xl:hidden">
-            <ul className="divide-y divide-neutral-400/50 dark:divide-neutral-800">
-              {NAV_MENUS.map((menu) => {
-                const expanded = mobileSection === menu.id;
-                return (
-                  <li key={menu.id}>
-                    <button
-                      type="button"
-                      onClick={() => setMobileSection(expanded ? null : menu.id)}
-                      aria-expanded={expanded}
-                      className="flex w-full items-center justify-between py-4 text-left text-lg font-medium text-neutral-950 dark:text-white"
-                    >
-                      {menu.label}
-                      <LuChevronDown className={`h-5 w-5 text-neutral-500 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
-                    </button>
-                    {expanded && (
-                      <div className="grid gap-6 pb-5 sm:grid-cols-2">
-                        {menu.columns.map((column) => (
-                          <div key={column.heading}>
-                            <p className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">{column.heading}</p>
-                            <ul className="mt-2 space-y-1">
-                              {column.links.map((link) => (
-                                <li key={link.label}>
-                                  <SiteLink to={link.to} onClick={closeAll} className="block py-2.5 text-base text-neutral-800 dark:text-neutral-200">
-                                    {link.label}
-                                  </SiteLink>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+      </header>
 
-            <div className="mt-6 grid gap-2">
-              <Link
-                to={primaryCta.to}
-                onClick={closeAll}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-3 text-base font-medium text-white dark:bg-white dark:text-neutral-950"
+      {mobileOpen && createPortal(
+        <div className="fixed inset-0 z-[60] xl:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-neutral-950/40"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation menu"
+          />
+          <div
+            id="mobile-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="nav-drawer absolute inset-y-0 left-0 flex h-dvh w-[90%] flex-col bg-white shadow-[8px_0_32px_-12px_rgba(0,0,0,0.35)] dark:bg-neutral-950"
+          >
+            <div className="flex h-[4.5rem] shrink-0 items-center border-b border-neutral-400/40 px-4 dark:border-neutral-800">
+              <button
+                type="button"
+                className="nav-hit -ml-2.5 w-11 shrink-0 rounded-full text-neutral-800 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-900"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close navigation menu"
               >
-                {primaryCta.label}
-                <LuArrowUpRight className="h-4 w-4" aria-hidden />
-              </Link>
-              {!isAuthenticated && (
-                <>
-                  <Link to="/signup" onClick={closeAll} className="inline-flex items-center justify-center rounded-full border border-neutral-300 px-4 py-3 text-base font-medium text-neutral-950 dark:border-neutral-700 dark:text-white">
-                    Sign up
-                  </Link>
-                  <Link to="/signin" onClick={closeAll} className="inline-flex items-center justify-center rounded-full px-4 py-3 text-base font-medium text-neutral-700 dark:text-neutral-300">
-                    Sign in
-                  </Link>
-                </>
-              )}
-              <div className="mt-2 flex items-center justify-between border-t border-neutral-400/50 pt-4 text-sm text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                <span>Appearance</span>
-                <ThemeToggle showLabel className="!rounded-full" />
+                <LuX className="h-6 w-6" strokeWidth={2.25} aria-hidden />
+              </button>
+              <Wordmark onClick={closeAll} />
+            </div>
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-10 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="mb-2 flex w-full items-center justify-between rounded-xl px-1 py-4 text-left text-lg font-medium text-neutral-950 transition-colors hover:bg-neutral-100 dark:text-white dark:hover:bg-neutral-900"
+              >
+                Search
+                <LuSearch className="h-5 w-5 text-neutral-500" aria-hidden />
+              </button>
+              <ul className="divide-y divide-neutral-400/50 dark:divide-neutral-800">
+                {NAV_MENUS.map((menu) => {
+                  if (menu.to) {
+                    return (
+                      <li key={menu.id}>
+                        <SiteLink
+                          to={menu.to}
+                          onClick={closeAll}
+                          className="flex w-full items-center py-4 text-left text-lg font-medium text-neutral-950 dark:text-white"
+                        >
+                          {menu.label}
+                        </SiteLink>
+                      </li>
+                    );
+                  }
+                  const expanded = mobileSection === menu.id;
+                  return (
+                    <li key={menu.id}>
+                      <button
+                        type="button"
+                        onClick={() => setMobileSection(expanded ? null : menu.id)}
+                        aria-expanded={expanded}
+                        className="flex w-full items-center justify-between py-4 text-left text-lg font-medium text-neutral-950 dark:text-white"
+                      >
+                        {menu.label}
+                        <LuChevronDown className={`h-5 w-5 text-neutral-500 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
+                      </button>
+                      {expanded && (
+                        <div className="grid gap-6 pb-5">
+                          {menu.columns.map((column) => (
+                            <div key={column.heading}>
+                              <p className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">{column.heading}</p>
+                              <ul className="mt-2 space-y-1">
+                                {column.links.map((link) => (
+                                  <li key={link.label}>
+                                    <SiteLink to={link.to} onClick={closeAll} className="block py-2.5 text-base text-neutral-800 dark:text-neutral-200">
+                                      {link.label}
+                                    </SiteLink>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="mt-6 grid gap-2">
+                <Link
+                  to={primaryCta.to}
+                  onClick={closeAll}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-3 text-base font-medium text-white dark:bg-white dark:text-neutral-950"
+                >
+                  {primaryCta.label}
+                  <LuArrowUpRight className="h-4 w-4" aria-hidden />
+                </Link>
+                {!isAuthenticated && (
+                  <>
+                    <Link to="/signup" onClick={closeAll} className="inline-flex items-center justify-center rounded-full border border-neutral-300 px-4 py-3 text-base font-medium text-neutral-950 dark:border-neutral-700 dark:text-white">
+                      Sign up
+                    </Link>
+                    <Link to="/signin" onClick={closeAll} className="inline-flex items-center justify-center rounded-full px-4 py-3 text-base font-medium text-neutral-700 dark:text-neutral-300">
+                      Sign in
+                    </Link>
+                  </>
+                )}
+                <div className="mt-2 flex items-center justify-between border-t border-neutral-400/50 pt-4 text-sm text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                  <span>Appearance</span>
+                  <ThemeToggle showLabel className="!rounded-full" />
+                </div>
               </div>
             </div>
           </div>
-        )}
-      </header>
+        </div>,
+        document.body,
+      )}
 
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>

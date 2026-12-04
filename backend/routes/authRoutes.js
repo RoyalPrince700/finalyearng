@@ -1,5 +1,5 @@
 const express = require('express');
-const { register, login, getGoogleClientId, googleLogin, getMe, getAllUsers, updateUserRole, updateProfile, updatePassword, deleteAccount, forgotPassword, resetPassword, confirmEmail } = require('../controllers/authController');
+const { register, login, getGoogleClientId, googleLogin, getMe, getAllUsers, updateUserRole, deleteUser, updateProfile, updatePassword, deleteAccount, forgotPassword, resetPassword, confirmEmail } = require('../controllers/authController');
 const { protect, authorize } = require('../middleware/auth');
 
 const router = express.Router();
@@ -22,5 +22,6 @@ router.delete('/account', protect, deleteAccount);
 // Admin routes
 router.get('/users', protect, authorize('admin'), getAllUsers);
 router.put('/users/:id/role', protect, authorize('admin'), updateUserRole);
+router.delete('/users/:id', protect, authorize('admin'), deleteUser);
 
 module.exports = router;

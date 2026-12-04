@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { resolveDepartmentSeo } from '../constants/departmentPages';
 import { resolveTopicSeo } from '../constants/projectTopics';
+import { resolveUniversitySeo } from '../constants/universityPages';
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_KEYWORDS,
@@ -72,7 +74,8 @@ const Seo = () => {
 
   useEffect(() => {
     const path = normalizePath(pathname);
-    const topicPage = resolveTopicSeo(path, search);
+    const topicPage =
+      resolveTopicSeo(path, search) || resolveDepartmentSeo(path, search) || resolveUniversitySeo(path);
     const page = topicPage || PUBLIC_PAGES[path];
     const isPrivate = PRIVATE_PREFIXES.some(
       (prefix) => path === prefix || path.startsWith(`${prefix}/`)

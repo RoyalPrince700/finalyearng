@@ -1,53 +1,57 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LuMenu, LuLayoutDashboard } from 'react-icons/lu';
+import { useSignInPrompt } from '../context/SignInPromptContext';
+import { LuArrowUpRight, LuLayoutDashboard, LuMenu } from 'react-icons/lu';
 import ProjectTopicBar from './ProjectTopicBar';
 import ThemeToggle from './ThemeToggle';
 
 const Navbar = ({ onMenuClick }) => {
   const { user } = useAuth();
+  const { openSignIn } = useSignInPrompt();
 
   return (
-    <nav className="nav-bar border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
+    <nav className="nav-bar border-b border-neutral-400/40 bg-white/85 backdrop-blur-xl dark:border-neutral-800/70 dark:bg-neutral-950/85">
       <div className="nav-bar-pad h-full w-full">
         <div className="flex h-full items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
-              className="nav-hit -ml-2 w-11 shrink-0 rounded-2xl text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white md:hidden"
+              className="nav-hit -ml-2 w-11 shrink-0 rounded-full text-neutral-800 hover:bg-neutral-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:text-neutral-200 dark:hover:bg-neutral-900 md:hidden"
               onClick={onMenuClick}
               aria-label="Open menu"
             >
-              <LuMenu className="h-6 w-6" />
+              <LuMenu className="h-6 w-6" strokeWidth={2.25} />
             </button>
             <ProjectTopicBar />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <ThemeToggle className="!h-11 !w-11 !justify-center !p-0" />
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle className="!h-11 !w-11 !justify-center !rounded-full !p-0" />
             {user ? (
               user.role === 'admin' && (
                 <Link
                   to="/admin"
-                  className="nav-hit hidden gap-2 rounded-2xl bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white md:flex"
+                  className="nav-hit hidden gap-2 rounded-full bg-neutral-950 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 md:flex"
                 >
-                  <LuLayoutDashboard className="w-4 h-4" />
-                  Admin Dashboard
+                  <LuLayoutDashboard className="h-4 w-4" />
+                  Admin
                 </Link>
               )
             ) : (
               <>
-                <Link
-                  to="/signin"
-                  className="nav-hit rounded-2xl px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-white"
+                <button
+                  type="button"
+                  onClick={openSignIn}
+                  className="nav-hit rounded-full px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
                 >
                   Sign in
-                </Link>
+                </button>
                 <Link
                   to="/signup"
-                  className="nav-hit rounded-2xl bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                  className="nav-hit gap-1 rounded-full bg-neutral-950 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
                 >
                   Sign up
+                  <LuArrowUpRight className="h-4 w-4" aria-hidden />
                 </Link>
               </>
             )}

@@ -58,6 +58,7 @@ export const contactAPI = {
 export const adminAPI = {
   getAllUsers: () => api.get('/auth/users'),
   updateUserRole: (id, role) => api.put(`/auth/users/${id}/role`, { role }),
+  deleteUser: (id) => api.delete(`/auth/users/${id}`),
   getAllProjects: () => api.get('/project/all'),
 };
 

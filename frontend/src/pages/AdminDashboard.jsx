@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AdminSidebar from '../components/AdminSidebar';
 import { adminAPI } from '../api/api';
-import { LuSearch, LuUser, LuBookOpen, LuGraduationCap } from 'react-icons/lu';
+import { LuSearch, LuUser, LuBookOpen, LuGraduationCap, LuTrash2 } from 'react-icons/lu';
 
 const AdminDashboard = () => {
   const { user, isAuthenticated, loading } = useAuth();
@@ -15,6 +15,7 @@ const AdminDashboard = () => {
   const [users, setUsers] = useState([]);
   const [projects, setProjects] = useState([]);
   const [isLoadingData, setIsLoadingData] = useState(false);
+  const [deletingUserId, setDeletingUserId] = useState(null);
   const [stats, setStats] = useState({ users: 0, projects: 0, faculties: 0 });
 
   useEffect(() => {
@@ -58,6 +59,27 @@ const AdminDashboard = () => {
     } catch (error) {
       console.error('Failed to update role:', error);
       alert('Failed to update user role');
+    }
+  };
+
+  const deleteUser = async (target) => {
+    if (target._id === user._id) return;
+
+    const confirmed = window.confirm(
+      `Delete ${target.name}? This permanently removes their account, projects, saved content, and conversations.`
+    );
+    if (!confirmed) return;
+
+    setDeletingUserId(target._id);
+    try {
+      await adminAPI.deleteUser(target._id);
+      setUsers((current) => current.filter((u) => u._id !== target._id));
+      setProjects((current) => current.filter((p) => p.user?._id !== target._id && p.user !== target._id));
+    } catch (error) {
+      console.error('Failed to delete user:', error);
+      alert(error.response?.data?.message || 'Failed to delete user');
+    } finally {
+      setDeletingUserId(null);
     }
   };
 
@@ -197,16 +219,28 @@ const AdminDashboard = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <select
-                      value={u.role}
-                      onChange={(e) => updateUserRole(u._id, e.target.value)}
-                      className="text-xs border border-neutral-300 rounded px-2 py-1 focus:ring-2 focus:ring-primary-500 outline-none"
-                      disabled={u._id === user._id} // Cannot change own role
-                    >
-                      <option value="student">Student</option>
-                      <option value="lecturer">Lecturer</option>
-                      <option value="admin">Admin</option>
-                    </select>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={u.role}
+                        onChange={(e) => updateUserRole(u._id, e.target.value)}
+                        className="text-xs border border-neutral-300 rounded px-2 py-1 focus:ring-2 focus:ring-primary-500 outline-none"
+                        disabled={u._id === user._id}
+                      >
+                        <option value="student">Student</option>
+                        <option value="lecturer">Lecturer</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteUser(u)}
+                        disabled={u._id === user._id || deletingUserId === u._id}
+                        title={u._id === user._id ? 'You cannot delete your own account' : 'Delete user'}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-red-900 dark:hover:bg-red-950/40"
+                      >
+                        <LuTrash2 className="h-3.5 w-3.5" />
+                        {deletingUserId === u._id ? 'Deleting...' : 'Delete'}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

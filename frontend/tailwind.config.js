@@ -144,16 +144,10 @@ export default {
           '0%, 100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
           '50%': { transform: 'translate3d(6%, -8%, 0) scale(1.12)' },
         },
-        marquee: {
-          '0%': { transform: 'translateX(0)' },
-          '100%': { transform: 'translateX(-50%)' },
-        },
       },
       animation: {
         aura: 'aura 16s ease-in-out infinite',
         'aura-slow': 'aura 22s ease-in-out infinite reverse',
-        marquee: 'marquee 70s linear infinite',
-        'marquee-reverse': 'marquee 85s linear infinite reverse',
       },
     },
   },

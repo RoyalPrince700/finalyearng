@@ -5,55 +5,16 @@
  */
 export const NAV_MENUS = [
   {
-    id: 'product',
-    label: 'Product',
-    columns: [
-      {
-        heading: 'Workspace',
-        links: [
-          { label: 'AI chat', description: 'Ask anything about your final year project.', to: '/chat' },
-          { label: 'Topics', description: 'Department-specific project ideas in seconds.', to: '/topics' },
-          { label: 'Dashboard', description: 'Write, refine and export chapters.', to: '/dashboard' },
-          { label: 'Saved content', description: 'Keep outlines, drafts and references together.', to: '/saved-content' },
-        ],
-      },
-      {
-        heading: 'Capabilities',
-        links: [
-          { label: 'Chapter drafting', description: 'Structured drafts for every chapter.', to: '/features/chapter-drafting' },
-          { label: 'Literature review planning', description: 'Themes, theory and a research gap.', to: '/features/literature-review' },
-          { label: 'Methodology guidance', description: 'A design you can actually carry out.', to: '/features/methodology' },
-          { label: 'APA referencing help', description: 'Format sources you have really read.', to: '/features/apa-referencing' },
-          { label: 'DOCX and PDF export', description: 'Download a draft for supervisor review.', to: '/features/export' },
-        ],
-      },
-    ],
+    id: 'project-topics',
+    label: 'Project topics',
+    description: 'Science, arts, commercial, agriculture, law, health, engineering, pharmacy and environmental topics by department.',
+    to: '/final-year-project-topics',
   },
   {
-    id: 'use-cases',
-    label: 'Use cases',
-    columns: [
-      {
-        heading: 'By chapter',
-        links: [
-          { label: 'Chapter 1: Introduction', description: 'Background, problem, aim and scope.', to: '/use-cases/chapter-1' },
-          { label: 'Chapter 2: Literature review', description: 'Concepts, theory and the gap.', to: '/use-cases/chapter-2' },
-          { label: 'Chapter 3: Methodology', description: 'Design, sample and analysis.', to: '/use-cases/chapter-3' },
-          { label: 'Chapter 4: Results and discussion', description: 'Findings, implementation and testing.', to: '/use-cases/chapter-4' },
-          { label: 'Chapter 5: Summary and conclusion', description: 'Close the project you actually did.', to: '/use-cases/chapter-5' },
-        ],
-      },
-      {
-        heading: 'By discipline',
-        links: [
-          { label: 'Computer Science and IT', description: 'Design and implementation projects.', to: '/use-cases/computer-science' },
-          { label: 'Engineering', description: 'Design problems with results you can show.', to: '/use-cases/engineering' },
-          { label: 'Business and Management', description: 'Evidence and a recommendation.', to: '/use-cases/business' },
-          { label: 'Sciences', description: 'A question you can test.', to: '/use-cases/sciences' },
-          { label: 'Education and Social Sciences', description: 'Respondents, instruments and findings.', to: '/use-cases/education' },
-        ],
-      },
-    ],
+    id: 'blog',
+    label: 'Blog',
+    description: 'Guides on topics, literature reviews, methodology and the defence.',
+    to: '/blog',
   },
   {
     id: 'resources',
@@ -62,9 +23,8 @@ export const NAV_MENUS = [
       {
         heading: 'Learn',
         links: [
-          { label: 'Blog', description: 'Guides on topics, proposals and the project year.', to: '/blog' },
+          { label: 'How to write a final year project', description: 'Chapter 1 to Chapter 5, in the order departments mark.', to: '/blog/how-to-write-a-final-year-project' },
           { label: 'How it works', description: 'From idea to exported project in three steps.', to: '/how-it-works' },
-          { label: 'Browse project topics', description: 'Science, arts and commercial topics by department.', to: '/final-year-project-topics' },
           { label: 'Prompt examples', description: 'Real prompts students use every day.', to: '/prompt-examples' },
           { label: 'FAQ', description: 'Common questions before you start.', to: '/faq' },
         ],
@@ -108,13 +68,14 @@ export const FOOTER_COLUMNS = [
     ],
   },
   {
-    heading: 'Use cases',
+    heading: 'Guides',
     links: [
-      { label: 'Chapter 1: Introduction', to: '/use-cases/chapter-1' },
-      { label: 'Chapter 2: Literature review', to: '/use-cases/chapter-2' },
-      { label: 'Chapter 3: Methodology', to: '/use-cases/chapter-3' },
-      { label: 'Chapter 4: Results', to: '/use-cases/chapter-4' },
-      { label: 'Chapter 5: Conclusion', to: '/use-cases/chapter-5' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
+      { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
+      { label: 'How to write Chapter 4', to: '/blog/final-year-project-chapter-4' },
+      { label: 'How to write a project proposal', to: '/blog/final-year-project-proposal' },
+      { label: 'Final year project topics', to: '/blog/final-year-project-topics' },
     ],
   },
   {

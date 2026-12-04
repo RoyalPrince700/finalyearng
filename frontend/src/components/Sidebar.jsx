@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSignInPrompt } from '../context/SignInPromptContext';
 import {
   LuSettings,
   LuLogOut,
@@ -15,6 +16,7 @@ import SocialMediaLinks from './SocialMediaLinks';
 
 const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) => {
   const { user, logout } = useAuth();
+  const { openSignIn } = useSignInPrompt();
   const navigate = useNavigate();
   const [conversations, setConversations] = useState([]);
   const [loadingConversations, setLoadingConversations] = useState(false);
@@ -23,6 +25,20 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
     e.stopPropagation();
     logout();
     navigate('/signin');
+  };
+
+  const closeMobileMenu = () => {
+    if (isMobileOpen && onMobileClose) {
+      onMobileClose();
+    }
+  };
+
+  const handleGuardedNav = (event) => {
+    closeMobileMenu();
+    if (!user) {
+      event.preventDefault();
+      openSignIn();
+    }
   };
 
   const userInitials = user?.name
@@ -126,7 +142,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
   };
 
   const baseNavItemClasses =
-    'flex items-center rounded-2xl px-3 py-2 text-sm transition-colors';
+    'flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors';
   const navLayoutClasses = collapsed ? 'justify-center' : 'gap-3';
 
   return (
@@ -134,19 +150,19 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       {/* Mobile Backdrop */}
       {isMobileOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          className="fixed inset-0 z-40 bg-neutral-950/40 md:hidden"
           onClick={onMobileClose}
         />
       )}
 
       <aside
-        className={`fixed md:relative z-50 h-full flex flex-col bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-r border-neutral-200 dark:border-neutral-800 transition-all duration-300 
-        ${isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+        className={`fixed z-50 flex h-full flex-col border-r border-neutral-400/40 bg-white text-neutral-900 transition-all duration-300 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 md:relative
+        ${isMobileOpen ? 'translate-x-0 shadow-[8px_0_32px_-12px_rgba(0,0,0,0.35)]' : '-translate-x-full md:translate-x-0 md:shadow-none'}
         ${collapsed ? 'md:w-20' : 'md:w-64'} w-[90%]`}
       >
         {/* Brand + collapse */}
       <div
-        className={`flex h-[4.5rem] shrink-0 items-center gap-2 border-b border-neutral-200 bg-white px-4 dark:border-neutral-800 dark:bg-neutral-950 ${
+        className={`flex h-[4.5rem] shrink-0 items-center gap-2 border-b border-neutral-400/40 px-4 dark:border-neutral-800 ${
           collapsed && !isMobileOpen ? 'justify-center' : 'justify-between'
         }`}
       >
@@ -154,7 +170,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           <button
             type="button"
             onClick={onToggle}
-            className="hidden md:flex w-full h-full items-center justify-center rounded-2xl text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="hidden h-full w-full items-center justify-center rounded-full text-neutral-900 transition-colors hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-neutral-900 md:flex"
             title="Expand sidebar – FinalYearNG"
             aria-label="Expand sidebar"
           >
@@ -175,7 +191,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           <button
             type="button"
             onClick={isMobileOpen ? onMobileClose : onToggle}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white"
             aria-label={isMobileOpen ? 'Close sidebar' : 'Collapse sidebar'}
           >
             {isMobileOpen ? (
@@ -188,31 +204,31 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       </div>
 
         {/* Navigation Links */}
-      <nav className="px-2 py-4 flex-1 overflow-y-auto space-y-1 text-sm">
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-4 text-sm">
         <NavLink
           to="/chat"
           state={{ resetChat: true }}
-          onClick={() => isMobileOpen && onMobileClose && onMobileClose()}
+          onClick={handleGuardedNav}
           className={({ isActive }) =>
             `${baseNavItemClasses} ${navLayoutClasses} ${
               isActive
-                ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white'
-                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white'
+                ? 'bg-white text-neutral-950 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-white dark:ring-neutral-800'
+                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white'
             }`
           }
         >
           <LuPlus className="w-4 h-4" />
-          {!collapsed && <span>New Project</span>}
+          {!collapsed && <span>New chat</span>}
         </NavLink>
 
         <NavLink
           to="/saved-content"
-          onClick={() => isMobileOpen && onMobileClose && onMobileClose()}
+          onClick={handleGuardedNav}
           className={({ isActive }) =>
             `${baseNavItemClasses} ${navLayoutClasses} ${
               isActive
-                ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white'
-                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white'
+                ? 'bg-white text-neutral-950 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-white dark:ring-neutral-800'
+                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white'
             }`
           }
         >
@@ -222,8 +238,8 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
 
         {/* Conversations list directly in main sidebar */}
         {!collapsed && (
-          <div className="mt-4">
-            <div className="px-3 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 mb-2">
+          <div className="mt-8">
+            <div className="mb-2 px-3 text-xs font-medium uppercase tracking-[0.14em] text-neutral-500">
               Conversations
             </div>
             {loadingConversations ? (
@@ -240,7 +256,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
                     <button
                       type="button"
                       onClick={() => handleConversationClick(conversation._id)}
-                      className="flex-1 text-left px-2 py-2 rounded-2xl text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors truncate"
+                      className="flex-1 truncate rounded-lg px-2 py-2 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900"
                       title={conversation.title}
                     >
                       {conversation.title}
@@ -248,7 +264,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
                     <button
                       type="button"
                       onClick={(event) => handleMenuToggle(event, conversation._id)}
-                      className="p-1 rounded-2xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
+                      className="rounded-full p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-900"
                       title="Conversation menu"
                     >
                       <span className="inline-flex items-center justify-center w-4 h-4 text-lg leading-none">
@@ -257,11 +273,11 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
                     </button>
 
                     {activeConversationMenuId === conversation._id && (
-                      <div className="absolute right-2 top-8 z-20 w-40 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg text-xs">
+                      <div className="absolute right-2 top-8 z-20 w-40 rounded-2xl border border-neutral-400/50 bg-white text-xs shadow-[0_16px_40px_-24px_rgba(0,0,0,0.45)] dark:border-neutral-700 dark:bg-neutral-900">
                         <button
                           type="button"
                           onClick={(event) => handleRenameConversation(event, conversation)}
-                          className="block w-full px-3 py-2 text-left text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                          className="block w-full px-3 py-2 text-left text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-900"
                         >
                           Rename
                         </button>
@@ -283,12 +299,12 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
 
         <NavLink
           to="/settings"
-          onClick={() => isMobileOpen && onMobileClose && onMobileClose()}
+          onClick={handleGuardedNav}
           className={({ isActive }) =>
             `${baseNavItemClasses} ${navLayoutClasses} ${
               isActive
-                ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white'
-                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white'
+                ? 'bg-white text-neutral-950 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-white dark:ring-neutral-800'
+                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white'
             }`
           }
         >
@@ -298,7 +314,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       </nav>
 
       <div
-        className={`shrink-0 border-t border-neutral-200 px-3 py-3 dark:border-neutral-800 ${
+        className={`shrink-0 border-t border-neutral-400/40 px-3 py-3 dark:border-neutral-800 ${
           collapsed && !isMobileOpen ? 'flex justify-center' : ''
         }`}
       >
@@ -306,17 +322,17 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       </div>
 
       {/* User section / Logout */}
-      <div className="border-t border-neutral-200 dark:border-neutral-800 px-3 py-3">
+      <div className="border-t border-neutral-400/40 px-3 py-3 dark:border-neutral-800">
         {user ? (
           <div
-            className={`flex items-center cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-2xl p-2 -m-2 transition-colors ${
+            className={`-m-2 flex cursor-pointer items-center rounded-2xl p-2 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-900 ${
               collapsed ? 'flex-col-reverse justify-center gap-4' : 'flex-row justify-between'
             }`}
             onClick={() => navigate('/settings')}
             title="Click to open settings"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-xs font-semibold text-primary-900">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950">
                 {userInitials}
               </div>
               {!collapsed && (
@@ -331,7 +347,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
             <button
               type="button"
               onClick={(e) => handleLogout(e)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-2xl text-xs font-medium text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white"
             >
               <LuLogOut className="w-4 h-4" />
               {!collapsed && <span>Logout</span>}

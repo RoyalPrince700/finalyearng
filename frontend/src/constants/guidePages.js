@@ -17,7 +17,7 @@ export const FEATURE_PAGES = {
     title: 'Draft every chapter with the structure supervisors expect.',
     description:
       'FinalYearNG follows the five-chapter undergraduate format: introduction, literature review, methodology, results and discussion, then summary and conclusion.',
-    secondary: { label: 'Chapter 1', to: '/use-cases/chapter-1' },
+    secondary: { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
     paragraphs: [
       'A blank document is a poor place to start a final year project. Chapter drafting gives you a working structure first: the sections your department usually asks for, written as a draft you can edit, shorten, or reject.',
       'The draft is a starting point. Your supervisor, your department’s guidelines, and the sources you actually read remain the authority. Use the workspace to iterate, not to submit untouched text.',
@@ -45,8 +45,8 @@ export const FEATURE_PAGES = {
       'Structure Chapter 5 summary and recommendations',
     ],
     related: [
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
       { label: 'Literature review planning', to: '/features/literature-review' },
-      { label: 'Methodology guidance', to: '/features/methodology' },
       { label: 'DOCX and PDF export', to: '/features/export' },
     ],
   },
@@ -61,7 +61,7 @@ export const FEATURE_PAGES = {
     title: 'Plan the literature review before you write it.',
     description:
       'Chapter 2 is easier when the themes, theories and gap are visible first. FinalYearNG helps you organise that plan, then draft from it.',
-    secondary: { label: 'Chapter 2', to: '/use-cases/chapter-2' },
+    secondary: { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
     paragraphs: [
       'A literature review is not a stack of article summaries. Nigerian undergraduate projects usually expect a conceptual review, a theoretical framework, an empirical review and a gap that justifies the study.',
       'Use the planner to group sources by theme, name the theory you will lean on, and write the gap in one paragraph. Then draft. You still need to read the papers you cite.',
@@ -86,9 +86,9 @@ export const FEATURE_PAGES = {
       'Summarize journal sources for my literature review',
     ],
     related: [
+      { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
       { label: 'APA referencing help', to: '/features/apa-referencing' },
       { label: 'Chapter drafting', to: '/features/chapter-drafting' },
-      { label: 'Prompt examples', to: '/prompt-examples' },
     ],
   },
   methodology: {
@@ -102,7 +102,7 @@ export const FEATURE_PAGES = {
     title: 'Choose a method you can actually carry out.',
     description:
       'Chapter 3 should describe a study you can complete with the time, access and tools you have. FinalYearNG helps you make that choice explicit.',
-    secondary: { label: 'Chapter 3', to: '/use-cases/chapter-3' },
+    secondary: { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
     paragraphs: [
       'Social science, education and management projects usually need a research design, population, sample, instrument and method of analysis. Computing and engineering projects often add requirements, system design and testing.',
       'Ask for options, then pick the one your supervisor will accept. Do not describe a method you will not use.',
@@ -127,9 +127,9 @@ export const FEATURE_PAGES = {
       'Outline system analysis and design for a hostel allocation system',
     ],
     related: [
-      { label: 'Chapter 3', to: '/use-cases/chapter-3' },
+      { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
       { label: 'Chapter drafting', to: '/features/chapter-drafting' },
-      { label: 'Sciences', to: '/use-cases/sciences' },
+      { label: 'Science final year project ideas', to: '/blog/final-year-project-ideas#sciences' },
     ],
   },
   'apa-referencing': {
@@ -162,9 +162,9 @@ export const FEATURE_PAGES = {
       'Check this reference list for inconsistent APA entries',
     ],
     related: [
+      { label: 'APA referencing for a final year project', to: '/blog/apa-referencing-final-year-project' },
+      { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
       { label: 'Academic integrity', to: '/academic-integrity' },
-      { label: 'Literature review planning', to: '/features/literature-review' },
-      { label: 'Privacy policy', to: '/privacy-policy' },
     ],
   },
   export: {
@@ -215,7 +215,7 @@ export const USE_CASE_PAGES = {
     title: 'Introduction: say what the project is and why it exists.',
     description:
       'Chapter 1 introduces the study. It should let a reader understand the problem, the aim, and the boundary of the work without reading the rest of the project.',
-    secondary: { label: 'Chapter 2', to: '/use-cases/chapter-2' },
+    secondary: { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
     pointsTitle: 'Sections departments usually expect',
     points: [
       { title: 'Background of the study', copy: 'The wider context, narrowed until the reader can see the specific problem you are taking up.' },
@@ -232,9 +232,9 @@ export const USE_CASE_PAGES = {
       'Rewrite this background so it narrows into the problem',
     ],
     related: [
-      { label: 'Chapter drafting', to: '/features/chapter-drafting' },
-      { label: 'Chapter 2', to: '/use-cases/chapter-2' },
-      { label: 'How it works', to: '/how-it-works' },
+      { label: 'How to write a statement of the problem', to: '/blog/statement-of-the-problem' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
     ],
   },
   'chapter-2': {
@@ -248,7 +248,7 @@ export const USE_CASE_PAGES = {
     title: 'Literature review: show what is already known, then the gap.',
     description:
       'Chapter 2 reviews concepts, theory and previous studies. The point is the gap your project responds to, not a list of unrelated summaries.',
-    secondary: { label: 'Literature review', to: '/features/literature-review' },
+    secondary: { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
     pointsTitle: 'A review with a direction',
     points: [
       { title: 'Conceptual review', copy: 'The ideas your topic depends on, compared across authors rather than defined once and abandoned.' },
@@ -263,9 +263,9 @@ export const USE_CASE_PAGES = {
       'Write a research gap paragraph from this outline',
     ],
     related: [
-      { label: 'Literature review planning', to: '/features/literature-review' },
-      { label: 'APA referencing', to: '/features/apa-referencing' },
-      { label: 'Chapter 3', to: '/use-cases/chapter-3' },
+      { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'APA referencing for a final year project', to: '/blog/apa-referencing-final-year-project' },
     ],
   },
   'chapter-3': {
@@ -279,7 +279,7 @@ export const USE_CASE_PAGES = {
     title: 'Methodology: describe a study you can finish.',
     description:
       'Chapter 3 explains how the work will be done. Survey projects and system projects do not use the same headings, and FinalYearNG can follow either pattern.',
-    secondary: { label: 'Methodology guidance', to: '/features/methodology' },
+    secondary: { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
     pointsTitle: 'Two common shapes',
     points: [
       { title: 'Survey and field studies', copy: 'Research design, population, sample size, sampling technique, instrument, validity, reliability and method of data analysis.' },
@@ -294,9 +294,9 @@ export const USE_CASE_PAGES = {
       'Suggest a method of data analysis for questionnaire responses',
     ],
     related: [
-      { label: 'Methodology guidance', to: '/features/methodology' },
-      { label: 'Chapter 4', to: '/use-cases/chapter-4' },
-      { label: 'Engineering', to: '/use-cases/engineering' },
+      { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to write Chapter 4 of a final year project', to: '/blog/final-year-project-chapter-4' },
     ],
   },
   'chapter-4': {
@@ -310,7 +310,7 @@ export const USE_CASE_PAGES = {
     title: 'Results and discussion: show what the work produced.',
     description:
       'Chapter 4 presents findings and explains them. For a built system, that usually means implementation and testing. For a survey, it means the data and what it says about your objectives.',
-    secondary: { label: 'Chapter 5', to: '/use-cases/chapter-5' },
+    secondary: { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
     pointsTitle: 'Keep results and opinion apart',
     points: [
       { title: 'Presentation', copy: 'Tables, charts or screens that show the data or the system. Label them and refer to them in the text.' },
@@ -325,9 +325,9 @@ export const USE_CASE_PAGES = {
       'Discuss this finding against the studies in my literature review',
     ],
     related: [
-      { label: 'Chapter drafting', to: '/features/chapter-drafting' },
-      { label: 'Chapter 5', to: '/use-cases/chapter-5' },
-      { label: 'Computer Science and IT', to: '/use-cases/computer-science' },
+      { label: 'How to write Chapter 4 of a final year project', to: '/blog/final-year-project-chapter-4' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to defend your final year project', to: '/blog/how-to-defend-your-final-year-project' },
     ],
   },
   'chapter-5': {
@@ -356,9 +356,9 @@ export const USE_CASE_PAGES = {
       'Draft suggestions for further study without repeating my scope',
     ],
     related: [
-      { label: 'DOCX and PDF export', to: '/features/export' },
-      { label: 'Chapter 1', to: '/use-cases/chapter-1' },
-      { label: 'FAQ', to: '/faq' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to write Chapter 4 of a final year project', to: '/blog/final-year-project-chapter-4' },
+      { label: 'How to defend your final year project', to: '/blog/how-to-defend-your-final-year-project' },
     ],
   },
   'computer-science': {
@@ -387,9 +387,9 @@ export const USE_CASE_PAGES = {
       'Help me document testing for a biometric attendance system',
     ],
     related: [
-      { label: 'Chapter 3', to: '/use-cases/chapter-3' },
-      { label: 'Chapter 4', to: '/use-cases/chapter-4' },
-      { label: 'Topics', to: '/topics' },
+      { label: 'Computer science final year project ideas', to: '/blog/final-year-project-ideas#computer-science-and-information-technology' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to write Chapter 4 of a final year project', to: '/blog/final-year-project-chapter-4' },
     ],
   },
   engineering: {
@@ -417,9 +417,9 @@ export const USE_CASE_PAGES = {
       'Draft recommendations from these design constraints',
     ],
     related: [
-      { label: 'Methodology', to: '/features/methodology' },
-      { label: 'Chapter 4', to: '/use-cases/chapter-4' },
-      { label: 'Topics', to: '/topics' },
+      { label: 'Engineering final year project ideas', to: '/blog/final-year-project-ideas#engineering' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
     ],
   },
   business: {
@@ -447,9 +447,9 @@ export const USE_CASE_PAGES = {
       'Write recommendations for management from these findings',
     ],
     related: [
-      { label: 'Chapter 1', to: '/use-cases/chapter-1' },
-      { label: 'Chapter 5', to: '/use-cases/chapter-5' },
-      { label: 'Methodology', to: '/features/methodology' },
+      { label: 'Business administration project ideas', to: '/blog/final-year-project-ideas#business-accounting-and-management' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
     ],
   },
   sciences: {
@@ -477,9 +477,9 @@ export const USE_CASE_PAGES = {
       'State a hypothesis that matches this aim',
     ],
     related: [
-      { label: 'Methodology', to: '/features/methodology' },
-      { label: 'Chapter 4', to: '/use-cases/chapter-4' },
-      { label: 'Academic integrity', to: '/academic-integrity' },
+      { label: 'Science final year project ideas', to: '/blog/final-year-project-ideas#sciences' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
     ],
   },
   education: {
@@ -507,9 +507,9 @@ export const USE_CASE_PAGES = {
       'Discuss these survey findings against my literature review',
     ],
     related: [
-      { label: 'Chapter 1', to: '/use-cases/chapter-1' },
-      { label: 'Chapter 2', to: '/use-cases/chapter-2' },
-      { label: 'Methodology', to: '/features/methodology' },
+      { label: 'Education final year project ideas', to: '/blog/final-year-project-ideas#education-and-the-social-sciences' },
+      { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
     ],
   },
 };
@@ -536,8 +536,8 @@ export const SIMPLE_GUIDES = {
       { title: 'Save and export your work', copy: 'Keep the pieces you like, continue the conversation anytime and export clean DOCX or PDF files when you are ready.' },
     ],
     related: [
-      { label: 'About', to: '/about' },
-      { label: 'Chapter drafting', to: '/features/chapter-drafting' },
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'Final year project topics', to: '/blog/final-year-project-topics' },
       { label: 'FAQ', to: '/faq' },
     ],
   },

@@ -6,9 +6,12 @@ import {
   PROJECT_TOPICS,
   TOPIC_FIELDS,
   TOPIC_INDEX_PATH,
+  TOPIC_PAGE_SIZE,
   fieldPath,
   topicPath,
 } from '../src/constants/projectTopics.js';
+import { DEPARTMENT_INDEX_PATH, DEPARTMENTS } from '../src/constants/departmentPages.js';
+import { UNIVERSITY_PAGES } from '../src/constants/universityPages.js';
 
 const EXISTING_LASTMOD = '2026-12-02';
 const TOPIC_LASTMOD = '2026-12-03';
@@ -60,6 +63,12 @@ const KNOWN_ORDER = [
   '/blog/how-to-write-a-final-year-project',
   '/blog/final-year-project-ideas',
   '/blog/final-year-project-proposal',
+  '/blog/how-to-write-a-literature-review',
+  '/blog/final-year-project-methodology',
+  '/blog/statement-of-the-problem',
+  '/blog/final-year-project-chapter-4',
+  '/blog/apa-referencing-final-year-project',
+  '/blog/how-to-defend-your-final-year-project',
   '/signin',
   '/signup',
   '/contact',
@@ -68,6 +77,9 @@ const KNOWN_ORDER = [
 const metaFor = (path) => {
   if (path === '/blog') {
     return { priority: '0.8', changefreq: 'weekly', lastmod: TOPIC_LASTMOD };
+  }
+  if (path === '/blog/how-to-write-a-final-year-project') {
+    return { priority: '0.9', changefreq: 'weekly', lastmod: TOPIC_LASTMOD };
   }
   if (path.startsWith('/blog/')) {
     return { priority: '0.7', changefreq: 'monthly', lastmod: TOPIC_LASTMOD };
@@ -98,11 +110,27 @@ const orderedPaths = [
   ...[...indexable.keys()].filter((path) => !KNOWN_ORDER.includes(path)).sort(),
 ];
 
+const hubPageCount = Math.max(1, Math.ceil(PROJECT_TOPICS.length / TOPIC_PAGE_SIZE));
+
 const body = [
   ...orderedPaths.map((path) => urlEntry(path, indexable.get(path))),
   urlEntry(TOPIC_INDEX_PATH, { lastmod: TOPIC_LASTMOD, changefreq: 'weekly', priority: '0.9' }),
+  ...Array.from({ length: hubPageCount - 1 }, (_, index) =>
+    urlEntry(`${TOPIC_INDEX_PATH}?page=${index + 2}`, {
+      lastmod: TOPIC_LASTMOD,
+      changefreq: 'weekly',
+      priority: '0.5',
+    }),
+  ),
   ...TOPIC_FIELDS.map((field) =>
     urlEntry(fieldPath(field), { lastmod: TOPIC_LASTMOD, changefreq: 'weekly', priority: '0.8' }),
+  ),
+  urlEntry(DEPARTMENT_INDEX_PATH, { lastmod: TOPIC_LASTMOD, changefreq: 'weekly', priority: '0.7' }),
+  ...DEPARTMENTS.map((department) =>
+    urlEntry(department.path, { lastmod: TOPIC_LASTMOD, changefreq: 'weekly', priority: '0.8' }),
+  ),
+  ...UNIVERSITY_PAGES.map((university) =>
+    urlEntry(university.path, { lastmod: TOPIC_LASTMOD, changefreq: 'monthly', priority: '0.7' }),
   ),
   ...PROJECT_TOPICS.map((topic) =>
     urlEntry(topicPath(topic), { lastmod: TOPIC_LASTMOD, changefreq: 'monthly', priority: '0.7' }),
@@ -117,4 +145,6 @@ ${body}
 
 const destination = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'sitemap.xml');
 writeFileSync(destination, xml);
-console.log(`Wrote ${orderedPaths.length + 1 + TOPIC_FIELDS.length + PROJECT_TOPICS.length} URLs to sitemap.xml`);
+console.log(
+  `Wrote ${orderedPaths.length + hubPageCount + TOPIC_FIELDS.length + 1 + DEPARTMENTS.length + UNIVERSITY_PAGES.length + PROJECT_TOPICS.length} URLs to sitemap.xml`,
+);

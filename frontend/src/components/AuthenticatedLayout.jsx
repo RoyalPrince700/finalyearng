@@ -3,6 +3,7 @@ import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 import CompleteProfile from './CompleteProfile';
 import { useAuth } from '../context/AuthContext';
+import { SignInPromptProvider } from '../context/SignInPromptContext';
 import { needsProfileSetup } from '../utils/profile';
 
 const AuthenticatedLayout = ({ children }) => {
@@ -49,7 +50,8 @@ const AuthenticatedLayout = ({ children }) => {
   const mainContent = needsProfileSetup(user) ? <CompleteProfile /> : children;
 
   return (
-    <div className="flex h-full w-full bg-neutral-100 dark:bg-neutral-950 overflow-hidden fixed inset-0">
+    <SignInPromptProvider>
+    <div className="fixed inset-0 flex h-full w-full overflow-hidden bg-white dark:bg-neutral-950">
       {/* Sidebar stays fixed while main content scrolls */}
       <Sidebar
         collapsed={sidebarCollapsed}
@@ -71,6 +73,7 @@ const AuthenticatedLayout = ({ children }) => {
         </div>
       </div>
     </div>
+    </SignInPromptProvider>
   );
 };
 

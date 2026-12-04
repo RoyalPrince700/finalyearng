@@ -1,82 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LuChevronDown } from 'react-icons/lu';
+import JsonLd from '../components/JsonLd';
 import MarketingPageShell from '../components/MarketingPageShell';
 import { ClosingCta, PageHero, PrimaryButton, SecondaryButton, useOpenChat } from '../components/MarketingCta';
-import { SITE_URL } from '../constants/site';
+import { FAQ_PAGE_ITEMS, faqPageSchema } from '../constants/faqPage';
 
-const faqs = [
-  {
-    question: 'Is FinalYearNG free to use?',
-    answer:
-      'FinalYearNG is free to use for now. You can create an account and generate topics, outlines and chapter drafts at no cost. Pricing will be introduced soon. Sign in is required so your conversations and saved content are kept for you.',
-  },
-  {
-    question: 'Is FinalYearNG only for Nigerian students?',
-    answer:
-      'It is built around Nigerian university project workflows, including the five-chapter format and local university and department lists, but any undergraduate can use it for topic planning, chapter drafting and research support.',
-  },
-  {
-    question: 'Can I go straight to the AI chat?',
-    answer:
-      'Yes. Use Try FinalYearNG or open the AI chat from the product menu. You will be asked to sign in before your first message is sent.',
-  },
-  {
-    question: 'Does the AI replace my supervisor?',
-    answer:
-      'No. FinalYearNG helps you draft, organise and iterate faster. Always align the output with your supervisor and departmental guidelines.',
-  },
-  {
-    question: 'Can I export my chapters?',
-    answer:
-      'Yes. Drafts and saved content can be exported as DOCX or PDF directly from your workspace.',
-  },
-  {
-    question: 'Will this match my department’s exact format?',
-    answer:
-      'The assistant follows the common five-chapter structure and APA referencing. Preliminary pages, heading styles and any local rules still need to be checked against your department’s handbook.',
-  },
-  {
-    question: 'What if my university is not on the list?',
-    answer:
-      'You can still use the chat and drafting tools. The university list is there so sign-up can store your faculty and department when we already have them.',
-  },
-  {
-    question: 'Can I submit the draft unchanged?',
-    answer:
-      'You should not. Read every section, replace anything you cannot explain, cite only sources you have read, and use your own results. See the academic integrity page.',
-  },
-];
+const faqs = FAQ_PAGE_ITEMS;
 
 const Faq = () => {
   const [openFaq, setOpenFaq] = useState(0);
   const openChat = useOpenChat();
-
-  useEffect(() => {
-    const schema = {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      '@id': `${SITE_URL}/faq#faq`,
-      url: `${SITE_URL}/faq`,
-      mainEntity: faqs.map((faq) => ({
-        '@type': 'Question',
-        name: faq.question,
-        acceptedAnswer: { '@type': 'Answer', text: faq.answer },
-      })),
-    };
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.id = 'finalyearng-faq-schema';
-    script.textContent = JSON.stringify(schema);
-    document.head.appendChild(script);
-
-    return () => {
-      document.getElementById('finalyearng-faq-schema')?.remove();
-    };
-  }, []);
+  const schema = useMemo(() => faqPageSchema(), []);
 
   return (
     <MarketingPageShell>
+      <JsonLd id="finalyearng-faq-schema" data={schema} />
       <PageHero
         eyebrow="FAQ"
         title="Questions before you begin."

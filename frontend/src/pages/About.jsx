@@ -102,11 +102,11 @@ const About = () => {
       >
         <div className="mt-10 flex flex-wrap gap-3">
           {[
+            { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+            { label: 'Final year project topics', to: '/blog/final-year-project-topics' },
+            { label: 'How to write a literature review', to: '/blog/how-to-write-a-literature-review' },
+            { label: 'How to write the methodology chapter', to: '/blog/final-year-project-methodology' },
             { label: 'Universities', to: '/universities' },
-            { label: 'Chapter 1', to: '/use-cases/chapter-1' },
-            { label: 'Computer Science and IT', to: '/use-cases/computer-science' },
-            { label: 'Business and Management', to: '/use-cases/business' },
-            { label: 'Education and Social Sciences', to: '/use-cases/education' },
           ].map((link) => (
             <Link
               key={link.to}

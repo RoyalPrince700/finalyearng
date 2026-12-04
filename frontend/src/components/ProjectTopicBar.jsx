@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { LuPenLine, LuCheck, LuX } from 'react-icons/lu';
 import { useAuth } from '../context/AuthContext';
+import { useSignInPrompt } from '../context/SignInPromptContext';
 import { projectAPI } from '../api/api';
 
 const ProjectTopicBar = ({ className = '' }) => {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const { openSignIn } = useSignInPrompt();
   const [projectTopic, setProjectTopic] = useState('');
   const [isEditingTopic, setIsEditingTopic] = useState(false);
   const [tempTopic, setTempTopic] = useState('');
@@ -82,7 +82,7 @@ const ProjectTopicBar = ({ className = '' }) => {
 
   const startEditingTopic = () => {
     if (!user) {
-      navigate('/signin', { state: { from: '/chat' } });
+      openSignIn();
       return;
     }
     setTempTopic(projectTopic);
@@ -96,7 +96,7 @@ const ProjectTopicBar = ({ className = '' }) => {
 
   return (
     <div className={`flex items-center gap-2 min-w-0 flex-1 ${className}`}>
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400 shrink-0 hidden sm:inline">
+      <span className="hidden shrink-0 text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 sm:inline">
         Project topic
       </span>
 
@@ -106,7 +106,7 @@ const ProjectTopicBar = ({ className = '' }) => {
             type="text"
             value={tempTopic}
             onChange={(e) => setTempTopic(e.target.value)}
-            className="input flex-1 min-w-0 text-sm py-1.5 px-2"
+            className="min-w-0 flex-1 rounded-full border border-neutral-400/50 bg-neutral-100 px-3 py-1.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:outline-none focus:ring-0 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             placeholder="Enter your project topic..."
             autoFocus
             onKeyDown={(e) => {
@@ -117,7 +117,7 @@ const ProjectTopicBar = ({ className = '' }) => {
           <button
             type="button"
             onClick={cancelEditingTopic}
-            className="p-1.5 text-neutral-500 hover:text-red-600 hover:bg-red-50 rounded-2xl shrink-0"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600"
             title="Cancel"
           >
             <LuX className="w-4 h-4" />
@@ -125,7 +125,7 @@ const ProjectTopicBar = ({ className = '' }) => {
           <button
             type="button"
             onClick={handleSaveTopic}
-            className="p-1.5 text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded-2xl shrink-0"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-950 transition-colors hover:bg-neutral-100 dark:text-white dark:hover:bg-neutral-800"
             title="Save"
           >
             <LuCheck className="w-4 h-4" />
@@ -136,7 +136,7 @@ const ProjectTopicBar = ({ className = '' }) => {
           <button
             type="button"
             onClick={startEditingTopic}
-            className="text-neutral-400 hover:text-primary-600 transition-colors shrink-0"
+            className="shrink-0 text-neutral-400 transition-colors hover:text-neutral-950 dark:hover:text-white"
             title="Edit topic"
           >
             <LuPenLine className="w-3.5 h-3.5" />
@@ -144,7 +144,7 @@ const ProjectTopicBar = ({ className = '' }) => {
           <button
             type="button"
             onClick={startEditingTopic}
-            className="text-left text-sm font-medium text-neutral-800 dark:text-neutral-200 truncate min-w-0 flex-1 hover:text-primary-700 dark:hover:text-primary-400 transition-colors"
+            className="min-w-0 flex-1 truncate text-left text-sm font-medium text-neutral-800 transition-colors hover:text-neutral-950 dark:text-neutral-200 dark:hover:text-white"
             title={projectTopic || 'Click to add a project topic'}
           >
             {loadingTopic ? (

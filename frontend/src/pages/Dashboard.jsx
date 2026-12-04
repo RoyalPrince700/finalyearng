@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import ChatUI from '../components/ChatUI';
 import { conversationAPI, aiAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
+import { useSignInPrompt } from '../context/SignInPromptContext';
 import { clearChatStarter, readChatStarter, saveChatStarter } from '../utils/chatStarter';
 
 const starterJobs = new Map();
@@ -64,8 +65,8 @@ const Dashboard = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const location = useLocation();
-  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { openSignIn } = useSignInPrompt();
   const [loading, setLoading] = useState(() => Boolean((location.state?.starterPrompt || readChatStarter() || '').trim()));
 
   useEffect(() => {
@@ -75,7 +76,8 @@ const Dashboard = () => {
     if (starter) {
       if (!isAuthenticated) {
         saveChatStarter(starter);
-        navigate('/signin', { state: { from: '/chat' } });
+        setLoading(false);
+        openSignIn();
         return undefined;
       }
 
@@ -157,14 +159,14 @@ const Dashboard = () => {
     };
 
     initLastConversation();
-  }, [location.state, isAuthenticated]);
+  }, [location.state, isAuthenticated, openSignIn]);
 
   const handleSendMessage = async (message) => {
     if (!message || !message.trim()) return;
 
     if (!isAuthenticated) {
-      navigate('/signin', { state: { from: '/chat' } });
-      return;
+      openSignIn();
+      return { cancelled: true };
     }
 
     if (!currentConversation) {
@@ -274,7 +276,7 @@ const Dashboard = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-neutral-950 dark:border-white"></div>
       </div>
     );
   }

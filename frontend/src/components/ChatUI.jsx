@@ -94,7 +94,12 @@ const ChatUI = ({
     try {
       // Use custom onSendMessage handler if provided (for conversation management)
       if (onSendMessage) {
-        await onSendMessage(inputMessage);
+        const result = await onSendMessage(inputMessage);
+        if (result?.cancelled) {
+          setMessages((prev) => prev.slice(0, -1));
+          setInputMessage(inputMessage);
+          return;
+        }
       } else {
         let aiResponse;
 
@@ -203,6 +208,39 @@ const ChatUI = ({
     navigate('/chat', { state: { resetChat: true } });
   };
 
+  const actionChipClass =
+    'rounded-full border border-neutral-400/50 bg-white px-2.5 py-1 text-xs text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white';
+
+  const renderMessageActions = (message) => {
+    if (message.role !== 'assistant' || message.isError) return null;
+
+    return (
+      <div className={isHero ? 'flex flex-wrap items-center gap-2' : 'flex items-center gap-1'}>
+        <button
+          type="button"
+          className={isHero ? actionChipClass : 'btn btn-ghost btn-xs'}
+          onClick={() => handleDownloadDocx(message.content, 'finalyearng-response')}
+        >
+          DOCX
+        </button>
+        <button
+          type="button"
+          className={isHero ? actionChipClass : 'btn btn-ghost btn-xs'}
+          onClick={() => handleDownloadPdf(message.content, 'finalyearng-response')}
+        >
+          PDF
+        </button>
+        <button
+          type="button"
+          className={isHero ? actionChipClass : 'btn btn-ghost btn-xs'}
+          onClick={() => handleOpenSaveModal(message.content)}
+        >
+          Save
+        </button>
+      </div>
+    );
+  };
+
   const handleChip = (chip) => {
     if (chip.to) {
       navigate(chip.to);
@@ -245,7 +283,7 @@ const ChatUI = ({
           </button>
           <button
             type="submit"
-            className="grid h-9 w-9 place-items-center rounded-full bg-neutral-950 text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+            className="grid h-9 w-9 place-items-center rounded-full bg-neutral-950 text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
             aria-label="Send message"
             disabled={!inputMessage.trim() || isLoading}
           >
@@ -282,8 +320,11 @@ const ChatUI = ({
     <div className="flex flex-col h-full bg-white dark:bg-neutral-950">
       {isEmptyChat ? (
         isHero ? (
-          <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
-            <div className="flex w-full max-w-3xl flex-col items-center text-center">
+          <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6 lg:px-8">
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(5,150,105,0.12),transparent)] dark:bg-[radial-gradient(closest-side,rgba(52,211,153,0.09),transparent)]" />
+            </div>
+            <div className="relative flex w-full max-w-3xl flex-col items-center text-center">
               <h1 className="text-4xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-[3.25rem]">
                 What can I help with?
               </h1>
@@ -325,114 +366,134 @@ const ChatUI = ({
         )
       ) : (
         <>
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto overscroll-y-contain px-4 sm:px-6 lg:px-8 py-6 space-y-6 bg-white dark:bg-neutral-950 min-h-0">
-          {messages.map((message, index) => (
-            <div
-              key={index}
-              className={`flex ${
-                message.role === 'user' ? 'justify-end' : 'justify-start'
-              }`}
-            >
-              <div className="w-full max-w-3xl flex">
-                {message.role === 'assistant' && (
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-white px-4 py-8 dark:bg-neutral-950 sm:px-6 lg:px-8">
+        <div className={`mx-auto flex w-full max-w-3xl flex-col ${isHero ? 'gap-7' : 'gap-6'}`}>
+          {messages.map((message, index) => {
+            const isUser = message.role === 'user';
+            const showApply =
+              !isUser &&
+              !message.isError &&
+              isSuggestionMessage(message.content) &&
+              typeof onContentUpdate === 'function';
+
+            if (isHero) {
+              return (
+                <div key={index} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`flex min-w-0 ${isUser ? 'max-w-[85%]' : 'w-full gap-3'}`}>
+                    {!isUser && (
+                      <span
+                        className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-neutral-400/50 bg-white text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                        aria-hidden="true"
+                      >
+                        <BrandMark size={15} />
+                      </span>
+                    )}
+                    <div
+                      className={
+                        isUser
+                          ? 'rounded-[1.4rem] bg-neutral-100 px-4 py-3 text-neutral-950 dark:bg-neutral-900 dark:text-white'
+                          : message.isError
+                            ? 'min-w-0 flex-1 rounded-[1.4rem] border border-red-200 bg-red-50 px-4 py-3 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200'
+                            : 'min-w-0 flex-1 pt-0.5 text-neutral-800 dark:text-neutral-100'
+                      }
+                    >
+                      <p className="whitespace-pre-wrap text-[15px] leading-7">{message.content}</p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-neutral-400">{formatTimestamp(message.timestamp)}</span>
+                        {renderMessageActions(message)}
+                      </div>
+                      {showApply && (
+                        <button
+                          type="button"
+                          className="mt-3 inline-flex rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+                          onClick={() => handleApplySuggestion(message.content)}
+                        >
+                          Apply to editor
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div key={index} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                <div className="flex w-full max-w-3xl">
+                  {!isUser && (
+                    <span
+                      className="mr-3 mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white"
+                      aria-hidden="true"
+                    >
+                      <BrandMark size={15} />
+                    </span>
+                  )}
+                  <div
+                    className={`message-bubble flex-1 ${
+                      isUser ? 'message-user' : message.isError ? 'message-error' : 'message-assistant'
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap text-sm">{message.content}</p>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+                      <span>{formatTimestamp(message.timestamp)}</span>
+                      {renderMessageActions(message)}
+                    </div>
+                    {showApply && (
+                      <div className="mt-2">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleApplySuggestion(message.content)}
+                        >
+                          Apply to editor
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {isUser && (
+                    <div className="ml-3 mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white dark:bg-white dark:text-neutral-950">
+                      U
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {isLoading && (
+            <div className="flex justify-start">
+              <div className={`flex ${isHero ? 'w-full gap-3' : 'w-full max-w-3xl'}`}>
+                {isHero && (
                   <span
-                    className="mr-3 mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white"
+                    className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-neutral-400/50 bg-white dark:border-neutral-700 dark:bg-neutral-950"
                     aria-hidden="true"
                   >
                     <BrandMark size={15} />
                   </span>
                 )}
-                <div
-                  className={`message-bubble ${
-                    message.role === 'user'
-                      ? 'message-user'
-                      : message.isError
-                      ? 'message-error'
-                      : 'message-assistant'
-                  } flex-1`}
-                >
-                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                <div className="mt-1 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
-                  <span>{formatTimestamp(message.timestamp)}</span>
-                  {message.role === 'assistant' && !message.isError && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-xs"
-                        onClick={() => handleDownloadDocx(message.content, 'finalyearng-response')}
-                      >
-                        DOCX
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-xs"
-                        onClick={() => handleDownloadPdf(message.content, 'finalyearng-response')}
-                      >
-                        PDF
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-xs"
-                        onClick={() => handleOpenSaveModal(message.content)}
-                      >
-                        Save
-                      </button>
-                    </div>
-                  )}
-                </div>
-                {message.role === 'assistant' &&
-                  !message.isError &&
-                  isSuggestionMessage(message.content) &&
-                  typeof onContentUpdate === 'function' && (
-                    <div className="mt-2">
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleApplySuggestion(message.content)}
-                      >
-                        Apply to editor
-                      </button>
-                    </div>
-                  )}
-                </div>
-                {message.role === 'user' && (
-                  <div className="shrink-0 w-8 h-8 rounded-full bg-primary-900 dark:bg-neutral-100 flex items-center justify-center text-xs font-semibold text-white dark:text-neutral-900 ml-3 mt-1">
-                    U
+                <div className={isHero ? 'pt-1.5' : 'message-bubble message-assistant flex-1'}>
+                  <div className="flex items-center gap-2">
+                    <span className="flex gap-1" aria-hidden="true">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-400" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-400" style={{ animationDelay: '0.1s' }} />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-400" style={{ animationDelay: '0.2s' }} />
+                    </span>
+                    <span className="text-sm text-neutral-500 dark:text-neutral-400">Thinking</span>
                   </div>
-                )}
-              </div>
-            </div>
-          ))}
-
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="w-full max-w-3xl flex">
-              <div className="message-bubble message-assistant flex-1">
-              <div className="flex items-center space-x-2">
-                <div className="flex space-x-1">
-                  <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"></div>
-                  <div
-                    className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"
-                    style={{ animationDelay: '0.1s' }}
-                  ></div>
-                  <div
-                    className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"
-                    style={{ animationDelay: '0.2s' }}
-                  ></div>
                 </div>
-                <span className="text-sm text-neutral-600 dark:text-neutral-400">AI is thinking...</span>
               </div>
             </div>
-            </div>
-          </div>
-        )}
+          )}
 
-        <div ref={messagesEndRef} />
+          <div ref={messagesEndRef} />
+        </div>
       </div>
 
-      <div className={`shrink-0 bg-white pb-[env(safe-area-inset-bottom)] dark:bg-neutral-950 ${isHero ? '' : 'border-t border-neutral-200 dark:border-neutral-800'}`}>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div className={`relative shrink-0 bg-white pb-[env(safe-area-inset-bottom)] dark:bg-neutral-950 ${isHero ? '' : 'border-t border-neutral-200 dark:border-neutral-800'}`}>
+        {isHero && (
+          <div className="pointer-events-none absolute inset-x-0 -top-10 h-10 bg-gradient-to-t from-white to-transparent dark:from-neutral-950" aria-hidden="true" />
+        )}
+        <div className="mx-auto max-w-3xl px-4 py-4 sm:px-6 lg:px-8">
           {messageInputForm}
         </div>
       </div>

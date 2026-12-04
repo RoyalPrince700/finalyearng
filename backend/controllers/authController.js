@@ -352,6 +352,51 @@ const updateUserRole = async (req, res) => {
   }
 };
 
+// @desc    Delete a user (any admin)
+// @route   DELETE /api/auth/users/:id
+// @access  Private/Admin
+const deleteUser = async (req, res) => {
+  try {
+    const userId = req.params.id;
+
+    if (String(userId) === String(req.user.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot delete your own account from user management'
+      });
+    }
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    await Promise.all([
+      Project.deleteMany({ user: userId }),
+      SavedContent.deleteMany({ user: userId }),
+      Conversation.deleteMany({ user: userId })
+    ]);
+
+    await User.findByIdAndDelete(userId);
+
+    res.json({
+      success: true,
+      message: 'User deleted successfully'
+    });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete user',
+      error: error.message
+    });
+  }
+};
+
 // @desc    Update user profile
 // @route   PUT /api/auth/profile
 // @access  Private
@@ -656,6 +701,7 @@ module.exports = {
   getMe,
   getAllUsers,
   updateUserRole,
+  deleteUser,
   updateProfile,
   updatePassword,
   deleteAccount,

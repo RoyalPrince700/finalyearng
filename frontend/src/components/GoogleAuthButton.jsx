@@ -32,6 +32,7 @@ const GoogleAuthButton = ({
   redirectTo = '/chat',
   disabled = false,
   onError,
+  onSuccess,
   label = 'Continue with Google',
   loadingLabel = 'Signing in with Google...',
 }) => {
@@ -40,11 +41,13 @@ const GoogleAuthButton = ({
   const googleCodeClientRef = useRef(null);
   const redirectToRef = useRef(redirectTo);
   const onErrorRef = useRef(onError);
+  const onSuccessRef = useRef(onSuccess);
   const { googleLogin } = useAuth();
   const navigate = useNavigate();
 
   redirectToRef.current = redirectTo;
   onErrorRef.current = onError;
+  onSuccessRef.current = onSuccess;
 
   useEffect(() => {
     let isMounted = true;
@@ -76,8 +79,12 @@ const GoogleAuthButton = ({
             try {
               const result = await googleLogin(googleResponse.code);
               if (result.success) {
-                const destination = needsProfileSetup(result.user) ? '/chat' : redirectToRef.current;
-                navigate(destination, { replace: true });
+                if (onSuccessRef.current) {
+                  onSuccessRef.current(result);
+                } else {
+                  const destination = needsProfileSetup(result.user) ? '/chat' : redirectToRef.current;
+                  navigate(destination, { replace: true });
+                }
               } else {
                 onErrorRef.current?.(result.message);
               }

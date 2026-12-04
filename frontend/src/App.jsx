@@ -1,5 +1,6 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { getTopicByPath } from './constants/projectTopics';
 
 // Layout Components
 import AuthenticatedLayout from './components/AuthenticatedLayout';
@@ -15,8 +16,10 @@ import Home from './pages/Home';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import Universities from './pages/Universities';
+import UniversityDetail from './pages/UniversityDetail';
 import BrowseTopics from './pages/BrowseTopics';
-import TopicDetail from './pages/TopicDetail';
+import DepartmentTopics, { DepartmentIndex } from './pages/DepartmentTopics';
+import TopicDetail, { LegacyTopicRedirect } from './pages/TopicDetail';
 import Faq from './pages/Faq';
 import PromptExamples from './pages/PromptExamples';
 import Features from './pages/Features';
@@ -56,6 +59,12 @@ const AdminRoute = ({ children }) => {
   return children;
 };
 
+const TopicOrDepartment = () => {
+  const { slug } = useParams();
+  if (getTopicByPath(slug)) return <TopicDetail />;
+  return <DepartmentTopics />;
+};
+
 
 function App() {
   return (
@@ -75,9 +84,12 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/universities" element={<Universities />} />
+          <Route path="/universities/:slug" element={<UniversityDetail />} />
+          <Route path="/project-topics" element={<DepartmentIndex />} />
+          <Route path="/project-topics/:slug" element={<TopicOrDepartment />} />
           <Route path="/final-year-project-topics" element={<BrowseTopics />} />
           <Route path="/final-year-project-topics/field/:fieldSlug" element={<BrowseTopics />} />
-          <Route path="/final-year-project-topics/:slug" element={<TopicDetail />} />
+          <Route path="/final-year-project-topics/:slug" element={<LegacyTopicRedirect />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/prompt-examples" element={<PromptExamples />} />
           <Route path="/faq" element={<Faq />} />

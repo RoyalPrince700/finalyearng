@@ -189,6 +189,21 @@
     @apply inline-flex h-11 items-center justify-center;
   }
 
+  .nav-drawer {
+    animation: nav-drawer-in 220ms ease-out;
+  }
+
+  @keyframes nav-drawer-in {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-drawer {
+      animation: none;
+    }
+  }
+
   /* Navigation styles */
   .nav-link {
     @apply nav-hit px-4 text-sm font-medium text-neutral-600 hover:text-primary-900 hover:bg-neutral-100 rounded-2xl transition-colors duration-200 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-800;

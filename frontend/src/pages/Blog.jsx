@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { LuArrowUpRight } from 'react-icons/lu';
 import MarketingPageShell from '../components/MarketingPageShell';
+import { scrollToHash } from '../components/SiteLink';
 import { ClosingCta, PageHero } from '../components/MarketingCta';
-import { BLOG_POSTS, getBlogPost, readingMinutes } from '../constants/blogPosts';
+import { BLOG_POSTS, getBlogPost, headingId, readingMinutes } from '../constants/blogPosts';
+
+const postsNewestFirst = [...BLOG_POSTS].sort((a, b) => b.date.localeCompare(a.date));
 import { INDEX_ROBOTS, LOGO_ALT, LOGO_URL, SITE_NAME, SITE_URL } from '../constants/site';
 
 const linkClass =
@@ -73,11 +76,11 @@ const Blog = () => {
         '@id': `${SITE_URL}/blog#blog`,
         name: `${SITE_NAME} Blog`,
         description:
-          'Guides for final year students on project topics, project ideas, proposals and how to write a final year project.',
+          'Guides for final year students on project topics, literature reviews, research methodology, Chapter 4, APA referencing and the oral defence.',
         url: `${SITE_URL}/blog`,
         inLanguage: 'en',
         publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
-        blogPost: BLOG_POSTS.map((post) => ({
+        blogPost: postsNewestFirst.map((post) => ({
           '@type': 'BlogPosting',
           headline: post.title,
           url: `${SITE_URL}/blog/${post.slug}`,
@@ -100,12 +103,12 @@ const Blog = () => {
       <PageHero
         eyebrow="Blog"
         title="Guides for the final year project you are about to write."
-        description="Practical writing on final year project topics, what a final year student should settle early, and how to draft a project a supervisor can follow."
+        description="Practical writing on final year project topics, literature reviews, research methodology, Chapter 4, APA referencing and the oral defence."
       />
 
       <section className="border-t border-neutral-400/50 px-4 py-16 dark:border-neutral-800 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-2">
-          {BLOG_POSTS.map((post) => (
+          {postsNewestFirst.map((post) => (
             <article
               key={post.slug}
               className="flex flex-col rounded-3xl border border-neutral-400/50 bg-neutral-100/60 p-6 dark:border-neutral-800 dark:bg-neutral-900/60 sm:p-8"
@@ -117,17 +120,9 @@ const Blog = () => {
                 </Link>
               </h2>
               <p className="mt-4 flex-1 text-base leading-7 text-neutral-600 dark:text-neutral-400">{post.excerpt}</p>
-              <div className="mt-6 flex items-center justify-between gap-4 text-sm text-neutral-500 dark:text-neutral-400">
+                <p className="mt-6 text-sm text-neutral-500 dark:text-neutral-400">
                 <time dateTime={post.date}>{formatDate(post.date)}</time>
-                <Link
-                  to={`/blog/${post.slug}`}
-                  rel="follow"
-                  className="inline-flex items-center gap-1 font-medium text-neutral-950 dark:text-white"
-                >
-                  Read
-                  <LuArrowUpRight className="h-4 w-4" aria-hidden />
-                </Link>
-              </div>
+              </p>
             </article>
           ))}
         </div>
@@ -143,12 +138,19 @@ const Blog = () => {
 
 export const BlogPost = () => {
   const { slug } = useParams();
+  const { hash } = useLocation();
   const post = getBlogPost(slug);
 
   useLayoutEffect(() => {
     if (!post) return;
     pinRobotsMeta();
   }, [post]);
+
+  useEffect(() => {
+    if (!post || !hash) return undefined;
+    const id = window.setTimeout(() => scrollToHash(hash), 60);
+    return () => window.clearTimeout(id);
+  }, [post, hash]);
 
   const schema = post
     ? {
@@ -236,7 +238,8 @@ export const BlogPost = () => {
                 return (
                   <h2
                     key={block.text}
-                    className="pt-4 text-2xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-3xl"
+                    id={headingId(block.text)}
+                    className="scroll-mt-24 pt-4 text-2xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-3xl"
                   >
                     {block.text}
                   </h2>

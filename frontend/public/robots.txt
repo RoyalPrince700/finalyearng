@@ -7,7 +7,7 @@ Allow: /
 Disallow: /admin
 Disallow: /settings
 Disallow: /topics
-Disallow: /project
+Disallow: /project/
 Disallow: /conversations
 Disallow: /saved-content
 Disallow: /api

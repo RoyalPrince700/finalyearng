@@ -27,7 +27,7 @@ FinalYearNG is ideal for:
 The workspace includes:
 
 - **AI chat**: Ask about a topic, a chapter, a supervisor comment, or a revision
-- **Topic catalogue**: Public final year project topics in science, arts and commercial fields, each with a faculty, department and short description. Browse at https://finalyearng.com/final-year-project-topics
+- **Topic catalogue**: Public final year project topics in science, arts, commercial, agriculture, law, health, engineering, pharmacy and environmental fields, each with a faculty, department and short description. Browse at https://finalyearng.com/final-year-project-topics
 - **Topic generator**: Department-aware project ideas from university, faculty, and department
 - **Project editor**: Write and refine chapters in one place
 - **Saved content**: Keep outlines, paragraphs, and references, then reuse them
@@ -102,6 +102,9 @@ Sign in is required before the first message. A topic, a rejected paragraph, or 
 - How it works: https://finalyearng.com/how-it-works
 - Prompt examples: https://finalyearng.com/prompt-examples
 - Universities: https://finalyearng.com/universities
+- University of Ibadan project topics: https://finalyearng.com/universities/university-of-ibadan
+- University of Lagos project topics: https://finalyearng.com/universities/university-of-lagos
+- Ahmadu Bello University project topics: https://finalyearng.com/universities/ahmadu-bello-university
 - Final year project topics: https://finalyearng.com/final-year-project-topics
 - Science topics: https://finalyearng.com/final-year-project-topics/field/science
 - Arts topics: https://finalyearng.com/final-year-project-topics/field/arts
@@ -124,6 +127,12 @@ Sign in is required before the first message. A topic, a rejected paragraph, or 
 - How to write a final year project: https://finalyearng.com/blog/how-to-write-a-final-year-project
 - Final year project ideas: https://finalyearng.com/blog/final-year-project-ideas
 - Final year project proposal: https://finalyearng.com/blog/final-year-project-proposal
+- How to write a literature review: https://finalyearng.com/blog/how-to-write-a-literature-review
+- Final year project methodology: https://finalyearng.com/blog/final-year-project-methodology
+- Statement of the problem: https://finalyearng.com/blog/statement-of-the-problem
+- Chapter 4 results and discussion: https://finalyearng.com/blog/final-year-project-chapter-4
+- APA referencing: https://finalyearng.com/blog/apa-referencing-final-year-project
+- How to defend your final year project: https://finalyearng.com/blog/how-to-defend-your-final-year-project
 
 ## Common Questions
 
