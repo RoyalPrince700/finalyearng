@@ -1,7 +1,8 @@
 import { faqPageSchema } from '../src/constants/faqPage.js';
 import { FEATURE_PAGES, SIMPLE_GUIDES, USE_CASE_PAGES } from '../src/constants/guidePages.js';
 import { homeSchema } from '../src/constants/homeContent.js';
-import { INDEX_ROBOTS, PUBLIC_PAGES, SITE_URL } from '../src/constants/site.js';
+import { PUBLIC_PAGES } from '../src/constants/publicPages.js';
+import { INDEX_ROBOTS, SITE_URL } from '../src/constants/site.js';
 
 const webPage = (path, title, description) => ({
   '@context': 'https://schema.org',
@@ -12,7 +13,7 @@ const webPage = (path, title, description) => ({
   isPartOf: { '@id': `${SITE_URL}/#website` },
 });
 
-/** Head-only marketing/shell routes — empty #root, SEO in <head>. */
+/** Marketing routes: head SEO + navbar shell (home keeps hero; others use skeleton). */
 export const prerenderShell = ({ renderDocument, writePage }) => {
   let count = 0;
 
@@ -38,13 +39,20 @@ export const prerenderShell = ({ renderDocument, writePage }) => {
   };
 
   const home = pageMeta('/');
-  publish('/', {
+  const homeHtml = renderDocument({
     title: home.title,
     description: home.description,
     keywords: home.keywords,
+    canonical: `${SITE_URL}/`,
+    robots: INDEX_ROBOTS,
+    ogType: 'website',
     jsonLd: homeSchema(),
     schemaId: 'finalyearng-home-schema',
+    shell: 'home',
   });
+  // Overwrite dist/index.html so `/` keeps the home hero shell.
+  writePage('/', homeHtml);
+  count += 1;
 
   for (const page of [...Object.values(FEATURE_PAGES), ...Object.values(USE_CASE_PAGES), ...Object.values(SIMPLE_GUIDES)]) {
     publish(page.path, {

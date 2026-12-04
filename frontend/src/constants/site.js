@@ -1,6 +1,3 @@
-import { BLOG_SEO } from './blogPosts.js';
-import { MARKETING_SEO } from './guidePages.js';
-
 export const SITE_URL = 'https://finalyearng.com';
 
 export const SITE_NAME = 'FinalYearNG';
@@ -28,7 +25,8 @@ export const DEFAULT_KEYWORDS =
 
 export const INDEX_ROBOTS = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
 
-export const PUBLIC_PAGES = {
+/** Core marketing/auth pages only — blog + guide SEO load on demand (see Seo.jsx / publicPages.js). */
+export const PUBLIC_PAGES_CORE = {
   '/': {
     title: 'FinalYearNG: AI Final Year Project Assistant for Nigerian Students',
     description:
@@ -71,9 +69,10 @@ export const PUBLIC_PAGES = {
       'project topic generator, final year project topics Nigeria, university faculty department, local government project topic, FinalYearNG',
     index: false,
   },
-  ...MARKETING_SEO,
-  ...BLOG_SEO,
 };
+
+/** @deprecated Prefer PUBLIC_PAGES_CORE in the browser; full map lives in publicPages.js for Node scripts. */
+export const PUBLIC_PAGES = PUBLIC_PAGES_CORE;
 
 export const PRIVATE_PREFIXES = [
   '/admin',

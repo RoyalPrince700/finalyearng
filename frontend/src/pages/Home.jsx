@@ -21,8 +21,6 @@ import { scrollToHash } from '../components/SiteLink';
 import { useAuth } from '../context/AuthContext';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
-import { UNIVERSITY_PAGES } from '../constants/universityPages';
-import { BLOG_POSTS } from '../constants/blogPosts';
 import {
   HOME_CHAPTERS as chapters,
   HOME_DISCIPLINES as disciplines,
@@ -73,17 +71,29 @@ const Home = () => {
   const [openFaq, setOpenFaq] = useState(0);
   const [prompt, setPrompt] = useState('');
   const [promptFocused, setPromptFocused] = useState(false);
+  const [universities, setUniversities] = useState([]);
+  const [blogPosts, setBlogPosts] = useState([]);
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const typedPlaceholder = useTypewriterCycle(CHAT_PROMPT_EXAMPLES, !prompt && !promptFocused);
-
-  const universities = useMemo(
-    () => [...UNIVERSITY_PAGES].sort((a, b) => a.name.localeCompare(b.name)),
-    [],
-  );
   const universityCount = universities.length;
+
+  useEffect(() => {
+    let cancelled = false;
+    import('../constants/universityPages').then(({ UNIVERSITY_PAGES }) => {
+      if (cancelled) return;
+      setUniversities([...UNIVERSITY_PAGES].sort((a, b) => a.name.localeCompare(b.name)));
+    });
+    import('../constants/blogPosts').then(({ BLOG_POSTS }) => {
+      if (cancelled) return;
+      setBlogPosts([...BLOG_POSTS].sort((a, b) => b.date.localeCompare(a.date)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const openChatEntry = () => {
     if (isAuthenticated) {
@@ -459,7 +469,7 @@ const Home = () => {
           description="Topics, the literature review, methodology, Chapter 4 and the oral defence. Each guide links into the workspace so you can use it on your own work."
         >
           <ul className="mt-12 grid gap-4 md:grid-cols-2">
-            {[...BLOG_POSTS].sort((a, b) => b.date.localeCompare(a.date)).map((post) => (
+            {blogPosts.map((post) => (
               <li key={post.slug}>
                 <Link
                   to={`/blog/${post.slug}`}

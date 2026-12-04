@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { HOME_APP_SHELL, ROUTE_APP_SHELL } from './app-shell-html.mjs';
 import { prerenderShell } from './prerender-shell.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,7 +64,11 @@ const setLink = (html, rel, extra, href) => {
   return html.replace(pattern, tag);
 };
 
-/** Head-only prerender: route SEO in <head>, empty #root for client React (no FOUC). */
+/**
+ * Head SEO + lightweight #root shell.
+ * Home keeps the hero headline; other routes keep the navbar + subtle skeleton
+ * so lazy mounts never flash the homepage hero.
+ */
 const renderDocument = ({
   title,
   description,
@@ -75,6 +80,7 @@ const renderDocument = ({
   prev,
   next,
   schemaId = 'finalyearng-prerender-schema',
+  shell = 'route',
 }) => {
   let html = template;
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
@@ -98,6 +104,15 @@ const renderDocument = ({
     '<noscript><style>html,body,#root{height:auto!important;overflow:auto!important;position:static!important}</style></noscript>';
   html = html.replace('</head>', `    ${ld}\n    ${noscript}\n  </head>`);
   if (!html.includes('<div id="root">')) throw new Error('dist/index.html is missing <div id="root">');
+  const shellHtml = shell === 'home' ? HOME_APP_SHELL : ROUTE_APP_SHELL;
+  if (html.includes('<!--app-shell-start-->')) {
+    html = html.replace(/<!--app-shell-start-->[\s\S]*?<!--app-shell-end-->/, shellHtml);
+  } else {
+    html = html.replace(
+      /<div id="root">[\s\S]*?<\/div>(\s*<script)/,
+      `<div id="root">${shellHtml}</div>$1`,
+    );
+  }
   return html;
 };
 

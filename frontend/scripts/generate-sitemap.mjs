@@ -1,7 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PUBLIC_PAGES, SITE_URL } from '../src/constants/site.js';
+import { PUBLIC_PAGES } from '../src/constants/publicPages.js';
+import { SITE_URL } from '../src/constants/site.js';
 import {
   PROJECT_TOPICS,
   TOPIC_FIELDS,
