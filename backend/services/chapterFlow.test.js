@@ -109,6 +109,15 @@ assert.match(prompt, /Instruction: Write only Chapter 2/);
 assert.ok(!prompt.includes('UNIQUE_REFERENCE_SENTENCE'));
 assert.ok(prompt.length < 2500);
 
+const alignedPrompt = buildChapterUserPrompt({
+  topic: 'Outpatient records at a Primary Health Centre',
+  department: 'Dentistry',
+  chapterNumber: 1,
+  alignmentRule: 'Study setting rule: Follow only the study setting stated in the Project Topic.'
+});
+assert.match(alignedPrompt, /Study setting rule: Follow only the study setting/);
+assert.match(alignedPrompt, /Instruction: Write only Chapter 1/);
+
 const packed = compactMessagesForModel([
   { role: 'user', content: 'draft chapter 1 to 5' },
   { role: 'assistant', content: `${chapterOne}\n\nChapter 1 is ready. Reply or click 'Proceed with Chapter 2' to continue.` },

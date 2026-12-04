@@ -29,6 +29,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Routes
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/project', require('./routes/projectRoutes'));
 app.use('/api/ai', require('./routes/aiRoutes'));
 app.use('/api/conversations', require('./routes/conversationRoutes'));

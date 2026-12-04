@@ -16,8 +16,25 @@ export const withChapterAction = (message, data) => {
         chapterNumber: data.chapterNumber,
       }
     : continuationFromContent(message?.content);
-  if (!fromApi?.nextChapter) return message;
-  return { ...message, ...fromApi };
+
+  const alignmentActions = Array.isArray(data?.alignmentActions) ? data.alignmentActions : message?.alignmentActions;
+  const alignmentPrompt = Boolean(data?.alignmentPrompt || message?.alignmentPrompt || alignmentActions?.length);
+
+  let next = message;
+  if (fromApi?.nextChapter) {
+    next = { ...next, ...fromApi };
+  }
+  if (alignmentPrompt) {
+    next = {
+      ...next,
+      alignmentPrompt: true,
+      alignmentActions: alignmentActions || [
+        { label: 'Follow topic setting', value: 'follow topic' },
+        { label: 'Use department setting', value: 'use department' },
+      ],
+    };
+  }
+  return next;
 };
 
 export const mapStoredMessage = (message) => {
@@ -30,17 +47,26 @@ export const mapStoredMessage = (message) => {
     chapterNumber: metadata.chapterNumber || message.chapterNumber,
     nextChapter: metadata.nextChapter || message.nextChapter,
     continuationLabel: metadata.continuationLabel || message.continuationLabel,
+    alignmentPrompt: metadata.alignmentPrompt || message.alignmentPrompt,
+    alignmentActions: metadata.alignmentActions || message.alignmentActions,
   };
   return withChapterAction(mapped, mapped);
 };
 
 export const assistantMetadata = (data) => {
-  if (!data?.chapterNumber && !data?.nextChapter) return undefined;
+  if (!data?.chapterNumber && !data?.nextChapter && !data?.alignmentPrompt) return undefined;
   const metadata = { messageType: 'chapter_help' };
   if (data.chapterNumber) metadata.chapterNumber = data.chapterNumber;
   if (data.nextChapter) {
     metadata.nextChapter = data.nextChapter;
     metadata.continuationLabel = data.continuationLabel || `Proceed with Chapter ${data.nextChapter}`;
+  }
+  if (data.alignmentPrompt) {
+    metadata.alignmentPrompt = true;
+    metadata.alignmentActions = data.alignmentActions || [
+      { label: 'Follow topic setting', value: 'follow topic' },
+      { label: 'Use department setting', value: 'use department' },
+    ];
   }
   return metadata;
 };

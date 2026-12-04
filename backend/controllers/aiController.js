@@ -9,9 +9,43 @@ const {
   savedChapterNumbers,
   backfillStoredBriefs,
   chapterOneBrief,
-  earlierChapterSummaries
+  earlierChapterSummaries,
+  isPlanningRequest,
+  normalizeText
 } = require('../services/chapterFlow');
+const {
+  prepareChapterOneAlignment,
+  parseAlignmentReply,
+  resolvedAlignmentForPrompt
+} = require('../services/topicAlignment');
+const { respondIfQuotaError } = require('../services/aiQuota');
+const { buildProjectOutline, formatOutlineChatReply } = require('../services/outlineCache');
 const Project = require('../models/Project');
+
+const resolveDepartment = (project, user, fallback = '') =>
+  String(project?.department || user?.department || fallback || '').trim();
+
+const persistAlignmentPrompt = async (project, lastUserMessage, responseText) => {
+  if (!project || !lastUserMessage) return;
+  const timestamp = new Date();
+  try {
+    project.chatHistory.push({
+      role: 'user',
+      content: lastUserMessage.content,
+      chapterNumber: 1,
+      timestamp
+    });
+    project.chatHistory.push({
+      role: 'assistant',
+      content: responseText,
+      chapterNumber: 1,
+      timestamp
+    });
+    await project.save();
+  } catch (error) {
+    console.error('Failed to save alignment prompt:', error);
+  }
+};
 
 // @desc    Generate project topics
 // @route   POST /api/ai/topics
@@ -42,6 +76,7 @@ const generateProjectTopics = async (req, res) => {
     });
   } catch (error) {
     console.error('Generate topics error:', error);
+    if (respondIfQuotaError(res, error)) return;
     res.status(500).json({
       success: false,
       message: 'Failed to generate topics',
@@ -55,7 +90,7 @@ const generateProjectTopics = async (req, res) => {
 // @access  Private
 const generateProjectChapter = async (req, res) => {
   try {
-    const { topic, chapterNumber, department } = req.body;
+    const { topic, chapterNumber, department, studySettingPreference, customStudySetting } = req.body;
 
     // Validation
     if (!topic || !chapterNumber || !department) {
@@ -84,11 +119,59 @@ const generateProjectChapter = async (req, res) => {
     }
     if (savedProject) backfillStoredBriefs(savedProject);
 
+    const profileDepartment = resolveDepartment(savedProject, req.user, department);
+    let alignmentRule = '';
+    const chapterOneMissing = !(savedProject?.chapters || []).some(
+      (chapter) => Number(chapter?.chapterNumber) === 1 && String(chapter?.content || '').trim().length >= 40
+    );
+
+    if (chapterNum === 1 && chapterOneMissing) {
+      const preferenceMessage = studySettingPreference === 'custom' && customStudySetting
+        ? String(customStudySetting).trim()
+        : studySettingPreference === 'follow_department'
+          ? 'use department'
+          : studySettingPreference === 'follow_topic'
+            ? 'follow topic'
+            : '';
+
+      const alignment = prepareChapterOneAlignment({
+        project: savedProject || { studySettingAlignment: undefined },
+        topic,
+        department: profileDepartment,
+        userMessage: preferenceMessage
+      });
+
+      if (savedProject && alignment.assessment) {
+        try {
+          await savedProject.save();
+        } catch (saveError) {
+          console.error('Failed to save study setting alignment:', saveError);
+        }
+      }
+
+      if (alignment.blocked) {
+        return res.status(409).json({
+          success: false,
+          code: 'TOPIC_DEPARTMENT_MISMATCH',
+          message: alignment.response,
+          data: {
+            needsConfirmation: true,
+            alignmentActions: alignment.actions,
+            department: profileDepartment,
+            topic
+          }
+        });
+      }
+
+      alignmentRule = alignment.instruction || '';
+    }
+
     const chapterContent = await generateChapter({
       topic,
       chapterNumber: chapterNum,
-      department,
-      chapters: savedProject?.chapters || []
+      department: profileDepartment || department,
+      chapters: savedProject?.chapters || [],
+      alignmentRule
     });
     const brief = await buildChapterBrief(chapterContent, chapterNum);
 
@@ -106,6 +189,7 @@ const generateProjectChapter = async (req, res) => {
     });
   } catch (error) {
     console.error('Generate chapter error:', error);
+    if (respondIfQuotaError(res, error)) return;
     res.status(500).json({
       success: false,
       message: 'Failed to generate chapter',
@@ -148,6 +232,7 @@ const generateProjectPreliminaryPages = async (req, res) => {
     });
   } catch (error) {
     console.error('Generate preliminary pages error:', error);
+    if (respondIfQuotaError(res, error)) return;
     res.status(500).json({
       success: false,
       message: 'Failed to generate preliminary pages',
@@ -161,7 +246,7 @@ const generateProjectPreliminaryPages = async (req, res) => {
 // @access  Private
 const generateProjectOutline = async (req, res) => {
   try {
-    const { projectId } = req.body;
+    const { projectId, forceRefresh = false } = req.body;
 
     if (!projectId) {
       return res.status(400).json({
@@ -179,84 +264,32 @@ const generateProjectOutline = async (req, res) => {
       });
     }
 
-    const prompt = `
-You are FinalYearNG AI, helping a Nigerian university student plan their full final year project.
+    const department = resolveDepartment(project, req.user, project.department);
+    const result = await buildProjectOutline({
+      topic: project.topic,
+      department,
+      forceRefresh: Boolean(forceRefresh),
+      existingChapters: project.outline?.chapters || []
+    });
 
-Given this project information:
-- Topic: "${project.topic}"
-- Department: "${project.department}"
-
-Create a clear plan of how the project will go from Chapter 1 to Chapter 5.
-
-Return STRICT JSON with this exact shape (no extra text):
-{
-  "overview": "High-level description of the full project.",
-  "chapters": [
-    {
-      "chapterNumber": 1,
-      "title": "Chapter 1: ...",
-      "summary": "2-5 paragraphs describing what goes into this chapter."
-    },
-    {
-      "chapterNumber": 2,
-      "title": "Chapter 2: ...",
-      "summary": "..."
-    },
-    {
-      "chapterNumber": 3,
-      "title": "Chapter 3: ...",
-      "summary": "..."
-    },
-    {
-      "chapterNumber": 4,
-      "title": "Chapter 4: ...",
-      "summary": "..."
-    },
-    {
-      "chapterNumber": 5,
-      "title": "Chapter 5: ...",
-      "summary": "..."
-    }
-  ]
-}
-`;
-
-    const raw = await generateWithFallback(undefined, [{ role: 'user', content: prompt }], 'chapter');
-
-    let parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch (err) {
-      console.error('Failed to parse outline JSON:', err);
-      return res.status(500).json({
-        success: false,
-        message: 'AI did not return valid outline JSON'
-      });
-    }
-
-    const outline = {
-      generatedAt: new Date(),
-      overview: parsed.overview || '',
-      chapters: Array.isArray(parsed.chapters)
-        ? parsed.chapters.map((c) => ({
-            chapterNumber: c.chapterNumber,
-            title: c.title,
-            summary: c.summary,
-            status: 'not-started'
-          }))
-        : []
-    };
-
-    project.outline = outline;
+    project.outline = result.outline;
     await project.save();
 
     res.json({
       success: true,
-      message: 'Outline generated successfully',
-      data: outline
+      message: result.cached ? 'Outline loaded from cache' : 'Outline generated successfully',
+      data: result.outline,
+      cached: result.cached
     });
   } catch (error) {
     console.error('Generate outline error:', error);
+    if (respondIfQuotaError(res, error)) return;
+    if (error.message === 'AI did not return valid outline JSON') {
+      return res.status(500).json({
+        success: false,
+        message: error.message
+      });
+    }
     res.status(500).json({
       success: false,
       message: 'Failed to generate outline',
@@ -265,7 +298,7 @@ Return STRICT JSON with this exact shape (no extra text):
   }
 };
 
-const runSingleChapterTurn = async ({ project, intent, lastUserMessage }) => {
+const runSingleChapterTurn = async ({ project, intent, lastUserMessage, user }) => {
   const timestamp = new Date();
 
   if (intent?.type === 'unsupported') {
@@ -303,13 +336,52 @@ const runSingleChapterTurn = async ({ project, intent, lastUserMessage }) => {
   }
 
   const chapterNumber = selection.chapterNumber;
+  const department = resolveDepartment(project, user, project.department);
+  const chapterOneMissing = !savedChapterNumbers(project).has(1);
+  let alignmentRule = '';
+
+  if (chapterNumber === 1 && chapterOneMissing) {
+    const alignment = prepareChapterOneAlignment({
+      project,
+      topic: project.topic,
+      department,
+      userMessage: lastUserMessage?.content || ''
+    });
+
+    if (alignment.blocked) {
+      await persistAlignmentPrompt(project, lastUserMessage, alignment.response);
+      return {
+        success: true,
+        message: 'Study setting confirmation required',
+        data: {
+          response: alignment.response,
+          timestamp,
+          alignmentPrompt: true,
+          alignmentActions: alignment.actions
+        }
+      };
+    }
+
+    alignmentRule = alignment.instruction || '';
+    if (alignment.resolvedFromReply) {
+      try {
+        await project.save();
+      } catch (error) {
+        console.error('Failed to save study setting preference:', error);
+      }
+    }
+  } else if (chapterNumber === 1) {
+    alignmentRule = resolvedAlignmentForPrompt(project, project.topic, department);
+  }
+
   console.log(`Writing only Chapter ${chapterNumber} (${intent.type})`);
   backfillStoredBriefs(project);
   const chapterContent = await generateChapter({
     topic: project.topic,
     chapterNumber,
-    department: project.department || '',
-    chapters: project.chapters || []
+    department,
+    chapters: project.chapters || [],
+    alignmentRule
   });
   const brief = await buildChapterBrief(chapterContent, chapterNumber);
 
@@ -403,10 +475,70 @@ const aiChatReview = async (req, res) => {
     }
 
     const lastUserMessage = [...messages].reverse().find((message) => message.role === 'user');
-    const intent = lastUserMessage ? resolveChapterIntent(lastUserMessage.content, messages) : null;
+    let intent = lastUserMessage ? resolveChapterIntent(lastUserMessage.content, messages) : null;
+
+    // After a mismatch prompt, "follow topic" / "use department" / a custom site
+    // is not a chapter command, but it should unlock Chapter 1 without a new AI ask.
+    const awaitingAlignment = project?.studySettingAlignment?.status === 'awaiting';
+    if (!intent && awaitingAlignment && lastUserMessage && parseAlignmentReply(lastUserMessage.content)) {
+      intent = { type: 'single', chapter: 1 };
+    }
+
     if (intent) {
-      const chapterTurn = await runSingleChapterTurn({ project, intent, lastUserMessage });
+      const chapterTurn = await runSingleChapterTurn({
+        project,
+        intent,
+        lastUserMessage,
+        user: req.user
+      });
       return res.json(chapterTurn);
+    }
+
+    // Outline / plan asks: reuse the shared topic+department cache (0 tokens on hit).
+    if (
+      lastUserMessage
+      && project
+      && String(project.topic || '').trim()
+      && isPlanningRequest(normalizeText(lastUserMessage.content))
+    ) {
+      const department = resolveDepartment(project, req.user, project.department);
+      const result = await buildProjectOutline({
+        topic: project.topic,
+        department,
+        forceRefresh: false,
+        existingChapters: project.outline?.chapters || []
+      });
+      project.outline = result.outline;
+      const response = formatOutlineChatReply(result.outline);
+      const timestamp = new Date();
+
+      try {
+        project.chatHistory.push({
+          role: 'user',
+          content: lastUserMessage.content,
+          chapterNumber: Number.isInteger(chapterNumber) ? chapterNumber : 0,
+          timestamp
+        });
+        project.chatHistory.push({
+          role: 'assistant',
+          content: response,
+          chapterNumber: Number.isInteger(chapterNumber) ? chapterNumber : 0,
+          timestamp
+        });
+        await project.save();
+      } catch (persistError) {
+        console.error('Failed to persist outline chat reply:', persistError);
+      }
+
+      return res.json({
+        success: true,
+        message: result.cached ? 'Outline served from cache' : 'Outline generated via chat',
+        data: {
+          response,
+          timestamp,
+          cached: result.cached
+        }
+      });
     }
 
     const response = await chatReview(messages, fullContext);
@@ -453,6 +585,7 @@ const aiChatReview = async (req, res) => {
     });
   } catch (error) {
     console.error('AI chat error:', error);
+    if (respondIfQuotaError(res, error)) return;
     res.status(500).json({
       success: false,
       message: 'Failed to get AI response',
@@ -501,6 +634,7 @@ const aiChatTopicGeneration = async (req, res) => {
     });
   } catch (error) {
     console.error('AI topic generation chat error:', error);
+    if (respondIfQuotaError(res, error)) return;
     res.status(500).json({
       success: false,
       message: 'Failed to get AI response',
@@ -572,6 +706,7 @@ const supplementProjectTopics = async (req, res) => {
     });
   } catch (error) {
     console.error('Gap topic error:', error);
+    if (respondIfQuotaError(res, error)) return;
     res.status(500).json({
       success: false,
       message: 'Gemini could not add topics'

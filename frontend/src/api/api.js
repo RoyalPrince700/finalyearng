@@ -87,7 +87,10 @@ export const aiAPI = {
   generateChapter: (data) => api.post('/ai/generate', data),
   chat: (data) => api.post('/ai/chat', data),
   chatTopicGeneration: (data) => api.post('/ai/chat/topic-generation', data),
-  generateOutline: (projectId) => api.post('/ai/outline', { projectId }),
+  generateOutline: (projectId, options = {}) => api.post('/ai/outline', {
+    projectId,
+    forceRefresh: Boolean(options.forceRefresh)
+  }),
   getModels: () => api.get('/ai/models'),
 };
 

@@ -157,6 +157,40 @@ const projectSchema = new mongoose.Schema({
   // Full conversation history across overview + chapter-specific chats
   chatHistory: [chatMessageSchema],
   savedContents: [savedContentSchema],
+  // Topic vs department study-setting confirmation before Chapter 1
+  studySettingAlignment: {
+    status: {
+      type: String,
+      enum: ['unchecked', 'aligned', 'awaiting', 'resolved'],
+      default: 'unchecked'
+    },
+    preference: {
+      type: String,
+      enum: ['follow_topic', 'follow_department', 'custom'],
+      default: undefined
+    },
+    customSetting: {
+      type: String,
+      maxlength: 160,
+      default: ''
+    },
+    topicFingerprint: {
+      type: String,
+      default: ''
+    },
+    departmentFingerprint: {
+      type: String,
+      default: ''
+    },
+    topicSettingLabel: {
+      type: String,
+      default: ''
+    },
+    departmentLabel: {
+      type: String,
+      default: ''
+    }
+  },
   status: {
     type: String,
     enum: ['draft', 'in-progress', 'completed'],

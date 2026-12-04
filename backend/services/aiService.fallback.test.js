@@ -10,6 +10,11 @@ jest.mock('../models/AiRequestLog', () => ({
   create: jest.fn().mockResolvedValue({})
 }));
 
+jest.mock('./aiQuota', () => ({
+  assertUserQuota: jest.fn().mockResolvedValue({ allowed: true }),
+  assertDeepSeekQuota: jest.fn().mockResolvedValue({ allowed: true })
+}));
+
 process.env.GEMINI_API_KEY = 'gemini-test-key';
 process.env.DEEPSEEK_API_KEY = 'deepseek-test-key';
 
@@ -138,7 +143,7 @@ test('treats a Gemini timeout as one hop to DeepSeek', async () => {
 test('caps outlines at 600, summaries at 200, and chapters at 3500', async () => {
   axios.post.mockResolvedValue(geminiOk('ok'));
 
-  await generateWithFallback(undefined, [{ role: 'user', content: 'Plan chapters 1 to 5 as JSON.' }], 'chapter');
+  await generateWithFallback(undefined, [{ role: 'user', content: 'Plan chapters 1 to 5 as JSON.' }], 'OUTLINE');
   await generateWithFallback(
     undefined,
     [{ role: 'user', content: 'Summarize this chapter in 100 to 150 words.' }],

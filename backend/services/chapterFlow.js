@@ -266,7 +266,7 @@ const earlierChapterSummaries = (chapters, beforeNumber) => (chapters || [])
     return `Chapter ${chapter.chapterNumber}: ${summary}`;
   });
 
-const buildChapterUserPrompt = ({ topic, department, chapterNumber, chapters = [] }) => {
+const buildChapterUserPrompt = ({ topic, department, chapterNumber, chapters = [], alignmentRule = '' }) => {
   const brief = chapterOneBrief(chapters);
   const summaries = earlierChapterSummaries(chapters, chapterNumber);
   const title = CHAPTER_TITLES[chapterNumber] || `Chapter ${chapterNumber}`;
@@ -274,6 +274,10 @@ const buildChapterUserPrompt = ({ topic, department, chapterNumber, chapters = [
     `Project topic: ${topic}`,
     `Department: ${department}`
   ];
+
+  if (alignmentRule) {
+    lines.push('', alignmentRule);
+  }
 
   if (chapterNumber > 1 && brief.objectives) {
     lines.push('', 'Chapter 1 objectives:', brief.objectives);
@@ -405,5 +409,7 @@ module.exports = {
   compactMessagesForModel,
   backfillStoredBriefs,
   wordList,
-  fitText
+  fitText,
+  normalizeText,
+  isPlanningRequest
 };

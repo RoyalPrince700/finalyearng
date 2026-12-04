@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
 import { clearChatStarter, readChatStarter, saveChatStarter } from '../utils/chatStarter';
 import { needsEmailConfirmation } from '../utils/profile';
+import { readQuotaError } from '../utils/aiQuota';
 
 const starterJobs = new Map();
 let pendingStarter = '';
@@ -238,10 +239,11 @@ const Dashboard = () => {
         ];
         setMessages(initialMessages);
 
-        // Get AI response and append to conversation
-        await getAIResponse(newConversation.id, initialMessages);
+        return getAIResponse(newConversation.id, initialMessages);
       } catch (error) {
         console.error('Failed to create conversation:', error);
+        const quotaError = readQuotaError(error);
+        if (quotaError) return { quotaError };
       }
     } else {
       // Add message to existing conversation
@@ -263,11 +265,14 @@ const Dashboard = () => {
         ];
         setMessages(history);
 
-        await getAIResponse(conversationId, history);
+        return getAIResponse(conversationId, history);
       } catch (error) {
         console.error('Failed to send message:', error);
+        const quotaError = readQuotaError(error);
+        if (quotaError) return { quotaError };
       }
     }
+    return undefined;
   };
 
   const getAIResponse = async (conversationId, historyMessages) => {
@@ -279,7 +284,7 @@ const Dashboard = () => {
 
       const data = response.data?.data;
       const aiMessage = data?.response;
-      if (!aiMessage) return;
+      if (!aiMessage) return undefined;
 
       await conversationAPI.addMessage(conversationId, {
         role: 'assistant',
@@ -295,17 +300,21 @@ const Dashboard = () => {
           timestamp: new Date().toISOString(),
         }, data),
       ]);
+      return undefined;
     } catch (error) {
       console.error('Failed to get AI response:', error);
+      const quotaError = readQuotaError(error);
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
+          content: quotaError?.message || error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
           timestamp: new Date().toISOString(),
           isError: true,
         },
       ]);
+      if (quotaError) return { quotaError };
+      return undefined;
     }
   };
 

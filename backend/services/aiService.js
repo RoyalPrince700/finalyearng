@@ -11,6 +11,7 @@ const {
 } = require('./chapterFlow');
 const AiRequestLog = require('../models/AiRequestLog');
 const { aiRequestContext } = require('../middleware/aiRequestGuard');
+const { assertUserQuota, assertDeepSeekQuota } = require('./aiQuota');
 
 const envPath = path.join(__dirname, '..', '.env');
 const loadEnv = () => dotenv.config({ path: envPath });
@@ -43,6 +44,8 @@ const AI_REQUEST_POLICY = Object.freeze({
 
 // Hard ceilings. A caller can ask for fewer tokens, never more.
 const OUTPUT_TOKEN_CAPS = Object.freeze({
+  // Outline / project plan JSON. Keep well below a full chapter draft.
+  OUTLINE: 600,
   chapter: 600,
   CHAPTER_SUMMARY: 200,
   CHAPTER_GENERATION: 3500
@@ -402,6 +405,8 @@ const callDeepSeek = async ({ messages, taskType, maxOutputTokens, temperature }
     throw new Error('DeepSeek fallback is not available');
   }
 
+  await assertDeepSeekQuota();
+
   const systemPrompt = staticSystemPrompt();
   console.log(`Gemini failed. DeepSeek fallback task=${taskType} max_tokens=${maxOutputTokens} timeoutMs=${AI_REQUEST_POLICY.deepseekTimeoutMs}`);
 
@@ -460,6 +465,10 @@ const generateWithFallback = async (model = DEFAULT_MODEL, messages, taskType = 
     throw new Error('No messages to send');
   }
 
+  // Every model call (chapter, regen/edit, or chat turn) spends one shared daily turn.
+  const userId = aiRequestContext.getStore()?.userId;
+  await assertUserQuota(userId);
+
   const request = {
     model: model || DEFAULT_MODEL,
     messages: prepared,
@@ -473,6 +482,7 @@ const generateWithFallback = async (model = DEFAULT_MODEL, messages, taskType = 
     console.log(`Gemini request task=${taskType} maxOutputTokens=${request.maxOutputTokens} timeoutMs=${AI_REQUEST_POLICY.geminiTimeoutMs} retries=${AI_REQUEST_POLICY.geminiMaxRetries}`);
     return await callGemini(request);
   } catch (error) {
+    if (error?.name === 'AiQuotaError') throw error;
     console.error('AI Service Error:', error.response?.data || error.message);
 
     if (error.safetyBlock) {
@@ -486,6 +496,7 @@ const generateWithFallback = async (model = DEFAULT_MODEL, messages, taskType = 
     try {
       return await callDeepSeek(request);
     } catch (fallbackError) {
+      if (fallbackError?.name === 'AiQuotaError') throw fallbackError;
       const fallbackStatus = fallbackError.response?.status;
       console.error('DeepSeek fallback failed:', fallbackStatus || fallbackError.message);
       if (fallbackStatus === 402) {
@@ -567,12 +578,13 @@ const buildChapterBrief = async (content, chapterNumber) => {
   };
 };
 
-const generateChapter = async ({ topic, chapterNumber, department, chapters = [] }) => {
+const generateChapter = async ({ topic, chapterNumber, department, chapters = [], alignmentRule = '' }) => {
   const prompt = buildChapterUserPrompt({
     topic,
     department,
     chapterNumber,
-    chapters
+    chapters,
+    alignmentRule
   });
 
   return await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'CHAPTER_GENERATION');
@@ -739,6 +751,8 @@ module.exports = {
   generateWithFallback,
   callAI,
   SYSTEM_PROMPT,
+  OUTPUT_TOKEN_CAPS,
+  logAiRequest,
   generateTopics,
   generateChapter,
   buildChapterBrief,

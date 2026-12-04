@@ -5,6 +5,7 @@ import { conversationAPI, projectAPI, aiAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import { needsEmailConfirmation } from '../utils/profile';
 import { assistantMetadata, mapStoredMessage, toChatMessages, withChapterAction } from '../utils/chapterFlow';
+import { readQuotaError } from '../utils/aiQuota';
 
 const Chat = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
@@ -119,10 +120,11 @@ const Chat = () => {
         ];
         setMessages(initialMessages);
 
-        // Get AI response and append to conversation, preserving history
-        await getAIResponse(newConversation.id, message, initialMessages);
+        return getAIResponse(newConversation.id, message, initialMessages);
       } catch (error) {
         console.error('Failed to create conversation:', error);
+        const quotaError = readQuotaError(error);
+        if (quotaError) return { quotaError };
       }
     } else {
       // Add message to existing conversation
@@ -143,13 +145,14 @@ const Chat = () => {
         const updatedMessages = [...messages, userMessage];
         setMessages(updatedMessages);
 
-        // Get AI response and append, preserving history
-        // We pass the updatedMessages which now includes the user message
-        await getAIResponse(conversationId, message, updatedMessages);
+        return getAIResponse(conversationId, message, updatedMessages);
       } catch (error) {
         console.error('Failed to send message:', error);
+        const quotaError = readQuotaError(error);
+        if (quotaError) return { quotaError };
       }
     }
+    return undefined;
   };
 
   const getAIResponse = async (conversationId, userMessage, historyMessages = []) => {
@@ -161,7 +164,7 @@ const Chat = () => {
 
       const data = response.data?.data;
       const aiMessage = data?.response;
-      if (!aiMessage) return;
+      if (!aiMessage) return undefined;
 
       await conversationAPI.addMessage(conversationId, {
         role: 'assistant',
@@ -179,17 +182,21 @@ const Chat = () => {
       // Important: we use the functional update to ensure we don't miss the user message 
       // that was added just before calling getAIResponse.
       setMessages((prev) => [...prev, assistantMessage]);
+      return undefined;
     } catch (error) {
       console.error('Failed to get AI response:', error);
+      const quotaError = readQuotaError(error);
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
+          content: quotaError?.message || error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
           timestamp: new Date().toISOString(),
           isError: true,
         },
       ]);
+      if (quotaError) return { quotaError };
+      return undefined;
     }
   };
 

@@ -8,6 +8,7 @@ import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
 import { BrandMark } from './brand/Logo';
 import { toChatMessages, withChapterAction } from '../utils/chapterFlow';
+import { readQuotaError } from '../utils/aiQuota';
 
 const heroChips = [
   { label: 'Chat with FinalYearNG' },
@@ -38,6 +39,7 @@ const ChatUI = ({
   const [inputFocused, setInputFocused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [quotaBanner, setQuotaBanner] = useState(null);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [contentToSave, setContentToSave] = useState('');
   const messagesEndRef = useRef(null);
@@ -45,6 +47,16 @@ const ChatUI = ({
   const sendingRef = useRef(false);
   const navigate = useNavigate();
   const isHero = variant === 'hero';
+
+  const applyQuotaError = (errorOrInfo) => {
+    const quota = errorOrInfo?.message && errorOrInfo?.code
+      ? errorOrInfo
+      : readQuotaError(errorOrInfo);
+    if (!quota) return null;
+    setQuotaBanner(quota);
+    setHasError(true);
+    return quota;
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -101,6 +113,9 @@ const ChatUI = ({
           setInputMessage(text);
           return;
         }
+        if (result?.quotaError) {
+          applyQuotaError(result.quotaError);
+        }
       } else {
         let aiMessage;
 
@@ -137,9 +152,10 @@ const ChatUI = ({
       }
     } catch (error) {
       console.error('Chat error:', error);
+      const quota = applyQuotaError(error);
       const errorMessage = {
         role: 'assistant',
-        content: error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
+        content: quota?.message || error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
         timestamp: new Date(),
         isError: true
       };
@@ -184,6 +200,19 @@ const ChatUI = ({
     return {
       message,
       label: action.continuationLabel || `Proceed with Chapter ${action.nextChapter}`,
+    };
+  };
+
+  const pendingAlignmentReply = () => {
+    const message = [...messages].reverse().find((item) => item.role === 'assistant' && !item.isError);
+    if (!message) return null;
+    const action = withChapterAction(message, message);
+    if (!action?.alignmentPrompt || !Array.isArray(action.alignmentActions) || !action.alignmentActions.length) {
+      return null;
+    }
+    return {
+      message,
+      actions: action.alignmentActions,
     };
   };
 
@@ -275,8 +304,10 @@ const ChatUI = ({
 
   const renderMessageActions = (message) => {
     if (message.role !== 'assistant' || message.isError) return null;
-    const pending = pendingChapterReply();
-    if (pending && message === pending.message) return null;
+    const pendingChapter = pendingChapterReply();
+    const pendingAlignment = pendingAlignmentReply();
+    if (pendingChapter && message === pendingChapter.message) return null;
+    if (pendingAlignment && message === pendingAlignment.message) return null;
 
     return (
       <div className={isHero ? 'flex flex-wrap items-center gap-2' : 'flex items-center gap-1'}>
@@ -286,9 +317,31 @@ const ChatUI = ({
   };
 
   const renderComposerQuickReply = () => {
+    const proceedClass = 'inline-flex rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200';
+    const secondaryClass = 'inline-flex rounded-full border border-neutral-400/50 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:border-neutral-950 hover:text-neutral-950 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white';
+
+    const pendingAlignment = pendingAlignmentReply();
+    if (pendingAlignment) {
+      return (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {pendingAlignment.actions.map((action, index) => (
+            <button
+              key={action.value || action.label}
+              type="button"
+              disabled={isLoading}
+              onClick={() => submitText(action.value || action.label)}
+              className={index === 0 ? proceedClass : secondaryClass}
+            >
+              {action.label}
+            </button>
+          ))}
+          {renderExportActions(pendingAlignment.message, actionChipClass)}
+        </div>
+      );
+    }
+
     const pending = pendingChapterReply();
     if (!pending) return null;
-    const proceedClass = 'inline-flex rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200';
 
     return (
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -369,8 +422,28 @@ const ChatUI = ({
     </form>
   );
 
+  const quotaBannerEl = quotaBanner ? (
+    <div
+      role="status"
+      className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100"
+    >
+      <div className="mx-auto flex max-w-3xl items-start justify-between gap-3">
+        <p className="leading-relaxed">{quotaBanner.message}</p>
+        <button
+          type="button"
+          className="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium text-amber-900/80 hover:bg-amber-100 dark:text-amber-100 dark:hover:bg-amber-900/50"
+          onClick={() => setQuotaBanner(null)}
+          aria-label="Dismiss quota notice"
+        >
+          Dismiss
+        </button>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className="flex flex-col h-full bg-white dark:bg-neutral-950">
+      {quotaBannerEl}
       {isEmptyChat ? (
         isHero ? (
           <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6 lg:px-8">

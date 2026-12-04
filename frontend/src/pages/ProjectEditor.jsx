@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { projectAPI, aiAPI } from '../api/api';
 import Editor from '../components/Editor';
 import ChatUI from '../components/ChatUI';
+import { readQuotaError } from '../utils/aiQuota';
 
 const ProjectEditor = () => {
   const { id } = useParams();
@@ -56,6 +57,47 @@ const ProjectEditor = () => {
     return null;
   };
 
+  const requestChapterGeneration = async (chapterNumber, preferencePayload = {}) => {
+    const existing = (project.chapters || []).find((chapter) => chapter.chapterNumber === chapterNumber);
+    const response = await aiAPI.generateChapter({
+      topic: project.topic,
+      chapterNumber: chapterNumber,
+      department: project.department,
+      existingContent: existing?.content || '',
+      ...preferencePayload
+    });
+
+    const newChapter = {
+      chapterNumber: chapterNumber,
+      title: `Chapter ${chapterNumber}: ${getChapterTitle(chapterNumber)}`,
+      content: response.data.data.content,
+      wordCount: response.data.data.wordCount,
+      summary: response.data.data.summary || '',
+      objectives: response.data.data.objectives || '',
+      researchQuestions: response.data.data.researchQuestions || '',
+      lastModified: new Date()
+    };
+
+    const updatedChapters = [...(project.chapters || [])];
+    const existingIndex = updatedChapters.findIndex((chapter) => chapter.chapterNumber === chapterNumber);
+
+    if (existingIndex >= 0) {
+      updatedChapters[existingIndex] = newChapter;
+    } else {
+      updatedChapters.push(newChapter);
+    }
+
+    const updatedProject = { ...project, chapters: updatedChapters };
+    const nextChapter = nextOpenChapter(updatedChapters, chapterNumber);
+    setChapterFollowUp({
+      chapterNumber,
+      nextChapter,
+      label: nextChapter ? `Proceed with Chapter ${nextChapter}` : null,
+    });
+    setProject(updatedProject);
+    await saveProject(updatedProject);
+  };
+
   const handleGenerateChapter = async (chapterNumber) => {
     if (!project || generationLock.current) return;
     generationLock.current = true;
@@ -65,49 +107,32 @@ const ProjectEditor = () => {
     setError('');
 
     try {
-      const existing = (project.chapters || []).find((chapter) => chapter.chapterNumber === chapterNumber);
-      const response = await aiAPI.generateChapter({
-        topic: project.topic,
-        chapterNumber: chapterNumber,
-        department: project.department,
-        existingContent: existing?.content || ''
-      });
-
-      const newChapter = {
-        chapterNumber: chapterNumber,
-        title: `Chapter ${chapterNumber}: ${getChapterTitle(chapterNumber)}`,
-        content: response.data.data.content,
-        wordCount: response.data.data.wordCount,
-        summary: response.data.data.summary || '',
-        objectives: response.data.data.objectives || '',
-        researchQuestions: response.data.data.researchQuestions || '',
-        lastModified: new Date()
-      };
-
-      // Update project with new chapter
-      const updatedChapters = [...(project.chapters || [])];
-      const existingIndex = updatedChapters.findIndex(c => c.chapterNumber === chapterNumber);
-
-      if (existingIndex >= 0) {
-        updatedChapters[existingIndex] = newChapter;
-      } else {
-        updatedChapters.push(newChapter);
-      }
-
-      const updatedProject = { ...project, chapters: updatedChapters };
-      const nextChapter = nextOpenChapter(updatedChapters, chapterNumber);
-      setChapterFollowUp({
-        chapterNumber,
-        nextChapter,
-        label: nextChapter ? `Proceed with Chapter ${nextChapter}` : null,
-      });
-      setProject(updatedProject);
-
-      // Auto-save
-      await saveProject(updatedProject);
+      await requestChapterGeneration(chapterNumber);
     } catch (error) {
       console.error('Failed to generate chapter:', error);
-      setError(error.response?.data?.message || 'Failed to generate chapter. Please try again.');
+      const payload = error.response?.data;
+      const quota = readQuotaError(error);
+      if (quota) {
+        setError(quota.message);
+        return;
+      }
+      if (payload?.code === 'TOPIC_DEPARTMENT_MISMATCH' && chapterNumber === 1) {
+        const followTopic = window.confirm(
+          `${payload.message || 'Your topic and department study settings look different.'}\n\nOK = Follow topic setting\nCancel = Use department setting`
+        );
+        try {
+          await requestChapterGeneration(chapterNumber, {
+            studySettingPreference: followTopic ? 'follow_topic' : 'follow_department'
+          });
+          return;
+        } catch (retryError) {
+          console.error('Failed to generate chapter after alignment choice:', retryError);
+          const retryQuota = readQuotaError(retryError);
+          setError(retryQuota?.message || retryError.response?.data?.message || 'Failed to generate chapter. Please try again.');
+          return;
+        }
+      }
+      setError(payload?.message || 'Failed to generate chapter. Please try again.');
     } finally {
       generationLock.current = false;
       setGenerating(false);
@@ -120,7 +145,9 @@ const ProjectEditor = () => {
     setOutlining(true);
     setError('');
     try {
-      const response = await aiAPI.generateOutline(id);
+      const response = await aiAPI.generateOutline(id, {
+        forceRefresh: Boolean(project.outline)
+      });
       const outline = response.data.data;
       const updatedProject = { ...project, outline };
       setProject(updatedProject);
