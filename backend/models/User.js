@@ -53,6 +53,12 @@ const userSchema = new mongoose.Schema({
     required: [true, 'Please add a department'],
     trim: true
   },
+  supervisorName: {
+    type: String,
+    trim: true,
+    maxlength: [120, 'Supervisor name cannot be more than 120 characters'],
+    default: ''
+  },
   emailVerified: {
     type: Boolean,
     default: false
@@ -62,6 +68,10 @@ const userSchema = new mongoose.Schema({
     select: false
   },
   emailConfirmExpire: {
+    type: Date,
+    select: false
+  },
+  emailConfirmSentAt: {
     type: Date,
     select: false
   },

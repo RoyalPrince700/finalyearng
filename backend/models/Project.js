@@ -20,6 +20,21 @@ const chapterSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  summary: {
+    type: String,
+    maxlength: 1600,
+    default: ''
+  },
+  objectives: {
+    type: String,
+    maxlength: 1000,
+    default: ''
+  },
+  researchQuestions: {
+    type: String,
+    maxlength: 800,
+    default: ''
+  },
   lastModified: {
     type: Date,
     default: Date.now
@@ -66,6 +81,15 @@ const chatMessageSchema = new mongoose.Schema({
     min: 0,
     max: 5,
     default: 0
+  },
+  nextChapter: {
+    type: Number,
+    min: 1,
+    max: 5
+  },
+  continuationLabel: {
+    type: String,
+    maxlength: 80
   },
   timestamp: {
     type: Date,

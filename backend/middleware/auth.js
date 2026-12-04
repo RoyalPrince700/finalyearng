@@ -42,6 +42,20 @@ const protect = async (req, res, next) => {
   }
 };
 
+// Email signups must open the confirmation link. Google accounts are already
+// verified by Google, and admins keep access to the dashboard.
+const requireVerifiedEmail = (req, res, next) => {
+  if (req.user?.emailVerified || req.user?.authProvider === 'google' || req.user?.role === 'admin') {
+    return next();
+  }
+
+  return res.status(403).json({
+    success: false,
+    code: 'EMAIL_NOT_VERIFIED',
+    message: 'Confirm your email before using FinalYearNG'
+  });
+};
+
 // Grant access to specific roles
 const authorize = (...roles) => {
   return (req, res, next) => {
@@ -76,5 +90,6 @@ const optionalAuth = async (req, res, next) => {
 module.exports = {
   protect,
   authorize,
-  optionalAuth
+  optionalAuth,
+  requireVerifiedEmail
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { projectAPI, aiAPI } from '../api/api';
 import Editor from '../components/Editor';
@@ -12,10 +12,13 @@ const ProjectEditor = () => {
   const [currentChapter, setCurrentChapter] = useState(1);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [outlining, setOutlining] = useState(false);
+  const generationLock = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('editor'); // 'editor' or 'chat'
   const [chatMessagesByChapter, setChatMessagesByChapter] = useState({});
+  const [chapterFollowUp, setChapterFollowUp] = useState(null);
 
   useEffect(() => {
     fetchProject();
@@ -45,18 +48,29 @@ const ProjectEditor = () => {
     }
   };
 
-  const handleGenerateChapter = async (chapterNumber) => {
-    if (!project) return;
+  const nextOpenChapter = (chapters, after) => {
+    for (let number = after + 1; number <= 5; number += 1) {
+      const chapter = (chapters || []).find((item) => item.chapterNumber === number);
+      if (!chapter || String(chapter.content || '').trim().length < 40) return number;
+    }
+    return null;
+  };
 
+  const handleGenerateChapter = async (chapterNumber) => {
+    if (!project || generationLock.current) return;
+    generationLock.current = true;
+
+    setCurrentChapter(chapterNumber);
     setGenerating(true);
     setError('');
 
     try {
+      const existing = (project.chapters || []).find((chapter) => chapter.chapterNumber === chapterNumber);
       const response = await aiAPI.generateChapter({
         topic: project.topic,
         chapterNumber: chapterNumber,
         department: project.department,
-        existingContent: getCurrentChapterContent()
+        existingContent: existing?.content || ''
       });
 
       const newChapter = {
@@ -64,6 +78,9 @@ const ProjectEditor = () => {
         title: `Chapter ${chapterNumber}: ${getChapterTitle(chapterNumber)}`,
         content: response.data.data.content,
         wordCount: response.data.data.wordCount,
+        summary: response.data.data.summary || '',
+        objectives: response.data.data.objectives || '',
+        researchQuestions: response.data.data.researchQuestions || '',
         lastModified: new Date()
       };
 
@@ -78,15 +95,42 @@ const ProjectEditor = () => {
       }
 
       const updatedProject = { ...project, chapters: updatedChapters };
+      const nextChapter = nextOpenChapter(updatedChapters, chapterNumber);
+      setChapterFollowUp({
+        chapterNumber,
+        nextChapter,
+        label: nextChapter ? `Proceed with Chapter ${nextChapter}` : null,
+      });
       setProject(updatedProject);
 
       // Auto-save
       await saveProject(updatedProject);
     } catch (error) {
       console.error('Failed to generate chapter:', error);
-      setError('Failed to generate chapter. Please try again.');
+      setError(error.response?.data?.message || 'Failed to generate chapter. Please try again.');
     } finally {
+      generationLock.current = false;
       setGenerating(false);
+    }
+  };
+
+  const handleGenerateOutline = async () => {
+    if (!project || generationLock.current) return;
+    generationLock.current = true;
+    setOutlining(true);
+    setError('');
+    try {
+      const response = await aiAPI.generateOutline(id);
+      const outline = response.data.data;
+      const updatedProject = { ...project, outline };
+      setProject(updatedProject);
+      await projectAPI.updateProject(id, { outline });
+    } catch (err) {
+      console.error('Failed to generate outline:', err);
+      setError(err.response?.data?.message || 'Failed to generate project outline. Please try again.');
+    } finally {
+      generationLock.current = false;
+      setOutlining(false);
     }
   };
 
@@ -275,7 +319,8 @@ const ProjectEditor = () => {
                 <button
                   onClick={() => handleGenerateChapter(currentChapter)}
                   className="btn btn-primary"
-                  disabled={generating}
+                  disabled={generating || outlining}
+                  aria-busy={generating}
                 >
                   {generating ? 'Generating...' : 'Generate Content'}
                 </button>
@@ -285,6 +330,23 @@ const ProjectEditor = () => {
                 onChange={handleContentChange}
                 placeholder={`Start writing Chapter ${currentChapter}: ${getChapterTitle(currentChapter)}...`}
               />
+              {chapterFollowUp?.chapterNumber === currentChapter && (
+                <p className="mt-4 text-sm text-neutral-600 dark:text-neutral-300">
+                  {chapterFollowUp.nextChapter
+                    ? `Chapter ${chapterFollowUp.chapterNumber} is ready. Reply in chat or click to continue.`
+                    : `Chapter ${chapterFollowUp.chapterNumber} is ready. That completes the five-chapter draft.`}
+                  {chapterFollowUp.nextChapter && (
+                    <button
+                      type="button"
+                      className="ml-2 inline-flex rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-60 dark:bg-white dark:text-neutral-950"
+                      disabled={generating || outlining}
+                      onClick={() => handleGenerateChapter(chapterFollowUp.nextChapter)}
+                    >
+                      {chapterFollowUp.label}
+                    </button>
+                  )}
+                </p>
+              )}
             </div>
           ) : (
             <ChatUI
@@ -325,22 +387,11 @@ const ProjectEditor = () => {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={async () => {
-                  try {
-                    setError('');
-                    const response = await aiAPI.generateOutline(id);
-                    const outline = response.data.data;
-                    const updatedProject = { ...project, outline };
-                    setProject(updatedProject);
-                    // Persist outline on the project
-                    await projectAPI.updateProject(id, { outline });
-                  } catch (err) {
-                    console.error('Failed to generate outline:', err);
-                    setError('Failed to generate project outline. Please try again.');
-                  }
-                }}
+                onClick={handleGenerateOutline}
+                disabled={outlining || generating}
+                aria-busy={outlining}
               >
-                {project.outline ? 'Regenerate' : 'Generate'}
+                {outlining ? 'Generating...' : (project.outline ? 'Regenerate' : 'Generate')}
               </button>
             </div>
             {project.outline ? (

@@ -7,8 +7,9 @@ export const NAV_MENUS = [
   {
     id: 'project-topics',
     label: 'Project topics',
-    description: 'Science, arts, commercial, agriculture, law, health, engineering, pharmacy and environmental topics by department.',
+    description: 'Browse written topics, or generate a set from your university, faculty and department.',
     to: '/final-year-project-topics',
+    match: ['/final-year-project-topics', '/project-topics'],
   },
   {
     id: 'blog',
@@ -61,6 +62,7 @@ export const FOOTER_COLUMNS = [
     heading: 'Product',
     links: [
       { label: 'AI chat', to: '/chat' },
+      { label: 'Project topics', to: '/final-year-project-topics' },
       { label: 'Topics', to: '/topics' },
       { label: 'Dashboard', to: '/dashboard' },
       { label: 'Saved content', to: '/saved-content' },

@@ -6,14 +6,21 @@ const {
   generateProjectOutline,
   aiChatReview,
   aiChatTopicGeneration,
+  supplementProjectTopics,
   getAIModels
 } = require('../controllers/aiController');
-const { protect } = require('../middleware/auth');
+const { protect, requireVerifiedEmail } = require('../middleware/auth');
+const { dedupeAiRequest } = require('../middleware/aiRequestGuard');
 
 const router = express.Router();
 
-// All AI routes require authentication
+// Public and short. The topic page only calls this when the local bank cannot cover an interest.
+router.post('/topics/gap', dedupeAiRequest, supplementProjectTopics);
+
+// All other AI routes require authentication
 router.use(protect);
+router.use(requireVerifiedEmail);
+router.use(dedupeAiRequest);
 
 // AI functionality routes
 router.post('/topics', generateProjectTopics);

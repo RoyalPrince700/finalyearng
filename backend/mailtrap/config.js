@@ -4,8 +4,7 @@ const normalizeUrl = (value) => String(value || '').trim().replace(/\/$/, '');
 
 const isLocalUrl = (value) => /localhost|127\.0\.0\.1/i.test(value);
 
-// Every link in a mail template is built from APP_URL.
-// CLIENT_URL stays the browser origin for CORS and can be localhost in development.
+// Logo, footer, and welcome links use the public site.
 const getAppUrl = () => {
   const appUrl = normalizeUrl(process.env.APP_URL);
   const clientUrl = normalizeUrl(process.env.CLIENT_URL);
@@ -16,6 +15,25 @@ const getAppUrl = () => {
   }
 
   if (process.env.NODE_ENV === 'production' && isLocalUrl(selected)) {
+    throw new Error('APP_URL points at localhost. Set APP_URL to the production site URL.');
+  }
+
+  return selected;
+};
+
+// Confirm and reset links follow the environment that created them.
+// Development uses CLIENT_URL (localhost). Production uses APP_URL.
+const getActionUrl = () => {
+  const appUrl = normalizeUrl(process.env.APP_URL);
+  const clientUrl = normalizeUrl(process.env.CLIENT_URL);
+  const production = process.env.NODE_ENV === 'production';
+  const selected = production ? appUrl || clientUrl : clientUrl || appUrl;
+
+  if (!selected) {
+    throw new Error('Set CLIENT_URL for local links and APP_URL for production links.');
+  }
+
+  if (production && isLocalUrl(selected)) {
     throw new Error('APP_URL points at localhost. Set APP_URL to the production site URL.');
   }
 
@@ -51,6 +69,9 @@ const mailConfig = {
   },
   get appUrl() {
     return getAppUrl();
+  },
+  get actionUrl() {
+    return getActionUrl();
   },
   get clientUrl() {
     return getAppUrl();

@@ -3,6 +3,7 @@ import { LuPenLine, LuCheck, LuX } from 'react-icons/lu';
 import { useAuth } from '../context/AuthContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
 import { projectAPI } from '../api/api';
+import { needsEmailConfirmation } from '../utils/profile';
 
 const ProjectTopicBar = ({ className = '' }) => {
   const { user } = useAuth();
@@ -34,7 +35,7 @@ const ProjectTopicBar = ({ className = '' }) => {
   };
 
   useEffect(() => {
-    if (!user) {
+    if (!user || needsEmailConfirmation(user)) {
       setProjectTopic('');
       setProjectId(null);
       setLoadingTopic(false);

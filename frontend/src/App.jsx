@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { getTopicByPath } from './constants/projectTopics';
 
@@ -20,6 +20,7 @@ import UniversityDetail from './pages/UniversityDetail';
 import BrowseTopics from './pages/BrowseTopics';
 import DepartmentTopics, { DepartmentIndex } from './pages/DepartmentTopics';
 import TopicDetail, { LegacyTopicRedirect } from './pages/TopicDetail';
+import GeneratedTopics from './pages/GeneratedTopics';
 import Faq from './pages/Faq';
 import PromptExamples from './pages/PromptExamples';
 import Features from './pages/Features';
@@ -33,6 +34,8 @@ import SavedContent from './pages/SavedContent';
 import AdminDashboard from './pages/AdminDashboard';
 import Settings from './pages/Settings';
 import Seo from './components/Seo';
+import { departmentQueryTarget } from './constants/generatedTopicPages';
+import ConfirmEmailModal from './components/ConfirmEmailModal';
 
 // Home chat is public; other app pages require sign-in
 const PublicHomeRoute = ({ children }) => (
@@ -65,12 +68,20 @@ const TopicOrDepartment = () => {
   return <DepartmentTopics />;
 };
 
+const DeptQueryRedirect = ({ children }) => {
+  const [params] = useSearchParams();
+  const target = departmentQueryTarget(params.get('dept'));
+  if (target) return <Navigate to={target} replace />;
+  return children;
+};
+
 
 function App() {
   return (
     <AuthProvider>
       <Router>
         <Seo />
+        <ConfirmEmailModal />
         <Routes>
           {/* Public Routes */}
           <Route path="/signin" element={<Login />} />
@@ -85,9 +96,10 @@ function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/universities" element={<Universities />} />
           <Route path="/universities/:slug" element={<UniversityDetail />} />
-          <Route path="/project-topics" element={<DepartmentIndex />} />
+          <Route path="/project-topics" element={<DeptQueryRedirect><DepartmentIndex /></DeptQueryRedirect>} />
+          <Route path="/project-topics/:institutionSlug/:departmentSlug" element={<GeneratedTopics />} />
           <Route path="/project-topics/:slug" element={<TopicOrDepartment />} />
-          <Route path="/final-year-project-topics" element={<BrowseTopics />} />
+          <Route path="/final-year-project-topics" element={<DeptQueryRedirect><BrowseTopics /></DeptQueryRedirect>} />
           <Route path="/final-year-project-topics/field/:fieldSlug" element={<BrowseTopics />} />
           <Route path="/final-year-project-topics/:slug" element={<LegacyTopicRedirect />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
@@ -99,6 +111,7 @@ function App() {
           <Route path="/features" element={<Features />} />
           <Route path="/features/:slug" element={<Features />} />
           <Route path="/use-cases/:slug" element={<UseCases />} />
+          <Route path="/project-topic-generator" element={<Navigate to="/final-year-project-topics" replace />} />
 
           {/* Public landing page */}
           <Route path="/" element={<Home />} />

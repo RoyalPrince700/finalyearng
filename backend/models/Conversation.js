@@ -30,6 +30,15 @@ const messageSchema = new mongoose.Schema({
       type: String,
       enum: ['general', 'project_topic', 'chapter_help', 'review_edit', 'topic_generation'],
       default: 'general'
+    },
+    nextChapter: {
+      type: Number,
+      min: 1,
+      max: 5
+    },
+    continuationLabel: {
+      type: String,
+      maxlength: 80
     }
   }
 });

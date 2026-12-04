@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { resolveDepartmentSeo } from '../constants/departmentPages';
+import { resolveGeneratedTopicSeo } from '../constants/generatedTopicPages';
 import { resolveTopicSeo } from '../constants/projectTopics';
 import { resolveUniversitySeo } from '../constants/universityPages';
 import {
@@ -75,12 +76,16 @@ const Seo = () => {
   useEffect(() => {
     const path = normalizePath(pathname);
     const topicPage =
-      resolveTopicSeo(path, search) || resolveDepartmentSeo(path, search) || resolveUniversitySeo(path);
+      resolveTopicSeo(path, search) ||
+      resolveGeneratedTopicSeo(path, search) ||
+      resolveDepartmentSeo(path, search) ||
+      resolveUniversitySeo(path);
     const page = topicPage || PUBLIC_PAGES[path];
     const isPrivate = PRIVATE_PREFIXES.some(
       (prefix) => path === prefix || path.startsWith(`${prefix}/`)
     );
-    const indexable = topicPage ? Boolean(topicPage.index) : Boolean(page) && !isPrivate;
+    const listed = Boolean(page) && page.index !== false;
+    const indexable = topicPage ? Boolean(topicPage.index) : listed && !isPrivate;
     const canonical = topicPage?.canonical || `${SITE_URL}${path === '/' ? '/' : path}`;
     const title = page?.title || DEFAULT_TITLE;
     const description = page?.description || DEFAULT_DESCRIPTION;

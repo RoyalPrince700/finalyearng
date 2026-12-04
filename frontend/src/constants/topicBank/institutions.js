@@ -1,0 +1,68 @@
+import { UNIVERSITY_DATA, getDepartments, getFaculties, getUniversities } from '../universities.js';
+import { CAMPUSES } from './campuses.js';
+import { EXTRA_INSTITUTIONS } from './extraInstitutions.js';
+import { FACULTY_CATALOGUES } from './facultyCatalogues.js';
+import { STATES, stateLabel } from './locations.js';
+
+const detailed = getUniversities().map((name) => {
+  const campus = CAMPUSES[name];
+  if (!campus || !STATES[campus.state]) {
+    throw new Error(`Missing location for ${name}`);
+  }
+  return {
+    name,
+    type: 'university',
+    catalogue: 'detailed',
+    state: campus.state,
+    town: campus.town,
+    national: Boolean(campus.national),
+    detailed: true,
+  };
+});
+
+const detailedNames = new Set(detailed.map((item) => item.name));
+
+const extras = EXTRA_INSTITUTIONS.filter((item) => !detailedNames.has(item.name)).map((item) => {
+  if (!STATES[item.state]) {
+    throw new Error(`Missing state profile for ${item.name}`);
+  }
+  return { ...item, national: false, detailed: false };
+});
+
+export const INSTITUTIONS = [...detailed, ...extras].sort((a, b) => a.name.localeCompare(b.name));
+
+const byName = new Map(INSTITUTIONS.map((item) => [item.name, item]));
+
+const catalogueKey = (institution) => {
+  if (institution.catalogue && institution.catalogue !== 'detailed') return institution.catalogue;
+  return institution.type || 'university';
+};
+
+export const campusFor = (name) => {
+  const institution = byName.get(name);
+  if (!institution) return null;
+  const profile = STATES[institution.state];
+  return {
+    ...institution,
+    lgas: profile.lgas,
+    markets: profile.markets,
+    livelihoods: profile.livelihoods,
+    stateLabel: stateLabel(institution.state),
+  };
+};
+
+export const facultiesFor = (name) => {
+  if (UNIVERSITY_DATA[name]) return getFaculties(name);
+  const institution = byName.get(name);
+  if (!institution) return [];
+  return Object.keys(FACULTY_CATALOGUES[catalogueKey(institution)] || {});
+};
+
+export const departmentsFor = (name, faculty) => {
+  if (UNIVERSITY_DATA[name]?.faculties?.[faculty]) return getDepartments(name, faculty);
+  const institution = byName.get(name);
+  if (!institution) return [];
+  return FACULTY_CATALOGUES[catalogueKey(institution)]?.[faculty] || [];
+};
+
+export const institutionCount = () => INSTITUTIONS.length;

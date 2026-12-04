@@ -35,6 +35,7 @@ const generateToken = (id) => {
 const register = async (req, res) => {
   try {
     const { name, email, password, department, university, faculty } = req.body;
+    const projectTopic = String(req.body.projectTopic || '').trim().slice(0, 200);
 
     // Validation
     if (!name || !email || !password || !department || !university || !faculty) {
@@ -68,17 +69,31 @@ const register = async (req, res) => {
       { _id: user._id },
       {
         emailConfirmToken: hashed,
-        emailConfirmExpire: new Date(Date.now() + CONFIRM_EMAIL_TTL_MS)
+        emailConfirmExpire: new Date(Date.now() + CONFIRM_EMAIL_TTL_MS),
+        emailConfirmSentAt: new Date()
       }
     );
 
-    const confirmUrl = `${mailConfig.appUrl}/confirm-email?token=${confirmToken}`;
+    if (projectTopic) {
+      try {
+        await Project.create({
+          user: user._id,
+          title: projectTopic,
+          topic: projectTopic,
+          department,
+          chapters: [],
+          chatHistory: [],
+          status: 'draft'
+        });
+      } catch (projectError) {
+        console.error('Signup project error:', projectError);
+      }
+    }
+
+    const confirmUrl = `${mailConfig.actionUrl}/confirm-email?token=${confirmToken}`;
 
     try {
-      await Promise.all([
-        sendWelcomeEmail({ name: user.name, email: user.email }),
-        sendConfirmEmail({ name: user.name, email: user.email, confirmUrl })
-      ]);
+      await sendConfirmEmail({ name: user.name, email: user.email, confirmUrl });
     } catch (mailError) {
       console.error('Signup email error:', mailError.response || mailError.message);
     }
@@ -239,6 +254,7 @@ const googleLogin = async (req, res) => {
     if (user) {
       user.googleId = user.googleId || googleUser.sub;
       user.avatar = googleUser.picture || user.avatar;
+      user.emailVerified = true;
       if (user.authProvider !== 'google') {
         user.authProvider = 'google';
       }
@@ -255,6 +271,12 @@ const googleLogin = async (req, res) => {
         faculty: 'Not provided',
         department: 'Not provided'
       });
+
+      try {
+        await sendWelcomeEmail({ name: user.name, email: user.email });
+      } catch (mailError) {
+        console.error('Google welcome email error:', mailError.response || mailError.message);
+      }
     }
 
     const token = generateToken(user._id);
@@ -402,7 +424,7 @@ const deleteUser = async (req, res) => {
 // @access  Private
 const updateProfile = async (req, res) => {
   try {
-    const { name, department, faculty, university } = req.body;
+    const { name, department, faculty, university, supervisorName } = req.body;
     const isPlaceholder = (value) => {
       const normalized = String(value || '').trim().toLowerCase();
       return !normalized || normalized === 'not provided' || normalized === 'not specified';
@@ -423,6 +445,10 @@ const updateProfile = async (req, res) => {
       faculty: faculty.trim(),
       university: university.trim()
     };
+
+    if (supervisorName !== undefined) {
+      updateFields.supervisorName = String(supervisorName || '').trim().slice(0, 120);
+    }
 
     // Update user
     const user = await User.findByIdAndUpdate(
@@ -574,7 +600,7 @@ const forgotPassword = async (req, res) => {
         }
       );
 
-      const resetUrl = `${mailConfig.appUrl}/reset-password?token=${token}`;
+      const resetUrl = `${mailConfig.actionUrl}/reset-password?token=${token}`;
       await sendForgotPasswordEmail({
         name: user.name,
         email: user.email,
@@ -648,6 +674,75 @@ const resetPassword = async (req, res) => {
   }
 };
 
+const CONFIRM_EMAIL_COOLDOWN_MS = 60 * 1000;
+
+// @desc    Send a fresh confirmation link to the signed-in user
+// @route   POST /api/auth/resend-confirmation
+// @access  Private
+const resendConfirmEmail = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('+emailConfirmSentAt');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    if (user.emailVerified) {
+      return res.json({
+        success: true,
+        message: 'This email is already confirmed'
+      });
+    }
+
+    if (
+      user.emailConfirmSentAt &&
+      Date.now() - new Date(user.emailConfirmSentAt).getTime() < CONFIRM_EMAIL_COOLDOWN_MS
+    ) {
+      return res.status(429).json({
+        success: false,
+        message: 'Wait a minute before requesting another confirmation email'
+      });
+    }
+
+    const { token: confirmToken, hashed } = issueEmailToken();
+    const confirmUrl = `${mailConfig.actionUrl}/confirm-email?token=${confirmToken}`;
+
+    try {
+      await sendConfirmEmail({ name: user.name, email: user.email, confirmUrl });
+    } catch (mailError) {
+      console.error('Resend confirmation email error:', mailError.response || mailError.message);
+      return res.status(500).json({
+        success: false,
+        message: 'Could not send the confirmation email. Try again in a minute.'
+      });
+    }
+
+    await User.updateOne(
+      { _id: user._id },
+      {
+        emailConfirmToken: hashed,
+        emailConfirmExpire: new Date(Date.now() + CONFIRM_EMAIL_TTL_MS),
+        emailConfirmSentAt: new Date()
+      }
+    );
+
+    res.json({
+      success: true,
+      message: 'Confirmation email sent. Open the link in that message.'
+    });
+  } catch (error) {
+    console.error('Resend confirmation error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Could not send the confirmation email',
+      error: error.message
+    });
+  }
+};
+
 // @desc    Confirm the email address used at signup
 // @route   POST /api/auth/confirm-email
 // @access  Public
@@ -679,9 +774,15 @@ const confirmEmail = async (req, res) => {
     user.emailConfirmExpire = undefined;
     await user.save();
 
+    try {
+      await sendWelcomeEmail({ name: user.name, email: user.email });
+    } catch (mailError) {
+      console.error('Welcome email error:', mailError.response || mailError.message);
+    }
+
     res.json({
       success: true,
-      message: 'Email confirmed. You can sign in.'
+      message: 'Email confirmed. You can use FinalYearNG now.'
     });
   } catch (error) {
     console.error('Confirm email error:', error);
@@ -707,5 +808,6 @@ module.exports = {
   deleteAccount,
   forgotPassword,
   resetPassword,
-  confirmEmail
+  confirmEmail,
+  resendConfirmEmail
 };

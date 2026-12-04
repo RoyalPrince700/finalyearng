@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import api from '../api/api';
 
 const AuthContext = createContext();
@@ -50,6 +50,7 @@ export const AuthProvider = ({ children }) => {
 
       // Store token and set user
       localStorage.setItem('token', token);
+      localStorage.setItem('lastAuthMethod', 'email');
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       setUser(user);
       setToken(token);
@@ -70,6 +71,7 @@ export const AuthProvider = ({ children }) => {
 
       // Store token and set user
       localStorage.setItem('token', token);
+      localStorage.setItem('lastAuthMethod', 'google');
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       setUser(user);
       setToken(token);
@@ -90,6 +92,7 @@ export const AuthProvider = ({ children }) => {
 
       // Store token and set user
       localStorage.setItem('token', token);
+      localStorage.setItem('lastAuthMethod', 'email');
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       setUser(user);
       setToken(token);
@@ -112,6 +115,30 @@ export const AuthProvider = ({ children }) => {
 
   const updateUser = (userData) => {
     setUser(prevUser => ({ ...prevUser, ...userData }));
+  };
+
+  const refreshUser = useCallback(async () => {
+    const response = await api.get('/auth/me');
+    setUser(response.data.data);
+    return response.data.data;
+  }, []);
+
+  const resendConfirmEmail = async () => {
+    try {
+      const response = await api.post('/auth/resend-confirmation');
+      if (response.data?.message === 'This email is already confirmed') {
+        await refreshUser();
+      }
+      return {
+        success: true,
+        message: response.data?.message || 'Confirmation email sent'
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Could not send the confirmation email'
+      };
+    }
   };
 
   const updateProfile = async (profileData) => {
@@ -177,6 +204,8 @@ export const AuthProvider = ({ children }) => {
     register,
     logout,
     updateUser,
+    refreshUser,
+    resendConfirmEmail,
     updateProfile,
     updatePassword,
     deleteAccount,

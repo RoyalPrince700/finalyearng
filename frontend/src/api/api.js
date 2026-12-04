@@ -47,6 +47,7 @@ export const authAPI = {
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (data) => api.post('/auth/reset-password', data),
   confirmEmail: (token) => api.post('/auth/confirm-email', { token }),
+  resendConfirmEmail: () => api.post('/auth/resend-confirmation'),
   getMe: () => api.get('/auth/me'),
   deleteAccount: () => api.delete('/auth/account'),
 };
@@ -82,6 +83,7 @@ export const savedContentAPI = {
 
 export const aiAPI = {
   generateTopics: (data) => api.post('/ai/topics', data),
+  supplementTopics: (data) => api.post('/ai/topics/gap', data),
   generateChapter: (data) => api.post('/ai/generate', data),
   chat: (data) => api.post('/ai/chat', data),
   chatTopicGeneration: (data) => api.post('/ai/chat/topic-generation', data),

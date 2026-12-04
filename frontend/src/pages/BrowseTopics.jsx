@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { LuChevronDown, LuMessageSquare, LuSearch } from 'react-icons/lu';
 import JsonLd from '../components/JsonLd';
 import MarketingPageShell from '../components/MarketingPageShell';
+import TopicFilterBar from '../components/TopicFilterBar';
 import { PageHero } from '../components/MarketingCta';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -29,7 +30,11 @@ import {
   topicFit,
   topicPath,
   topicPrompt,
+  trendingTopicsByField,
 } from '../constants/projectTopics';
+import { POPULAR_DEPARTMENTS } from '../constants/generatedTopicPages';
+import { useTopicFilters } from '../hooks/useTopicFilters';
+import { isAwaitingTopicPick, PROJECT_INFO_RETURN_PATH, reopenProjectInfo } from '../utils/projectInfoReturn';
 
 const crumbLinkClass =
   'text-neutral-500 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white';
@@ -251,6 +256,9 @@ const BrowseTopics = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const field = fieldSlug ? getField(fieldSlug) : null;
   const skipScroll = useRef(true);
+  const filters = useTopicFilters(null);
+  const trending = useMemo(() => trendingTopicsByField(3), []);
+  const returning = isAwaitingTopicPick();
 
   const view = useMemo(
     () => (fieldSlug && !field ? null : catalogueView(fieldSlug, searchParams)),
@@ -299,16 +307,50 @@ const BrowseTopics = () => {
           ? `${rangeStart}–${rangeEnd} of ${view.total} ${field.name.toLowerCase()} ${view.total === 1 ? 'topic' : 'topics'}.`
           : `${rangeStart}–${rangeEnd} of ${view.total} undergraduate project topics.`;
   const listHeading = view.state.filtered ? 'Matching topics' : field ? `${field.name} topics` : 'All topics';
+  const backToProjectInfo = () => {
+    reopenProjectInfo();
+    navigate(PROJECT_INFO_RETURN_PATH);
+  };
 
   return (
     <MarketingPageShell>
       <JsonLd id="finalyearng-topic-catalogue-schema" data={schema} />
-      <div className="sticky top-[4.5rem] z-30 border-b border-neutral-400/40 bg-white/95 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
+      <TopicFilterBar
+        heading={field ? 'p' : 'h1'}
+        tall={Boolean(view.hub && view.page === 1)}
+        title="Final year project topics in Nigeria"
+        description="Pick your university, faculty and department, or start from a common course below. A few generated topics are set in a local government near the campus."
+        university={filters.university}
+        faculty={filters.faculty}
+        department={filters.department}
+        focus={filters.focus}
+        formError={filters.formError}
+        onUniversity={filters.onUniversity}
+        onFaculty={filters.onFaculty}
+        onDepartment={filters.onDepartment}
+        onFocus={filters.setFocus}
+        onSubmit={filters.onSubmit}
+        onPreset={filters.onPreset}
+        onAnotherSet={filters.onAnotherSet}
+        notice={
+          returning
+            ? 'Pick your university, faculty and department. After the topics open, choose one and it goes back into your project info form.'
+            : ''
+        }
+        onNoticeBack={returning ? backToProjectInfo : undefined}
+      />
+      <div id="topic-directory" className="sticky top-[4.5rem] z-30 border-b border-neutral-400/40 bg-white/95 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="text-lg font-medium tracking-tight text-neutral-950 dark:text-white sm:text-xl">
-              {field ? `${field.name} final year project topics` : 'Final year project topics in Nigeria'}
-            </h1>
+            {field ? (
+              <h1 className="text-lg font-medium tracking-tight text-neutral-950 dark:text-white sm:text-xl">
+                {`${field.name} final year project topics`}
+              </h1>
+            ) : (
+              <p className="text-lg font-medium tracking-tight text-neutral-950 dark:text-white sm:text-xl">
+                Browse the catalogue
+              </p>
+            )}
             <Breadcrumbs crumbs={crumbs} />
           </div>
           <form role="search" className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => event.preventDefault()}>
@@ -369,6 +411,54 @@ const BrowseTopics = () => {
         <div className="mx-auto max-w-7xl">
           {view.hub && view.page === 1 && (
             <div className="mb-10 space-y-10">
+              <div>
+                <h2 className="text-xl font-medium tracking-tight text-neutral-950 dark:text-white">Popular departments</h2>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                  Computer science, nursing, mass communication, accounting and law are the departments students open first. Each link is its own page.
+                </p>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  {POPULAR_DEPARTMENTS.map((item) => (
+                    <li key={item.slug}>
+                      <Link
+                        to={item.to}
+                        className="flex h-full flex-col rounded-3xl border border-neutral-400/50 bg-white p-5 transition-colors hover:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-white"
+                      >
+                        <h3 className="text-lg font-medium tracking-tight text-neutral-950 dark:text-white">{item.label}</h3>
+                        <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">{item.note}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h2 className="text-xl font-medium tracking-tight text-neutral-950 dark:text-white">Trending topics</h2>
+                <div className="mt-6 space-y-8">
+                  {trending.map((group) => (
+                    <section key={group.field.slug} aria-labelledby={`trending-${group.field.slug}`}>
+                      <h3 id={`trending-${group.field.slug}`} className="text-base font-medium text-neutral-950 dark:text-white">
+                        <Link to={fieldPath(group.field)} className="hover:underline">
+                          {group.field.name}
+                        </Link>
+                      </h3>
+                      <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{group.field.faculty}</p>
+                      <ul className="mt-3 grid gap-3 md:grid-cols-3">
+                        {group.topics.map((topic) => (
+                          <li key={topic.slug}>
+                            <article className="flex h-full flex-col rounded-3xl border border-neutral-400/50 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-950">
+                              <h4 className="text-base font-medium tracking-tight text-neutral-950 dark:text-white">
+                                <Link to={topicPath(topic)} className="transition-colors hover:text-neutral-600 dark:hover:text-neutral-300">
+                                  {topic.title}
+                                </Link>
+                              </h4>
+                              <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{topic.summary}</p>
+                            </article>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              </div>
               <div className="max-w-3xl space-y-4 text-base leading-7 text-neutral-600 dark:text-neutral-300">
                 {CATALOGUE_INTRO.split(/(?<=\.)\s+/).map((sentence) => (
                   <p key={sentence}>{sentence}</p>
@@ -393,38 +483,6 @@ const BrowseTopics = () => {
                   ))}
                 </ul>
               </div>
-              {view.featured.length > 0 && (
-                <div>
-                  <h2 className="text-xl font-medium tracking-tight text-neutral-950 dark:text-white">Featured topics</h2>
-                  <ul className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                    {view.featured.map((topic) => (
-                      <li key={topic.slug}>
-                        <article className="flex h-full flex-col rounded-3xl border border-neutral-400/50 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-950">
-                          <p className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">
-                            {getField(topic.field)?.name}
-                          </p>
-                          <h3 className="mt-2 text-lg font-medium tracking-tight text-neutral-950 dark:text-white">
-                            <Link to={topicPath(topic)} className="transition-colors hover:text-neutral-600 dark:hover:text-neutral-300">
-                              {topic.title}
-                            </Link>
-                          </h3>
-                          {getDepartmentByName(topic.department) ? (
-                            <Link
-                              to={departmentPath(getDepartmentByName(topic.department))}
-                              className="mt-1 text-sm font-medium text-neutral-950 hover:underline dark:text-white"
-                            >
-                              {topic.department}
-                            </Link>
-                          ) : (
-                            <p className="mt-1 text-sm font-medium text-neutral-950 dark:text-white">{topic.department}</p>
-                          )}
-                          <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{topic.summary}</p>
-                        </article>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
               <div>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <h2 className="text-xl font-medium tracking-tight text-neutral-950 dark:text-white">Departments</h2>

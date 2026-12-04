@@ -33,6 +33,7 @@ const GoogleAuthButton = ({
   disabled = false,
   onError,
   onSuccess,
+  recommended = false,
   label = 'Continue with Google',
   loadingLabel = 'Signing in with Google...',
 }) => {
@@ -123,10 +124,15 @@ const GoogleAuthButton = ({
   return (
     <button
       type="button"
-      className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-neutral-300 bg-white px-6 py-3 text-base font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900"
+      className={`relative inline-flex w-full items-center justify-center gap-3 rounded-full border border-neutral-300 bg-white px-6 py-3 text-base font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900 ${recommended ? 'mt-2' : ''}`}
       onClick={handleGoogleLogin}
       disabled={disabled || googleLoading || !googleReady}
     >
+      {recommended ? (
+        <span className="absolute -top-2 right-4 rounded-full bg-neutral-950 px-2 py-0.5 text-[11px] font-medium leading-4 text-white dark:bg-white dark:text-neutral-950">
+          Recommended
+        </span>
+      ) : null}
       {googleLoading ? (
         loadingLabel
       ) : (

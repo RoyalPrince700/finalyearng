@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import { useAuth } from '../context/AuthContext';
-import { projectAPI } from '../api/api';
 import { getUniversities, getFaculties, getDepartments } from '../constants/universities';
 import { AuthError, AuthField, AuthInput, AuthPage, AuthSelect, AuthSubmit, AuthSwitch } from '../components/AuthPage';
 import GoogleAuthButton from '../components/GoogleAuthButton';
@@ -80,22 +79,11 @@ const Register = () => {
         password: formData.password,
         university: formData.university,
         faculty: formData.faculty,
-        department: formData.department
+        department: formData.department,
+        projectTopic: formData.projectTopic.trim().slice(0, 200)
       });
 
       if (result.success) {
-        const projectTopic = formData.projectTopic.trim().slice(0, 200);
-        if (projectTopic) {
-          try {
-            await projectAPI.createProject({
-              title: projectTopic,
-              topic: projectTopic,
-              department: formData.department,
-            });
-          } catch (topicError) {
-            console.error('Failed to save project topic during signup:', topicError);
-          }
-        }
         navigate('/chat');
       } else {
         setError(result.message);

@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authAPI } from '../api/api';
 import { AuthPage } from '../components/AuthPage';
+import { useAuth } from '../context/AuthContext';
 
 const ConfirmEmail = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const [status, setStatus] = useState(token ? 'loading' : 'error');
   const [message, setMessage] = useState(token ? '' : 'This confirmation link is missing a token.');
+  const { refreshUser } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!token) return undefined;
@@ -16,10 +19,19 @@ const ConfirmEmail = () => {
 
     authAPI
       .confirmEmail(token)
-      .then((response) => {
+      .then(async (response) => {
         if (!active) return;
         setStatus('success');
         setMessage(response.data.message);
+        if (localStorage.getItem('token')) {
+          try {
+            await refreshUser();
+          } catch (refreshError) {
+            console.error('Failed to refresh account after email confirmation:', refreshError);
+          }
+          if (!active) return;
+          navigate('/chat', { replace: true });
+        }
       })
       .catch((requestError) => {
         if (!active) return;
@@ -30,7 +42,7 @@ const ConfirmEmail = () => {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, refreshUser, navigate]);
 
   return (
     <AuthPage

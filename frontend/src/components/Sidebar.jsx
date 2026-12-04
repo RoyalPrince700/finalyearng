@@ -8,11 +8,20 @@ import {
   LuChevronLeft,
   LuPlus,
   LuX,
-  LuSave
+  LuSave,
+  LuInfo
 } from 'react-icons/lu';
 import { conversationAPI } from '../api/api';
 import { BrandLogo, BrandMark } from './brand/Logo';
 import SocialMediaLinks from './SocialMediaLinks';
+import ProjectInfoModal from './ProjectInfoModal';
+import { needsEmailConfirmation, needsProfileSetup } from '../utils/profile';
+import {
+  acknowledgeProjectInfoReturn,
+  dismissProjectInfoPrompt,
+  projectInfoPromptDismissed,
+  readProjectInfoReturn,
+} from '../utils/projectInfoReturn';
 
 const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) => {
   const { user, logout } = useAuth();
@@ -21,6 +30,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
   const [conversations, setConversations] = useState([]);
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [activeConversationMenuId, setActiveConversationMenuId] = useState(null);
+  const [projectInfoOpen, setProjectInfoOpen] = useState(false);
   const handleLogout = (e) => {
     e.stopPropagation();
     logout();
@@ -39,6 +49,15 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       event.preventDefault();
       openSignIn();
     }
+  };
+
+  const handleProjectInfo = () => {
+    closeMobileMenu();
+    if (!user) {
+      openSignIn();
+      return;
+    }
+    setProjectInfoOpen(true);
   };
 
   const userInitials = user?.name
@@ -62,8 +81,24 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
     }
   };
 
+  const closeProjectInfo = () => {
+    acknowledgeProjectInfoReturn();
+    if (needsProfileSetup(user)) dismissProjectInfoPrompt();
+    setProjectInfoOpen(false);
+  };
+
   useEffect(() => {
-    if (!user) {
+    if (user && readProjectInfoReturn()?.reopen) {
+      setProjectInfoOpen(true);
+      return;
+    }
+    if (needsProfileSetup(user) && !projectInfoPromptDismissed()) {
+      setProjectInfoOpen(true);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user || needsEmailConfirmation(user)) {
       setConversations([]);
       setLoadingConversations(false);
       return;
@@ -236,6 +271,16 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           {!collapsed && <span>Saved Content</span>}
         </NavLink>
 
+        <button
+          type="button"
+          onClick={handleProjectInfo}
+          title="Project info"
+          className={`${baseNavItemClasses} ${navLayoutClasses} text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white`}
+        >
+          <LuInfo className="w-4 h-4" />
+          {!collapsed && <span>Project info</span>}
+        </button>
+
         {/* Conversations list directly in main sidebar */}
         {!collapsed && (
           <div className="mt-8">
@@ -362,6 +407,7 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
         )}
       </div>
     </aside>
+    <ProjectInfoModal isOpen={projectInfoOpen} onClose={closeProjectInfo} />
     </>
   );
 };

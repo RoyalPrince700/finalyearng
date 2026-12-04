@@ -198,9 +198,41 @@
     to { transform: translateX(0); }
   }
 
+  .university-flow-mask {
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  }
+
+  .university-flow {
+    animation: university-flow 80s linear infinite;
+  }
+
+  .university-flow:hover,
+  .university-flow:focus-within {
+    animation-play-state: paused;
+  }
+
+  @keyframes university-flow {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .nav-drawer {
+    .nav-drawer,
+    .university-flow {
       animation: none;
+    }
+
+    .university-flow {
+      width: 100%;
+      max-width: 80rem;
+      margin-inline: auto;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding-inline: 1rem;
+    }
+
+    .university-flow-mask {
+      mask-image: none;
     }
   }
 

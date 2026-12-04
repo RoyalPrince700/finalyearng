@@ -7,6 +7,7 @@ import { LuArrowUp, LuArrowUpRight, LuPlus } from 'react-icons/lu';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
 import { BrandMark } from './brand/Logo';
+import { toChatMessages, withChapterAction } from '../utils/chapterFlow';
 
 const heroChips = [
   { label: 'Chat with FinalYearNG' },
@@ -18,7 +19,6 @@ const heroChips = [
 
 const ChatUI = ({
   projectId,
-  projectContent,
   chapterNumber = 0,
   initialMessages,
   onContentUpdate,
@@ -42,6 +42,7 @@ const ChatUI = ({
   const [contentToSave, setContentToSave] = useState('');
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const sendingRef = useRef(false);
   const navigate = useNavigate();
   const isHero = variant === 'hero';
 
@@ -76,13 +77,14 @@ const ChatUI = ({
     scrollToBottom();
   }, [messages]);
 
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-    if (!inputMessage.trim() || isLoading) return;
+  const submitText = async (rawText) => {
+    const text = String(rawText || '').trim();
+    if (!text || isLoading || sendingRef.current) return;
+    sendingRef.current = true;
 
     const userMessage = {
       role: 'user',
-      content: inputMessage,
+      content: text,
       timestamp: new Date()
     };
 
@@ -92,35 +94,39 @@ const ChatUI = ({
     setHasError(false);
 
     try {
-      // Use custom onSendMessage handler if provided (for conversation management)
       if (onSendMessage) {
-        const result = await onSendMessage(inputMessage);
+        const result = await onSendMessage(text);
         if (result?.cancelled) {
           setMessages((prev) => prev.slice(0, -1));
-          setInputMessage(inputMessage);
+          setInputMessage(text);
           return;
         }
       } else {
-        let aiResponse;
+        let aiMessage;
 
-        // Use custom handler if provided, otherwise use default chat API
         if (customChatHandler) {
-          aiResponse = await customChatHandler([...messages, userMessage]);
+          const aiResponse = await customChatHandler([...messages, userMessage]);
+          aiMessage = {
+            role: 'assistant',
+            content: aiResponse,
+            timestamp: new Date()
+          };
         } else {
           const response = await aiAPI.chat({
-            messages: [...messages, userMessage],
-            context: projectContent,
+            messages: toChatMessages([...messages, userMessage]),
             projectId,
             chapterNumber
           });
-          aiResponse = response.data.data.response;
+          const payload = response.data?.data || {};
+          if (!payload.response) {
+            throw new Error('Empty AI response');
+          }
+          aiMessage = withChapterAction({
+            role: 'assistant',
+            content: payload.response,
+            timestamp: new Date()
+          }, payload);
         }
-
-        const aiMessage = {
-          role: 'assistant',
-          content: aiResponse,
-          timestamp: new Date()
-        };
 
         const updatedMessages = [...messages, userMessage, aiMessage];
         setMessages(updatedMessages);
@@ -129,14 +135,11 @@ const ChatUI = ({
           onMessagesChange(updatedMessages);
         }
       }
-
-      // If the response contains content suggestions, we may want to expose an
-      // "Apply to editor" affordance via message metadata.
     } catch (error) {
       console.error('Chat error:', error);
       const errorMessage = {
         role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.',
+        content: error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
         timestamp: new Date(),
         isError: true
       };
@@ -147,8 +150,41 @@ const ChatUI = ({
       }
       setHasError(true);
     } finally {
+      sendingRef.current = false;
       setIsLoading(false);
     }
+  };
+
+  const sendButton = (className, iconClassName) => (
+    <button
+      type="submit"
+      className={className}
+      aria-label={isLoading ? 'Sending message' : 'Send message'}
+      aria-busy={isLoading}
+      disabled={!inputMessage.trim() || isLoading}
+    >
+      {isLoading ? (
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+      ) : (
+        <LuArrowUp className={iconClassName} aria-hidden />
+      )}
+    </button>
+  );
+
+  const handleSendMessage = (event) => {
+    event.preventDefault();
+    submitText(inputMessage);
+  };
+
+  const pendingChapterReply = () => {
+    const message = [...messages].reverse().find((item) => item.role === 'assistant' && !item.isError);
+    if (!message) return null;
+    const action = withChapterAction(message, message);
+    if (!action?.nextChapter) return null;
+    return {
+      message,
+      label: action.continuationLabel || `Proceed with Chapter ${action.nextChapter}`,
+    };
   };
 
   const clearChat = () => {
@@ -211,32 +247,60 @@ const ChatUI = ({
   const actionChipClass =
     'rounded-full border border-neutral-400/50 bg-white px-2.5 py-1 text-xs text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white';
 
+  const renderExportActions = (message, chipClass) => (
+    <>
+      <button
+        type="button"
+        className={chipClass}
+        onClick={() => handleDownloadDocx(message.content, 'finalyearng-response')}
+      >
+        DOCX
+      </button>
+      <button
+        type="button"
+        className={chipClass}
+        onClick={() => handleDownloadPdf(message.content, 'finalyearng-response')}
+      >
+        PDF
+      </button>
+      <button
+        type="button"
+        className={chipClass}
+        onClick={() => handleOpenSaveModal(message.content)}
+      >
+        Save
+      </button>
+    </>
+  );
+
   const renderMessageActions = (message) => {
     if (message.role !== 'assistant' || message.isError) return null;
+    const pending = pendingChapterReply();
+    if (pending && message === pending.message) return null;
 
     return (
       <div className={isHero ? 'flex flex-wrap items-center gap-2' : 'flex items-center gap-1'}>
+        {renderExportActions(message, isHero ? actionChipClass : 'btn btn-ghost btn-xs')}
+      </div>
+    );
+  };
+
+  const renderComposerQuickReply = () => {
+    const pending = pendingChapterReply();
+    if (!pending) return null;
+    const proceedClass = 'inline-flex rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200';
+
+    return (
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className={isHero ? actionChipClass : 'btn btn-ghost btn-xs'}
-          onClick={() => handleDownloadDocx(message.content, 'finalyearng-response')}
+          disabled={isLoading}
+          onClick={() => submitText(pending.label)}
+          className={proceedClass}
         >
-          DOCX
+          {pending.label}
         </button>
-        <button
-          type="button"
-          className={isHero ? actionChipClass : 'btn btn-ghost btn-xs'}
-          onClick={() => handleDownloadPdf(message.content, 'finalyearng-response')}
-        >
-          PDF
-        </button>
-        <button
-          type="button"
-          className={isHero ? actionChipClass : 'btn btn-ghost btn-xs'}
-          onClick={() => handleOpenSaveModal(message.content)}
-        >
-          Save
-        </button>
+        {renderExportActions(pending.message, actionChipClass)}
       </div>
     );
   };
@@ -281,14 +345,10 @@ const ChatUI = ({
             <LuPlus className="h-4 w-4" aria-hidden />
             New project
           </button>
-          <button
-            type="submit"
-            className="grid h-9 w-9 place-items-center rounded-full bg-neutral-950 text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
-            aria-label="Send message"
-            disabled={!inputMessage.trim() || isLoading}
-          >
-            <LuArrowUp className="h-4 w-4" aria-hidden />
-          </button>
+          {sendButton(
+            'grid h-9 w-9 place-items-center rounded-full bg-neutral-950 text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200',
+            'h-4 w-4'
+          )}
         </div>
       </div>
     </form>
@@ -305,14 +365,7 @@ const ChatUI = ({
         className="flex-1 input shadow-sm"
         disabled={isLoading}
       />
-      <button
-        type="submit"
-        aria-label="Send message"
-        className="btn btn-primary shrink-0 h-11 w-11 rounded-full p-0"
-        disabled={!inputMessage.trim() || isLoading}
-      >
-        <LuArrowUp className="h-5 w-5 stroke-[2.25px]" aria-hidden="true" />
-      </button>
+      {sendButton('btn btn-primary shrink-0 h-11 w-11 rounded-full p-0', 'h-5 w-5 stroke-[2.25px]')}
     </form>
   );
 
@@ -494,6 +547,7 @@ const ChatUI = ({
           <div className="pointer-events-none absolute inset-x-0 -top-10 h-10 bg-gradient-to-t from-white to-transparent dark:from-neutral-950" aria-hidden="true" />
         )}
         <div className="mx-auto max-w-3xl px-4 py-4 sm:px-6 lg:px-8">
+          {renderComposerQuickReply()}
           {messageInputForm}
         </div>
       </div>

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import ChatUI from '../components/ChatUI';
-import { conversationAPI, aiAPI } from '../api/api';
+import { conversationAPI, projectAPI, aiAPI } from '../api/api';
+import { assistantMetadata, mapStoredMessage, toChatMessages, withChapterAction } from '../utils/chapterFlow';
 import { useAuth } from '../context/AuthContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
 import { clearChatStarter, readChatStarter, saveChatStarter } from '../utils/chatStarter';
+import { needsEmailConfirmation } from '../utils/profile';
 
 const starterJobs = new Map();
 let pendingStarter = '';
@@ -26,20 +28,34 @@ const runStarterChat = (message) => {
     const userMessage = { role: 'user', content: message, timestamp: new Date().toISOString() };
     let aiText = 'Sorry, I encountered an error. Please try again.';
     let isError = true;
+    let chapterData;
+    let projectId;
     try {
-      const aiResponse = await aiAPI.chat({ messages: [{ role: 'user', content: message }] });
-      if (aiResponse.data?.data?.response) {
-        aiText = aiResponse.data.data.response;
+      const projects = await projectAPI.getProjects();
+      projectId = projects.data?.data?.[0]?._id;
+    } catch (error) {
+      console.error('Failed to load project for starter chat:', error);
+    }
+    try {
+      const aiResponse = await aiAPI.chat({
+        messages: [{ role: 'user', content: message }],
+        projectId,
+      });
+      chapterData = aiResponse.data?.data;
+      if (chapterData?.response) {
+        aiText = chapterData.response;
         isError = false;
       }
     } catch (error) {
       console.error('Failed to get AI response:', error);
+      aiText = error.response?.data?.message || aiText;
     }
 
     try {
       await conversationAPI.addMessage(conversation._id || conversation.id, {
         role: 'assistant',
         content: aiText,
+        metadata: assistantMetadata(chapterData),
       });
     } catch (error) {
       console.error('Failed to save AI response:', error);
@@ -49,7 +65,7 @@ const runStarterChat = (message) => {
       conversation,
       messages: [
         userMessage,
-        { role: 'assistant', content: aiText, timestamp: new Date().toISOString(), isError },
+        withChapterAction({ role: 'assistant', content: aiText, timestamp: new Date().toISOString(), isError }, chapterData),
       ],
     };
   })();
@@ -64,12 +80,38 @@ const runStarterChat = (message) => {
 const Dashboard = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [projectId, setProjectId] = useState(null);
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user, loading: authLoading } = useAuth();
   const { openSignIn } = useSignInPrompt();
+  const emailLocked = needsEmailConfirmation(user);
   const [loading, setLoading] = useState(() => Boolean((location.state?.starterPrompt || readChatStarter() || '').trim()));
 
   useEffect(() => {
+    if (!isAuthenticated || emailLocked) return undefined;
+    let ignore = false;
+    projectAPI.getProjects()
+      .then((response) => {
+        if (ignore) return;
+        const projects = response.data?.data || [];
+        if (projects[0]?._id) setProjectId(projects[0]._id);
+      })
+      .catch((error) => console.error('Failed to load project for chat:', error));
+    return () => {
+      ignore = true;
+    };
+  }, [isAuthenticated, emailLocked]);
+
+  useEffect(() => {
+    if (isAuthenticated && authLoading) {
+      return undefined;
+    }
+
+    if (emailLocked) {
+      setLoading(false);
+      return undefined;
+    }
+
     const fromNavigation = (location.state?.starterPrompt || readChatStarter() || '').trim();
     const starter = fromNavigation || (pendingStarter && starterJobs.has(pendingStarter) ? pendingStarter : '');
 
@@ -104,7 +146,7 @@ const Dashboard = () => {
           setMessages([
             {
               role: 'assistant',
-              content: 'Sorry, I encountered an error. Please try again.',
+              content: error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
               timestamp: new Date().toISOString(),
               isError: true,
             },
@@ -142,14 +184,7 @@ const Dashboard = () => {
           const conversation = convoResponse.data.data;
 
           setCurrentConversation(conversation);
-          setMessages(
-            (conversation.messages || []).map((msg) => ({
-              role: msg.role,
-              content: msg.content,
-              timestamp: msg.timestamp,
-              isError: msg.isError,
-            }))
-          );
+          setMessages((conversation.messages || []).map(mapStoredMessage));
         }
       } catch (error) {
         console.error('Failed to initialise dashboard conversation:', error);
@@ -159,13 +194,17 @@ const Dashboard = () => {
     };
 
     initLastConversation();
-  }, [location.state, isAuthenticated, openSignIn]);
+  }, [location.state, isAuthenticated, openSignIn, authLoading, emailLocked]);
 
   const handleSendMessage = async (message) => {
     if (!message || !message.trim()) return;
 
     if (!isAuthenticated) {
       openSignIn();
+      return { cancelled: true };
+    }
+
+    if (needsEmailConfirmation(user)) {
       return { cancelled: true };
     }
 
@@ -200,7 +239,7 @@ const Dashboard = () => {
         setMessages(initialMessages);
 
         // Get AI response and append to conversation
-        await getAIResponse(newConversation.id, message);
+        await getAIResponse(newConversation.id, initialMessages);
       } catch (error) {
         console.error('Failed to create conversation:', error);
       }
@@ -214,46 +253,47 @@ const Dashboard = () => {
           content: message,
         });
 
-        setMessages((prev) => [
-          ...prev,
+        const history = [
+          ...messages,
           {
             role: 'user',
             content: message,
             timestamp: new Date().toISOString(),
           },
-        ]);
+        ];
+        setMessages(history);
 
-        // Get AI response and append
-        await getAIResponse(conversationId, message);
+        await getAIResponse(conversationId, history);
       } catch (error) {
         console.error('Failed to send message:', error);
       }
     }
   };
 
-  const getAIResponse = async (conversationId, userMessage) => {
+  const getAIResponse = async (conversationId, historyMessages) => {
     try {
-      // Use backend AI chat endpoint via axios client (respects VITE_API_URL)
       const response = await aiAPI.chat({
-        messages: [{ role: 'user', content: userMessage }],
+        messages: toChatMessages(historyMessages),
+        projectId,
       });
 
-      const aiMessage = response.data?.data?.response;
+      const data = response.data?.data;
+      const aiMessage = data?.response;
       if (!aiMessage) return;
 
-      // Persist AI response on the conversation
       await conversationAPI.addMessage(conversationId, {
         role: 'assistant',
         content: aiMessage,
+        metadata: assistantMetadata(data),
       });
 
       setMessages((prev) => [
         ...prev,
-        {
+        withChapterAction({
           role: 'assistant',
           content: aiMessage,
           timestamp: new Date().toISOString(),
-        },
+        }, data),
       ]);
     } catch (error) {
       console.error('Failed to get AI response:', error);
@@ -261,7 +301,7 @@ const Dashboard = () => {
         ...prev,
         {
           role: 'assistant',
-          content: 'Sorry, I encountered an error. Please try again.',
+          content: error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
           timestamp: new Date().toISOString(),
           isError: true,
         },
@@ -285,6 +325,7 @@ const Dashboard = () => {
     <div className="flex flex-col h-full">
       <div className="flex-1 flex flex-col min-h-0">
         <ChatUI
+          projectId={projectId}
           initialMessages={messages}
           onMessagesChange={handleMessagesChange}
           onSendMessage={handleSendMessage}

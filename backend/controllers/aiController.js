@@ -1,4 +1,16 @@
-const { generateTopics, generateChapter, generatePreliminaryPages, chatReview, callAI } = require('../services/aiService');
+const { generateTopics, generateChapter, generatePreliminaryPages, chatReview, generateWithFallback, supplementGapTopics, buildChapterBrief } = require('../services/aiService');
+const {
+  resolveChapterIntent,
+  selectChapter,
+  continuationFor,
+  alreadyDoneMessage,
+  missingTopicMessage,
+  applyChapterToProject,
+  savedChapterNumbers,
+  backfillStoredBriefs,
+  chapterOneBrief,
+  earlierChapterSummaries
+} = require('../services/chapterFlow');
 const Project = require('../models/Project');
 
 // @desc    Generate project topics
@@ -43,7 +55,7 @@ const generateProjectTopics = async (req, res) => {
 // @access  Private
 const generateProjectChapter = async (req, res) => {
   try {
-    const { topic, chapterNumber, department, existingContent } = req.body;
+    const { topic, chapterNumber, department } = req.body;
 
     // Validation
     if (!topic || !chapterNumber || !department) {
@@ -53,20 +65,32 @@ const generateProjectChapter = async (req, res) => {
       });
     }
 
-    const chapterNum = parseInt(chapterNumber);
-    if (chapterNum < 1 || chapterNum > 5) {
+    const chapterNum = parseInt(chapterNumber, 10);
+    const askedForRange = typeof chapterNumber === 'string' && /\d\s*(?:to|through|-)\s*\d/i.test(chapterNumber);
+    if (!Number.isInteger(chapterNum) || chapterNum < 1 || chapterNum > 5 || askedForRange) {
       return res.status(400).json({
         success: false,
-        message: 'Chapter number must be between 1 and 5'
+        message: askedForRange
+          ? 'Only one chapter can be generated per request. Ask for the next chapter after this one is saved.'
+          : 'Chapter number must be between 1 and 5'
       });
     }
+
+    let savedProject = null;
+    try {
+      savedProject = await Project.findOne({ user: req.user.id, topic: String(topic).trim() }).sort({ updatedAt: -1 });
+    } catch (lookupError) {
+      console.error('Chapter context lookup failed:', lookupError);
+    }
+    if (savedProject) backfillStoredBriefs(savedProject);
 
     const chapterContent = await generateChapter({
       topic,
       chapterNumber: chapterNum,
       department,
-      existingContent: existingContent || ''
+      chapters: savedProject?.chapters || []
     });
+    const brief = await buildChapterBrief(chapterContent, chapterNum);
 
     res.json({
       success: true,
@@ -74,7 +98,10 @@ const generateProjectChapter = async (req, res) => {
       data: {
         chapterNumber: chapterNum,
         content: chapterContent,
-        wordCount: chapterContent.split(' ').length
+        wordCount: chapterContent.split(' ').length,
+        summary: brief.summary,
+        objectives: brief.objectives || '',
+        researchQuestions: brief.researchQuestions || ''
       }
     });
   } catch (error) {
@@ -194,7 +221,7 @@ Return STRICT JSON with this exact shape (no extra text):
 }
 `;
 
-    const raw = await callAI(undefined, [{ role: 'user', content: prompt }], 'chapter');
+    const raw = await generateWithFallback(undefined, [{ role: 'user', content: prompt }], 'chapter');
 
     let parsed;
     try {
@@ -238,12 +265,101 @@ Return STRICT JSON with this exact shape (no extra text):
   }
 };
 
+const runSingleChapterTurn = async ({ project, intent, lastUserMessage }) => {
+  const timestamp = new Date();
+
+  if (intent?.type === 'unsupported') {
+    return {
+      success: true,
+      message: 'Chapter step is limited to chapters 1 to 5',
+      data: {
+        response: 'I can write Chapters 1 to 5, and only one chapter per reply. Tell me which of those chapters you want next.',
+        timestamp
+      }
+    };
+  }
+
+  if (!project || !String(project.topic || '').trim()) {
+    return {
+      success: true,
+      message: 'Chapter step needs a project topic',
+      data: {
+        response: missingTopicMessage(),
+        timestamp
+      }
+    };
+  }
+
+  const selection = selectChapter(intent, project);
+  if (!selection?.chapterNumber) {
+    return {
+      success: true,
+      message: 'Chapter already saved',
+      data: {
+        response: alreadyDoneMessage(intent),
+        timestamp
+      }
+    };
+  }
+
+  const chapterNumber = selection.chapterNumber;
+  console.log(`Writing only Chapter ${chapterNumber} (${intent.type})`);
+  backfillStoredBriefs(project);
+  const chapterContent = await generateChapter({
+    topic: project.topic,
+    chapterNumber,
+    department: project.department || '',
+    chapters: project.chapters || []
+  });
+  const brief = await buildChapterBrief(chapterContent, chapterNumber);
+
+  applyChapterToProject(project, chapterNumber, chapterContent, brief);
+  const follow = continuationFor(chapterNumber, savedChapterNumbers(project));
+  const responseText = `${String(chapterContent || '').trim()}\n\n${follow.note}`;
+
+  try {
+    project.chatHistory.push({
+      role: 'user',
+      content: lastUserMessage.content,
+      chapterNumber,
+      timestamp
+    });
+
+    const assistantEntry = {
+      role: 'assistant',
+      content: responseText,
+      chapterNumber,
+      timestamp
+    };
+    if (follow.nextChapter) {
+      assistantEntry.nextChapter = follow.nextChapter;
+      assistantEntry.continuationLabel = follow.continuationLabel;
+    }
+    project.chatHistory.push(assistantEntry);
+    await project.save();
+  } catch (error) {
+    console.error('Failed to save chapter step:', error);
+  }
+
+  return {
+    success: true,
+    message: 'Chapter generated successfully via chat',
+    data: {
+      response: responseText,
+      timestamp,
+      chapterNumber,
+      nextChapter: follow.nextChapter,
+      continuationLabel: follow.continuationLabel
+    }
+  };
+};
+
 // @desc    AI chat for review/edit assistance
 // @route   POST /api/ai/chat
 // @access  Private
 const aiChatReview = async (req, res) => {
   try {
-    const { messages, context, projectId, chapterNumber } = req.body;
+    const { messages, projectId, chapterNumber } = req.body;
 
     // Validation
     if (!messages || !Array.isArray(messages)) {
@@ -253,15 +369,13 @@ const aiChatReview = async (req, res) => {
       });
     }
 
-    let fullContext = context || '';
+    let fullContext = '';
     let project = null;
 
-    // If projectId is provided, fetch project to enrich context and save history
-    // If not provided (e.g. Dashboard), fetch latest project to ensure AI knows the user's context
+    // Chapter drafts stay in the database. The model receives the topic, Chapter 1 brief, and short summaries.
     try {
-      // Add user's academic details and name to context
       const userDetails = `User Profile:\nName: "${req.user.name || 'Student'}"\nUniversity: "${req.user.university || 'Not specified'}"\nFaculty: "${req.user.faculty || 'Not specified'}"\nDepartment: "${req.user.department || 'Not specified'}"`;
-      fullContext = `${userDetails}\n\n${fullContext}`;
+      fullContext = userDetails;
 
       if (projectId) {
         project = await Project.findOne({ _id: projectId, user: req.user.id });
@@ -270,8 +384,17 @@ const aiChatReview = async (req, res) => {
       }
       
       if (project) {
-        // Append project topic and department to context to ensure AI stays on topic
-        const projectInfo = `User's Current Project:\nTopic: "${project.topic}"\nDepartment: "${project.department}"`;
+        if (backfillStoredBriefs(project)) {
+          project.save().catch((saveError) => console.error('Failed to store chapter summaries:', saveError));
+        }
+        const brief = chapterOneBrief(project.chapters);
+        const summaries = earlierChapterSummaries(project.chapters, 6);
+        const projectInfo = [
+          `User's Current Project:\nTopic: "${project.topic}"\nDepartment: "${project.department}"`,
+          brief.objectives ? `Chapter 1 objectives:\n${brief.objectives}` : '',
+          brief.researchQuestions ? `Chapter 1 research questions:\n${brief.researchQuestions}` : '',
+          summaries.length ? `Completed chapter summaries:\n${summaries.join('\n')}` : ''
+        ].filter(Boolean).join('\n\n');
         fullContext = `${projectInfo}\n\n${fullContext}`;
       }
     } catch (dbError) {
@@ -279,64 +402,11 @@ const aiChatReview = async (req, res) => {
       // Continue without project context if DB fails
     }
 
-    // Check if the user is asking to generate/write/create a specific chapter
-    const lastUserMessage = [...messages].reverse().find(m => m.role === 'user');
-    if (lastUserMessage) {
-      const content = lastUserMessage.content.toLowerCase();
-      // Regex to detect intent: "write/generate/create/send" + "chapter X"
-      const chapterMatch = content.match(/(?:write|generate|create|send|give me|make)\s+(?:chapter|section)\s+(\d+)/i);
-      
-      if (chapterMatch) {
-        const requestedChapter = parseInt(chapterMatch[1]);
-        if (requestedChapter >= 1 && requestedChapter <= 5) {
-          // If we have a project context, we can route this to the specialized chapter generator
-          // which guarantees the correct format with references
-          if (projectId && project) {
-             console.log(`Routing chat request to Chapter Generator for Chapter ${requestedChapter}`);
-             
-             // Call the specialized generateChapter service instead of generic chat
-             const { generateChapter } = require('../services/aiService');
-             const chapterContent = await generateChapter({
-               topic: project.topic,
-               chapterNumber: requestedChapter,
-               department: project.department,
-               existingContent: '' // Start fresh for this chapter request
-             });
-
-             // Return the structured chapter content as the AI response
-             const timestamp = new Date();
-             
-             // Persist history
-             try {
-                project.chatHistory.push({
-                  role: 'user',
-                  content: lastUserMessage.content,
-                  chapterNumber: requestedChapter,
-                  timestamp
-                });
-
-                project.chatHistory.push({
-                  role: 'assistant',
-                  content: chapterContent,
-                  chapterNumber: requestedChapter,
-                  timestamp
-                });
-                await project.save();
-             } catch (err) {
-                console.error('Failed to save chapter generation to history:', err);
-             }
-
-             return res.json({
-               success: true,
-               message: 'Chapter generated successfully via chat',
-               data: {
-                 response: chapterContent,
-                 timestamp
-               }
-             });
-          }
-        }
-      }
+    const lastUserMessage = [...messages].reverse().find((message) => message.role === 'user');
+    const intent = lastUserMessage ? resolveChapterIntent(lastUserMessage.content, messages) : null;
+    if (intent) {
+      const chapterTurn = await runSingleChapterTurn({ project, intent, lastUserMessage });
+      return res.json(chapterTurn);
     }
 
     const response = await chatReview(messages, fullContext);
@@ -439,6 +509,76 @@ const aiChatTopicGeneration = async (req, res) => {
   }
 };
 
+const gapHits = new Map();
+
+const clientIp = (req) => {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.ip || 'unknown';
+};
+
+const allowGapCall = (ip) => {
+  const now = Date.now();
+  const recent = (gapHits.get(ip) || []).filter((time) => now - time < 60 * 60 * 1000);
+  if (recent.length >= 6) {
+    gapHits.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  if (gapHits.size > 5000) gapHits.clear();
+  gapHits.set(ip, recent);
+  return true;
+};
+
+const clip = (value, max) => String(value || '').trim().slice(0, max);
+
+// @desc    Fill a few topics the local bank does not cover
+// @route   POST /api/ai/topics/gap
+// @access  Public, rate limited
+const supplementProjectTopics = async (req, res) => {
+  try {
+    const department = clip(req.body.department, 140);
+    const focus = clip(req.body.focus, 240);
+    if (department.length < 2 || focus.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'A department and a specific interest are required'
+      });
+    }
+    if (!allowGapCall(clientIp(req))) {
+      return res.status(429).json({
+        success: false,
+        message: 'Gemini is paused for this network so the quota is not used up'
+      });
+    }
+
+    const areas = Array.isArray(req.body.areas)
+      ? req.body.areas.map((area) => clip(area, 80)).filter(Boolean).slice(0, 6)
+      : [];
+    const topics = await supplementGapTopics({
+      department,
+      faculty: clip(req.body.faculty, 160),
+      university: clip(req.body.university, 180),
+      focus,
+      state: clip(req.body.state, 80),
+      areas
+    });
+
+    res.json({
+      success: true,
+      data: topics
+    });
+  } catch (error) {
+    console.error('Gap topic error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Gemini could not add topics'
+    });
+  }
+};
+
 // @desc    Get available AI models
 // @route   GET /api/ai/models
 // @access  Private
@@ -478,5 +618,6 @@ module.exports = {
   generateProjectOutline,
   aiChatReview,
   aiChatTopicGeneration,
+  supplementProjectTopics,
   getAIModels
 };

@@ -24,6 +24,7 @@ import {
   topicPath,
   topicPrompt,
   topicsByField,
+  trendingTopicsByField,
 } from '../src/constants/projectTopics.js';
 import { STUDY_HEADINGS, topicStudy } from '../src/constants/topicStudy.js';
 import {
@@ -33,6 +34,14 @@ import {
   departmentsInField,
   topicsForDepartment,
 } from '../src/constants/departmentPages.js';
+import {
+  INDEXABLE_GENERATED,
+  POPULAR_DEPARTMENTS,
+  generatedIntro,
+  generatedJsonLd,
+} from '../src/constants/generatedTopicPages.js';
+import { campusFor } from '../src/constants/topicBank/institutions.js';
+import { generateLocalTopics } from '../src/constants/topicBank/generateLocalTopics.js';
 import {
   UNIVERSITY_INDEX_PATH,
   UNIVERSITY_PAGES,
@@ -200,6 +209,26 @@ writePage(
     (department) =>
       `<li><a href="${esc(department.path)}" style="${linkStyle}">${esc(department.h1)}</a></li>`,
   ).join('')}</ul>
+  <h2>Popular departments</h2>
+  <ul>${POPULAR_DEPARTMENTS.map(
+    (item) =>
+      `<li><a href="${esc(item.to)}" style="${linkStyle}">${esc(item.label)}</a> — ${esc(item.note)}.</li>`,
+  ).join('')}</ul>
+  <h2>Trending topics</h2>
+  ${trendingTopicsByField(3)
+    .map(
+      (group) => `<section>
+      <h3><a href="${esc(fieldPath(group.field))}" style="${linkStyle}">${esc(group.field.name)}</a></h3>
+      <p>${esc(group.field.faculty)}</p>
+      <ul>${group.topics
+        .map(
+          (topic) =>
+            `<li><a href="${esc(topicPath(topic))}" style="${linkStyle}">${esc(topic.title)}</a> — ${esc(topic.department)}. ${esc(topic.summary)}</li>`,
+        )
+        .join('')}</ul>
+    </section>`,
+    )
+    .join('')}
   <h2>Top categories</h2>
   <ul>${hub.categories
     .map((category) => {
@@ -519,6 +548,52 @@ for (const university of UNIVERSITY_PAGES) {
   );
 }
 
-console.log(`Prerendered ${1 + TOPIC_FIELDS.length + PROJECT_TOPICS.length + 1 + DEPARTMENTS.length} topic pages, ${1 + UNIVERSITY_PAGES.length} university pages and ${1 + BLOG_POSTS.length} blog pages into dist/`);
+for (const page of INDEXABLE_GENERATED) {
+  const topics = generateLocalTopics({
+    university: page.university,
+    faculty: page.faculty,
+    department: page.department,
+    focus: '',
+    batch: 0,
+    campus: campusFor(page.university),
+  });
+  const written = page.catalogueName ? topicsForDepartment(page.catalogueName).slice(0, 4) : [];
+  writePage(
+    page.path,
+    renderDocument({
+      title: page.title,
+      description: page.description,
+      keywords: page.keywords,
+      canonical: `${SITE_URL}${page.canonical}`,
+      robots: INDEX_ROBOTS,
+      ogType: 'website',
+      jsonLd: generatedJsonLd(page, topics),
+      schemaId: 'finalyearng-generated-topics-schema',
+      body: `<article style="${articleStyle}">
+  <p><a href="${esc(TOPIC_INDEX_PATH)}" style="${linkStyle}">Final year project topics</a></p>
+  <h1>${esc(page.h1)}</h1>
+  <p>${esc(page.department)}. ${esc(page.faculty)}. ${esc(page.university)}.</p>
+  <p>${esc(generatedIntro(page))}</p>
+  <h2>Topics</h2>
+  <ul>${topics
+    .map((topic) => `<li>${esc(topic.title)}. ${esc(topic.summary || '')}</li>`)
+    .join('')}</ul>
+  ${
+    written.length
+      ? `<h2>Written ${esc(page.catalogueName)} topics</h2><ul>${written
+          .map(
+            (topic) =>
+              `<li><a href="${esc(topicPath(topic))}" style="${linkStyle}">${esc(topic.title)}</a> — ${esc(topic.summary)}</li>`,
+          )
+          .join('')}</ul>${page.cataloguePath ? `<p><a href="${esc(page.cataloguePath)}" style="${linkStyle}">All ${esc(page.catalogueName)} topics</a></p>` : ''}`
+      : ''
+  }
+  <p><a href="${esc(TOPIC_INDEX_PATH)}" style="${linkStyle}">Browse all final year project topics</a></p>
+</article>`,
+    }),
+  );
+}
+
+console.log(`Prerendered ${1 + TOPIC_FIELDS.length + PROJECT_TOPICS.length + 1 + DEPARTMENTS.length + INDEXABLE_GENERATED.length} topic pages, ${1 + UNIVERSITY_PAGES.length} university pages and ${1 + BLOG_POSTS.length} blog pages into dist/`);
 
 prerenderShell({ esc, renderDocument, writePage });

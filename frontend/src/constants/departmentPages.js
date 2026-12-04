@@ -216,6 +216,11 @@ export const resolveDepartmentSeo = (pathname, searchParams) => {
     return null;
   }
 
+  const rest = path.startsWith(`${DEPARTMENT_INDEX_PATH}/`)
+    ? path.slice(DEPARTMENT_INDEX_PATH.length + 1)
+    : "";
+  if (rest.includes("/")) return null;
+
   const params =
     searchParams instanceof URLSearchParams
       ? searchParams

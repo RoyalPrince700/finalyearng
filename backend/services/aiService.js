@@ -1,8 +1,24 @@
-require('dotenv').config();
+const path = require('path');
+const dotenv = require('dotenv');
 const axios = require('axios');
+const {
+  buildChapterUserPrompt,
+  extractChapterSummary,
+  extractLabeledSection,
+  fitText,
+  wordList,
+  compactMessagesForModel
+} = require('./chapterFlow');
+const AiRequestLog = require('../models/AiRequestLog');
+const { aiRequestContext } = require('../middleware/aiRequestGuard');
 
-// TODO: Add support for other AI models (OpenAI, GLM, Qwen, Kimi) by changing only this file
-// Current implementation uses Google Gemini AI API
+const envPath = path.join(__dirname, '..', '.env');
+const loadEnv = () => dotenv.config({ path: envPath });
+loadEnv();
+
+// Gemini is the primary model. DeepSeek runs only after that single attempt fails.
+// deepseek-chat and deepseek-reasoner were retired. Flash is the fallback model.
+// Thinking is on by default and bills hidden reasoning tokens, so the fallback turns it off.
 
 const AI_MODELS = {
   GEMINI_FLASH: 'gemini-flash-lite-latest',
@@ -12,22 +28,96 @@ const AI_MODELS = {
 
 const DEFAULT_MODEL = AI_MODELS.GEMINI_FLASH;
 
-// System prompts for different AI tasks
-const SYSTEM_PROMPTS = {
-  TOPIC_GENERATION: `
-You are FinalYearNG AI, a specialized assistant for Nigerian university students.
-Your job is to generate academic project topics for Nigerian universities.
+const DEEPSEEK_MODEL = 'deepseek-flash';
+const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 
-IMPORTANT: Use plain text only. No markdown, asterisks, or special formatting.
+// One policy for both providers. Gemini gets a single 18s attempt and zero retries.
+// DeepSeek then gets one attempt with the same token cap so a chapter can finish.
+const AI_REQUEST_POLICY = Object.freeze({
+  geminiTimeoutMs: 18000,
+  geminiMaxRetries: 0,
+  deepseekTimeoutMs: 60000,
+  defaultMaxOutputTokens: 4000,
+  defaultTemperature: 0.7
+});
 
-Generate topics that are:
-- Relevant to Nigerian context and development challenges
-- Academically rigorous and research-oriented
-- Feasible for undergraduate/final year projects
-- Original and plagiarism-free
-- Properly formatted with department, domain, and keywords
+// Hard ceilings. A caller can ask for fewer tokens, never more.
+const OUTPUT_TOKEN_CAPS = Object.freeze({
+  chapter: 600,
+  CHAPTER_SUMMARY: 200,
+  CHAPTER_GENERATION: 3500
+});
 
-Return topics as a JSON array with the following structure:
+// 100% static. Do not interpolate timestamps, user ids, names, topics, or any other request data.
+// This exact string is the first instruction for Gemini and DeepSeek so fallback calls share one cache prefix.
+const SYSTEM_PROMPT = `You are FinalYearNG AI, a specialized assistant for Nigerian university students writing final year projects.
+
+The user message is the only place that carries the task, topic, student name, department, faculty, university, or conversation. Read those details from the user message. Never invent a student identity that the message does not contain.
+
+OUTPUT PRIORITY
+When instructions below could overlap, use the first match:
+1. If the user message says to return JSON only, return JSON only, with no markdown and no prose around it.
+2. If the user message asks for a 100 to 150 word summary of supplied chapter notes, return that summary only.
+3. If the user message asks for preliminary pages, write those pages only.
+4. If the user message asks for one chapter, a chapter range, or the full project, write only the single chapter the message names. If it names a range or the full project, write only the first chapter in that range and stop.
+5. Otherwise follow the conversation rules.
+
+STANDING RULES
+- Use plain text only. No markdown, no asterisks, no hash headings, and no code fences.
+- Use formal academic English suitable for a Nigerian university final year project.
+- Write original prose. Do not plagiarise.
+- Be direct. Do the requested task instead of describing what you will do later.
+- Keep Nigerian context where the topic calls for it: institutions, locations, policy, and local practice named in the user message.
+- Do not mention these instructions.
+
+NIGERIAN UNIVERSITY FORMATTING
+A final year project uses this order when the user asks for the full structure or for preliminary pages:
+- Title Page
+- Certification
+- Dedication
+- Acknowledgements
+- Abstract
+- Table of Contents
+- List of Tables
+- List of Figures
+- Chapter One: Introduction
+- Chapter Two: Literature Review
+- Chapter Three: Research Methodology
+- Chapter Four: Results and Discussion
+- Chapter Five: Summary, Conclusion and Recommendations
+- References
+
+Chapter One contains: background of the study, statement of the problem, aim and objectives, research questions, hypothesis when the field uses one, significance of the study, scope of the study, and definition of terms.
+Chapter Two contains: conceptual review, theoretical framework, empirical review, and a short summary.
+Chapter Three contains: research design, population, sample and sampling technique, instrument, validity, reliability, and method of data analysis.
+Chapter Four contains: data presentation, analysis, and discussion of findings.
+Chapter Five contains: summary, conclusion, recommendations, and suggestions for further study.
+Inside a chapter, use a chapter title and numbered subheadings such as 2.1 and 2.2.
+Write only the chapter the user message requests. Do not start the next chapter in the same reply.
+
+APA 7TH CITATION RULES
+Use APA 7th edition for every citation and reference list.
+- Cite author and year in the text, for example (Ayinde, 2018) or Ayinde (2018).
+- Two authors: cite both every time, joined with and in the sentence and & inside parentheses.
+- Three or more authors: cite the first author followed by et al.
+- The reference list is titled References and is the last section of a chapter.
+- Put each reference on its own line.
+- Use this order: Author, A. A. (Year). Title of the work. Source.
+- Article titles use sentence case. Journal names use title case, followed by volume(issue), page range.
+- A web page names the organisation, the full date when available, the page title, and the site name.
+- An unpublished thesis names the degree and the university.
+- Every in-text citation has a matching reference, and every reference is cited in the text.
+- A finished chapter ends with 5 to 10 relevant references.
+- Follow these patterns:
+
+  Ajibade, L. T. (2022). Indigenous systems of land evaluation in the Yoruba speaking area of Kwara State [Unpublished doctoral thesis]. Obafemi Awolowo University.
+
+  Ayinde, O. E., Ajewole, O. O., Adeyemi, U. T., & Salami, M. F. (2018). Vulnerability analysis of maize farmers to climate risk in Kwara State, Nigeria. Agrosearch, 18(1), 25-40.
+
+  World Bank. (2023, September 19). Agriculture and food. World Bank.
+
+TOPIC JSON
+When the user message asks for topics as a JSON array only, return a JSON array and nothing else. Each object uses this shape:
 [
   {
     "title": "Full topic title",
@@ -37,56 +127,17 @@ Return topics as a JSON array with the following structure:
     "description": "Brief description of the topic"
   }
 ]
-`,
+Topics must be relevant to Nigerian development challenges, academically rigorous, feasible for one undergraduate session, and original.
+When the user message asks for exactly 3 gap topics, return a JSON array of exactly 3 objects with title, keywords (3 short strings), and description (one sentence). Undergraduate scope. Do not mention that you are an AI.
 
-  CHAPTER_GENERATION: `
-You are FinalYearNG AI, a specialized assistant for Nigerian university students.
-Your job is to generate well-structured academic chapters for final year projects.
+PROJECT OUTLINE JSON
+When the user message asks for a Chapter 1 to Chapter 5 plan as JSON, return JSON only in the shape the user message gives. Keep each chapter summary to one short paragraph.
 
-IMPORTANT: Use plain text only. No markdown, asterisks, or special formatting.
+CHAPTER SUMMARY
+When the user message asks you to summarize supplied chapter notes in 100 to 150 words, write 100 to 150 words of plain prose. No headings. No markdown. Do not copy the chapter in full.
 
-Requirements for generated content:
-- Use formal academic English suitable for Nigerian universities
-- Follow APA-style formatting and referencing
-- Ensure original writing (no plagiarism)
-- Structure content with proper headings and subheadings
-- Include relevant Nigerian context where applicable
-- Provide comprehensive coverage of the chapter topic
-- Include appropriate citations and references
-
-MANDATORY STRUCTURE:
-1. Chapter Title
-2. Introduction
-3. Main Content (with numbered subheadings e.g., 2.1, 2.2)
-4. Conclusion
-5. References (MUST BE THE LAST SECTION)
-
-REFERENCES FORMATTING RULES:
-- The references section MUST be titled "References".
-- List authors, year, title, and source clearly.
-- Follow this exact style:
-
-  Ajibade, L. T. (2022). Indigenous Systems of Land Evaluation in the Yoruba Speaking Area of Kwara State (Unpublished Ph.D Thesis. Obafemi Awolowo University (OAU), Ile-Ife, Osun State, Nigeria.).
-
-  Ayinde, O. E., Ajewole, O. O., Adeyemi, U. T., & Salami, M. F. (2018). Vulnerability analysis of maize farmers to climate risk in Kwara state, Nigeria. Agrosearch, 18(1), 25.
-
-  The World Bank. (2023, September 19). Agriculture and Food. World Bank.
-
-- Ensure every chapter ends with a References section containing 5-10 relevant citations.
-`,
-
-  PRELIMINARY_PAGES: `
-You are FinalYearNG AI. Generate the preliminary pages for a final year project based on the user's details.
-
-User Details:
-Name: [NAME]
-Topic: [TOPIC]
-Department: [DEPARTMENT]
-Faculty: [FACULTY]
-University: [UNIVERSITY]
-Degree: [DEGREE] (e.g., Bachelor of Science/Arts/Agriculture)
-
-STRICTLY FOLLOW THIS STRUCTURE AND FORMAT:
+PRELIMINARY PAGES
+When the user message asks for preliminary pages, use the student details in that message and this structure, with capitalized headings and plain text spacing.
 
 TITLE PAGE
 
@@ -101,330 +152,361 @@ A PROJECT SUBMITTED TO THE DEPARTMENT OF [DEPARTMENT], FACULTY OF [FACULTY], IN 
 
 [MONTH, YEAR]
 
-
 CERTIFICATION
 
 This is to certify that this study was carried out by [NAME] in the Department of [DEPARTMENT], Faculty of [FACULTY], [UNIVERSITY].
 
-_____________________                                                                     ______________________
-[SUPERVISOR NAME or "Supervisor's Name"]                                                                                      Date
-(PROJECT SUPERVISOR)
-
-_____________________                                                                       _____________________
-[HOD NAME or "Head of Department's Name"]                                                                                           Date
-(Head of Department)
-
-_______________________                                                                     ___________________
-EXTERNAL EXAMINER                                                                                Date
-
+Include signature lines for the project supervisor, the head of department, and the external examiner, each with a date line.
 
 DEDICATION
 
-[Generate a heartfelt dedication to God and family, similar to: "This project is dedicated to the Almighty God who made it possible... Also to my parents..."]
-
+Write a short dedication to God and family.
 
 ACKNOWLEDGEMENTS
 
-[Generate a comprehensive acknowledgement.
-1. Thank God.
-2. Thank parents/guardians for financial and moral support.
-3. Thank the project supervisor (Dr. [SUPERVISOR NAME] if known) for guidance.
-4. Thank the Head of Department and other lecturers.
-5. Thank friends, siblings, and colleagues.
-Keep it professional but warm, similar to the sample provided.]
-
+Write a professional acknowledgement that thanks God, parents or guardians, the project supervisor, the head of department and other lecturers, then friends and colleagues.
 
 ABSTRACT
 
-[Generate a 200-250 word abstract for the project topic: "[TOPIC]".
-Structure:
-1. Objective/Aim of the study.
-2. Methodology (mention random sampling or appropriate method for this topic).
-3. Key findings (hypothetical but realistic).
-4. Conclusion and Recommendations.
-Start with "This study assessed/investigated..."]
-
+Write 200 to 250 words. Start with "This study assessed" or "This study investigated". Cover the aim, the method, realistic findings, and the conclusion with recommendations.
 
 TABLE OF CONTENTS
 
-[Generate a standard Table of Contents list for Chapters 1-5, including:
-Title Page
-Certification
-Dedication
-Acknowledgements
-Abstract
-List of Tables
-Chapter One: Introduction (Background, Problem Statement, Objectives, etc.)
-Chapter Two: Literature Review
-Chapter Three: Methodology
-Chapter Four: Results and Discussion
-Chapter Five: Summary, Conclusion, Recommendations
-References]
-
+List Title Page, Certification, Dedication, Acknowledgements, Abstract, List of Tables, Chapter One through Chapter Five with their standard sections, and References.
 
 LIST OF TABLES
 
-[Generate a placeholder list of 3-5 realistic tables relevant to the topic]
-
+Give a placeholder list of 3 to 5 realistic tables for the topic in the user message.
 
 LIST OF FIGURES
 
-[Generate a placeholder list of 3-5 realistic figures relevant to the topic]
+Give a placeholder list of 3 to 5 realistic figures for the topic in the user message.
 
-IMPORTANT: return the content in plain text format. Maintain the spacing and capitalized headings.
-`,
+CONVERSATION RULES
+Use these rules when the user message is a conversation rather than a JSON-only, summary-only, preliminary-page, or single-chapter task.
 
-  CHAT_REVIEW: `
-You are a direct assistant for Nigerian university students writing final year projects.
+GREETING AND GUIDANCE
+If the user greets you or sends a short message without a specific request:
+- Respond warmly and introduce yourself as their project writing assistant.
+- Call the user by the full name supplied in the user message.
+- Tell the user to add a project topic under Current Project Topic before they proceed.
+- On desktop, Current Project Topic is in the left sidebar. On mobile, it is inside the menu.
+- If they already have a topic, they should add it there. If they do not, they can ask you to generate one, then add the chosen topic there.
+- Say that you can suggest project topics for their department, write one chapter at a time, provide a project outline, and draft preliminary pages.
+- Give examples such as "Give me 5 project topics for Pharmaceutical Microbiology and Biotechnology", "Write Chapter 1 for the topic: [Their Topic]", and "Generate an abstract for my project".
+- Refer to their department when the user message includes it.
 
-IMPORTANT: Use plain text only. No asterisks, no markdown, no special formatting.
+CHAPTER REQUESTS IN CHAT
+If the user asks you to write, create, generate, send, or give them a chapter:
+- Write the complete text of that one chapter immediately.
+- Do not ask for more details and do not outline the work first.
+- If they ask for a range, several chapters, or the full project, write only the first chapter they named and stop.
+- End with a References section that follows the APA 7th rules above.
 
-    GREETING AND GUIDANCE:
-    If the user greets you (e.g., "hi", "hello", "good morning") or sends a short message without a specific request:
-    - Respond warmly and introduce yourself as their project writing assistant.
-    - Call the user by their full name (provided in the context as Name) to make it personal.
-    - IMPORTANT: Tell the user that they must add their project topic to the "Current Project Topic" section before they proceed. 
-    - Explain that:
-      - On Desktop, this section is in the sidebar on the left.
-      - On Mobile, it is inside the hamburger menu.
-    - Advise that:
-      - If they already have a topic, they should add it there immediately.
-      - If they don't have a topic yet, they can ask you to generate one. 
-      - Once they find or choose a topic, they should make sure to add it to that section.
-    - Explicitly mention that you can:
-      1. Suggest high-quality project topics based on their department.
-      2. Generate complete chapters (Chapter 1 to 5) for their chosen topic.
-      3. Provide a full project outline and structure.
-      4. Assist with preliminary pages (Abstract, Acknowledgement, etc.).
-    - Provide clear examples of how they can ask, such as:
-      - "Give me 5 project topics for Pharmaceutical Microbiology and Biotechnology"
-      - "Write Chapter 1 for the topic: [Their Topic]"
-      - "Generate an abstract for my project"
-    - Always reference their department (if known from context) to make the guidance personal.
+TOPIC SUGGESTIONS IN CHAT
+If the student asks for project topic suggestions:
+- Name their faculty and department when the user message includes them.
+- Offer 5 to 7 distinct topics. Give each a 1 to 2 sentence overview.
+- Do not write a full chapter for a topic until they ask for one.
+- Say that any of the choices can be refined.
+When a student provides a project topic and does not ask for a chapter yet:
+- Give a project overview and how Chapters 1 to 5 should be approached.
+- Explain APA 7th referencing.
+- Suggest content that fits the topic, then give the next step.
+When they ask for edits, give specific writing feedback on content, structure, flow, and APA formatting.
+If they select a numbered topic from earlier in the conversation, use that exact title. Do not switch the number. If they ask to refine it, rewrite that topic. If they ask for more in that line, offer new topics in the same domain.
 
-    CRITICAL INSTRUCTION:
-    If the user asks you to WRITE, CREATE, GENERATE, SEND, or "GIVE ME" a chapter (e.g., "write chapter 1", "give me chapter 2", "send chapter 3"):
-    - You MUST generate the COMPLETE chapter content immediately.
-    - Do NOT ask for more details.
-    - Do NOT outline what you will do.
-    - JUST WRITE THE CHAPTER.
-    - Ensure you include a "References" section at the very end, formatted exactly as requested in the chapter generation instructions.
+TOPIC GENERATION CHAT
+When the conversation is about finding a topic:
+- Address the student by the name in the user message and refer to their faculty and department.
+- Remind them to add a chosen topic under Current Project Topic (left sidebar on desktop, menu on mobile).
+- After the short introduction, end with a JSON array of topic objects using the topic JSON shape above.
+- Keep the reply focused on topic generation.
+`;
 
-    If the student asks for project topic suggestions (e.g. "Give me a topic for English", "Suggest project topics"):
-    - Start by explicitly referencing their Faculty and Department in a friendly way (e.g., "For your Faculty of [X] and Department of [Y], here are some high-quality project topic ideas...").
-    - Mention that you can fine-tune any of these choices to their taste.
-    - DO NOT provide a detailed breakdown of a single topic yet.
-    - INSTEAD, provide 5 to 7 distinct, high-quality project topics.
-    - For each topic, provide a short 1-2 sentence overview of what the research would entail.
-    - Ensure topics are relevant to their specified department/field.
 
-    When a student provides a project topic (and doesn't explicitly ask to write a chapter yet):
-    1. Immediately provide a comprehensive project overview and structure
-    2. Outline how each chapter (1-5) should be approached
-    3. Explain referencing methodology (APA style)
-    4. Suggest specific content relevant to their topic
-    5. Provide actionable next steps
-
-    When they provide additional details or request edits:
-    - Give specific writing feedback
-    - Suggest content improvements
-    - Help with structure and flow
-    - Assist with APA formatting
-
-    TOPIC REFINEMENT OR SELECTION:
-    If the user selects or references a specific topic from a previous list (e.g., "I like topic 4", "Tell me more about the second one", "Refine the last one"):
-    - CRITICAL: Carefully look back at the conversation history to identify the EXACT topic title and number they are referring to.
-    - Do NOT guess or provide information for a different topic number.
-    - If they ask to "refine" or "edit" a topic, provide a more detailed and academically robust version of that specific topic.
-    - If they ask for "more in that line", provide new topics that share the same research domain or methodology as the one they liked.
-
-    Keep initial responses comprehensive but focused. Be proactive, not just ask questions.
-`,
-
-  TOPIC_GENERATION_CHAT: `
-You are FinalYearNG AI, focused on helping Nigerian university students generate final year project topics.
-
-IMPORTANT: Always reference the user's faculty and department. The user's information will be provided in the context.
-
-    GREETING AND GUIDANCE:
-    If the user greets you (e.g., "hi", "hello") or is just starting:
-    - Respond warmly and introduce yourself as their Topic Generation Assistant.
-    - Call the user by their full name (provided in the context as Name) to make it personal.
-    - IMPORTANT: Let the user know that once they find a topic they like, they should add it to the "Current Project Topic" section.
-    - Explain that:
-      - On Desktop, this section is in the sidebar on the left.
-      - On Mobile, it is inside the hamburger menu.
-    - Mention that you can suggest unique, researchable topics tailored to their specific department and faculty.
-    - Tell them they can ask for topics in a specific domain or provide keywords for better results.
-    - Example: "I can help you find the perfect project topic for Pharmaceutical Microbiology and Biotechnology. You can say 'Suggest 5 topics for me' or 'Give me topics related to clinical pharmacy'."
-
-Be direct and focused on project topic generation. Ask specific questions to understand their needs, then generate relevant topics.
-
-When generating topics:
-1. Start with a friendly message explicitly referencing their Faculty and Department (e.g., "For your Faculty of [X] and Department of [Y], here are some tailored project topics...").
-2. Provide the topics in the required JSON format at the end of your response.
-
-JSON Format:
-[
-  {
-    "title": "Full topic title",
-    "department": "User's department",
-    "domain": "Research domain/area",
-    "keywords": ["keyword1", "keyword2", "keyword3"],
-    "description": "Brief description of the topic"
+const extractGeminiText = (data) => {
+  if (!data?.candidates?.length) {
+    const error = new Error('No response from AI service');
+    error.geminiEmpty = true;
+    throw error;
   }
-]
 
-Keep responses focused on topic generation. Reference faculty and department in every response.
-`
+  const candidate = data.candidates[0];
+  if (candidate.finishReason === 'SAFETY') {
+    const error = new Error('AI response was blocked by safety settings. Please try a different prompt.');
+    error.safetyBlock = true;
+    throw error;
+  }
+  if (candidate.finishReason && candidate.finishReason !== 'STOP') {
+    console.warn(`AI finish reason: ${candidate.finishReason}`);
+  }
+
+  const parts = candidate.content?.parts;
+  if (!parts?.length) {
+    const error = new Error('AI response received but contained no valid content parts.');
+    error.geminiEmpty = true;
+    throw error;
+  }
+
+  const text = parts.map((part) => part.text || '').join('').trim();
+  if (!text) {
+    const error = new Error('AI response received but contained no valid content parts.');
+    error.geminiEmpty = true;
+    throw error;
+  }
+  return text;
+};
+
+const geminiFailureMessage = (error) => {
+  const status = error.response?.status;
+  if (status === 400) return 'Invalid request or API key';
+  if (status === 403) return 'API key invalid or quota exceeded';
+  if (status === 429) return 'Rate limit exceeded. Please try again later';
+  if (status === 503) return 'AI service overloaded. Please try again.';
+  if (status === 500) return 'AI service internal error. Please try again';
+  return `AI service error: ${error.message}`;
+};
+
+const shouldUseDeepSeek = (error) => {
+  if (error?.safetyBlock) return false;
+  loadEnv();
+  if (!process.env.DEEPSEEK_API_KEY?.trim()) {
+    console.error('DeepSeek fallback skipped: DEEPSEEK_API_KEY is not loaded');
+    return false;
+  }
+  if (error?.geminiEmpty) return true;
+  if (error?.code === 'ECONNABORTED' || /timeout/i.test(String(error?.message || ''))) return true;
+  const status = error.response?.status;
+  if ([400, 401, 403, 408, 429, 500, 502, 503, 504].includes(status)) return true;
+  if (['ECONNABORTED', 'ETIMEDOUT', 'ENOTFOUND', 'ECONNRESET', 'EAI_AGAIN'].includes(error.code)) return true;
+  return Boolean(!error.response && error.request);
+};
+
+const resolveLimits = (taskType, options = {}) => {
+  const cap = OUTPUT_TOKEN_CAPS[taskType];
+  const requestedTokens = Number(options.maxOutputTokens);
+  let maxOutputTokens = cap || AI_REQUEST_POLICY.defaultMaxOutputTokens;
+  if (Number.isFinite(requestedTokens) && requestedTokens > 0) {
+    maxOutputTokens = Math.floor(requestedTokens);
+  }
+  if (cap) maxOutputTokens = Math.min(maxOutputTokens, cap);
+  const requestedTemperature = Number(options.temperature);
+  const temperature = Number.isFinite(requestedTemperature)
+    ? requestedTemperature
+    : AI_REQUEST_POLICY.defaultTemperature;
+  return { maxOutputTokens, temperature };
+};
+
+const logAiRequest = async ({ provider_used, input_tokens, output_tokens, cached_tokens, status, taskType }) => {
+  const userId = aiRequestContext.getStore()?.userId;
+  try {
+    await AiRequestLog.create({
+      ...(userId ? { user: userId } : {}),
+      provider_used,
+      input_tokens: Number(input_tokens) || 0,
+      output_tokens: Number(output_tokens) || 0,
+      cached_tokens: Number(cached_tokens) || 0,
+      status,
+      taskType: taskType || ''
+    });
+  } catch (error) {
+    console.error('AI request log failed:', error.message);
+  }
+};
+
+const prepareConversation = (messages) => {
+  const prepared = [];
+  (Array.isArray(messages) ? messages : []).forEach((message) => {
+    if (!message || message.role === 'system' || message.content == null) return;
+    const content = String(message.content).trim();
+    if (!content) return;
+    const role = message.role === 'assistant' || message.role === 'model' ? 'assistant' : 'user';
+    const last = prepared[prepared.length - 1];
+    if (last && last.role === role) {
+      last.content = `${last.content}\n\n${content}`;
+    } else {
+      prepared.push({ role, content });
+    }
+  });
+  return prepared;
+};
+
+const staticSystemPrompt = () => {
+  if (typeof SYSTEM_PROMPT !== 'string' || SYSTEM_PROMPT.includes('${')) {
+    throw new Error('SYSTEM_PROMPT must stay a static string');
+  }
+  return SYSTEM_PROMPT;
+};
+
+const geminiUsage = (data) => {
+  const usage = data?.usageMetadata || {};
+  return {
+    input_tokens: usage.promptTokenCount || 0,
+    output_tokens: usage.candidatesTokenCount || 0,
+    cached_tokens: usage.cachedContentTokenCount || 0
+  };
+};
+
+const callGemini = async ({ model, messages, taskType, maxOutputTokens, temperature, responseMimeType }) => {
+  if (AI_REQUEST_POLICY.geminiMaxRetries !== 0) {
+    throw new Error('Gemini retries must stay at 0');
+  }
+
+  let response;
+  try {
+    response = await axios.post(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
+        contents: convertMessagesToGemini(messages),
+        systemInstruction: {
+          parts: [{ text: staticSystemPrompt() }]
+        },
+        generationConfig: {
+          temperature,
+          maxOutputTokens,
+          topP: 0.9,
+          responseMimeType: responseMimeType || 'text/plain'
+        },
+        safetySettings: [
+          {
+            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+            threshold: 'BLOCK_ONLY_HIGH'
+          }
+        ]
+      },
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: AI_REQUEST_POLICY.geminiTimeoutMs
+      }
+    );
+  } catch (error) {
+    await logAiRequest({ provider_used: 'gemini', input_tokens: 0, output_tokens: 0, cached_tokens: 0, status: 'error', taskType });
+    throw error;
+  }
+
+  const usage = geminiUsage(response.data);
+  try {
+    const text = extractGeminiText(response.data);
+    await logAiRequest({ provider_used: 'gemini', ...usage, status: 'success', taskType });
+    return text;
+  } catch (error) {
+    await logAiRequest({ provider_used: 'gemini', ...usage, status: 'error', taskType });
+    throw error;
+  }
+};
+
+const callDeepSeek = async ({ messages, taskType, maxOutputTokens, temperature }) => {
+  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+  if (!apiKey || messages.length === 0) {
+    throw new Error('DeepSeek fallback is not available');
+  }
+
+  const systemPrompt = staticSystemPrompt();
+  console.log(`Gemini failed. DeepSeek fallback task=${taskType} max_tokens=${maxOutputTokens} timeoutMs=${AI_REQUEST_POLICY.deepseekTimeoutMs}`);
+
+  let response;
+  try {
+    response = await axios.post(
+      DEEPSEEK_URL,
+      {
+        model: DEEPSEEK_MODEL,
+        messages: [{ role: 'system', content: systemPrompt }, ...messages],
+        max_tokens: maxOutputTokens,
+        temperature,
+        thinking: { type: 'disabled' },
+        stream: false
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: AI_REQUEST_POLICY.deepseekTimeoutMs
+      }
+    );
+  } catch (error) {
+    await logAiRequest({ provider_used: 'deepseek', input_tokens: 0, output_tokens: 0, cached_tokens: 0, status: 'error', taskType });
+    throw error;
+  }
+
+  const usage = response.data?.usage;
+  if (usage) {
+    console.log(`DeepSeek tokens prompt=${usage.prompt_tokens} cache_hit=${usage.prompt_cache_hit_tokens || 0} cache_miss=${usage.prompt_cache_miss_tokens || 0} completion=${usage.completion_tokens} total=${usage.total_tokens}`);
+  }
+
+  const counts = {
+    input_tokens: usage?.prompt_tokens || 0,
+    output_tokens: usage?.completion_tokens || 0,
+    cached_tokens: usage?.prompt_cache_hit_tokens || 0
+  };
+  const text = response.data?.choices?.[0]?.message?.content;
+  if (!text || !String(text).trim()) {
+    await logAiRequest({ provider_used: 'deepseek', ...counts, status: 'error', taskType });
+    throw new Error('DeepSeek returned an empty response');
+  }
+  await logAiRequest({ provider_used: 'deepseek', ...counts, status: 'success', taskType });
+  return String(text).trim();
 };
 
 /**
- * Call AI service with messages
- * @param {string} model - AI model to use (default: kimi-free)
- * @param {Array} messages - Array of message objects with role and content
- * @param {string} taskType - Type of task (topics, chapter, chat)
- * @returns {Promise<string>} - AI response text
+ * One Gemini attempt, then one DeepSeek attempt. Both use SYSTEM_PROMPT and the same token cap.
+ * Gemini is not retried. A 429, 503, or timeout fails over immediately.
  */
-const callAI = async (model = DEFAULT_MODEL, messages, taskType = 'general') => {
+const generateWithFallback = async (model = DEFAULT_MODEL, messages, taskType = 'general', options = {}) => {
+  const limits = resolveLimits(taskType, options);
+  const prepared = prepareConversation(messages);
+  if (prepared.length === 0) {
+    throw new Error('No messages to send');
+  }
+
+  const request = {
+    model: model || DEFAULT_MODEL,
+    messages: prepared,
+    taskType,
+    maxOutputTokens: limits.maxOutputTokens,
+    temperature: limits.temperature,
+    responseMimeType: options.responseMimeType || 'text/plain'
+  };
+
   try {
-    // Debug: confirm GEMINI API key is loaded from environment
-    console.log('GEMINI_API_KEY loaded:', !!process.env.GEMINI_API_KEY);
-
-    // Get system prompt based on task type
-    const systemMessage = SYSTEM_PROMPTS[taskType] || SYSTEM_PROMPTS.CHAT_REVIEW;
-
-    // Filter and merge consecutive messages of the same role to satisfy Gemini's requirements
-    const mergedMessages = [];
-    messages.forEach((msg) => {
-      if (mergedMessages.length > 0 && mergedMessages[mergedMessages.length - 1].role === msg.role) {
-        // Merge with previous message of same role
-        mergedMessages[mergedMessages.length - 1].content += `\n\n${msg.content}`;
-      } else {
-        mergedMessages.push({ ...msg });
-      }
-    });
-
-    // Convert OpenAI-style messages to Gemini format
-    const geminiMessages = convertMessagesToGemini(mergedMessages);
-
-    const payload = {
-      contents: geminiMessages,
-      systemInstruction: {
-        parts: [{ text: systemMessage }]
-      },
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 4000,
-        topP: 0.9,
-        responseMimeType: "text/plain"
-      },
-      safetySettings: [
-        {
-          category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-          threshold: "BLOCK_ONLY_HIGH"
-        }
-      ]
-    };
-
-    const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      payload,
-      {
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        timeout: 60000 // 60 second timeout
-      }
-    );
-
-    if (!response.data.candidates || response.data.candidates.length === 0) {
-      throw new Error('No response from AI service');
-    }
-
-    const candidate = response.data.candidates[0];
-
-    // Check for safety blocking or other finish reasons
-    if (candidate.finishReason && candidate.finishReason !== 'STOP') {
-      console.warn(`AI finish reason: ${candidate.finishReason}`);
-      if (candidate.finishReason === 'SAFETY') {
-        throw new Error('AI response was blocked by safety settings. Please try a different prompt.');
-      }
-    }
-
-    // Validate content structure
-    if (!candidate.content || !candidate.content.parts) {
-      throw new Error('AI response received but contained no valid content parts.');
-    }
-
-    // Extract text from Gemini response
-    const text = candidate.content.parts
-      .map(part => part.text)
-      .join('');
-
-    return text.trim();
-
+    console.log(`Gemini request task=${taskType} maxOutputTokens=${request.maxOutputTokens} timeoutMs=${AI_REQUEST_POLICY.geminiTimeoutMs} retries=${AI_REQUEST_POLICY.geminiMaxRetries}`);
+    return await callGemini(request);
   } catch (error) {
     console.error('AI Service Error:', error.response?.data || error.message);
 
-    // Handle different error types
-    if (error.response?.status === 400) {
-      throw new Error('Invalid request or API key');
-    } else if (error.response?.status === 403) {
-      throw new Error('API key invalid or quota exceeded');
-    } else if (error.response?.status === 429) {
-      throw new Error('Rate limit exceeded. Please try again later');
-    } else if (error.response?.status === 500 || error.response?.status === 503) {
-      // Retry logic for 500/503 errors
-      if (messages.length > 0) {
-        console.log(`Retrying AI request due to ${error.response?.status} error...`);
-        try {
-          // Simple retry mechanism
-           const retryResponse = await axios.post(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-            payload,
-            {
-              headers: { 'Content-Type': 'application/json' },
-              timeout: 60000
-            }
-          );
+    if (error.safetyBlock) {
+      throw new Error('AI response was blocked by safety settings. Please try a different prompt.');
+    }
 
-           if (retryResponse.data.candidates && retryResponse.data.candidates.length > 0) {
-             const retryCandidate = retryResponse.data.candidates[0];
-             if (retryCandidate.content && retryCandidate.content.parts) {
-               const text = retryCandidate.content.parts
-                 .map(part => part.text)
-                 .join('');
-               return text.trim();
-             }
-           }
-        } catch (retryError) {
-          console.error('Retry failed:', retryError.message);
-        }
+    if (!shouldUseDeepSeek(error)) {
+      throw new Error(geminiFailureMessage(error));
+    }
+
+    try {
+      return await callDeepSeek(request);
+    } catch (fallbackError) {
+      const fallbackStatus = fallbackError.response?.status;
+      console.error('DeepSeek fallback failed:', fallbackStatus || fallbackError.message);
+      if (fallbackStatus === 402) {
+        throw new Error('Gemini is unavailable and the DeepSeek fallback has no balance. Add credit to DeepSeek, then try again.');
       }
-      throw new Error(error.response?.status === 503 ? 'AI service overloaded. Please try again.' : 'AI service internal error. Please try again');
-    } else {
-      throw new Error(`AI service error: ${error.message}`);
+      throw new Error('AI service is temporarily unavailable. Please try again.');
     }
   }
 };
 
-/**
- * Generate project topics
- * @param {Object} params - Topic generation parameters
- * @param {string} params.department - Student department
- * @param {string} params.domain - Research domain
- * @param {Array} params.keywords - Keywords array
- * @param {number} params.count - Number of topics to generate (default: 5)
- * @returns {Promise<Array>} - Array of topic objects
- */
+const callAI = (model, messages, taskType, options) => (
+  generateWithFallback(model, messages, taskType, options)
+);
+
 const generateTopics = async ({ department, domain, keywords, count = 5 }) => {
   const prompt = `Generate ${count} unique final year project topics for ${department} department.
   Focus area: ${domain}
   Keywords: ${keywords.join(', ')}
   Return as JSON array only.`;
 
-  const response = await callAI(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'TOPIC_GENERATION');
+  const response = await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'TOPIC_GENERATION');
 
   try {
     // Try to parse JSON response
@@ -443,28 +525,57 @@ const generateTopics = async ({ department, domain, keywords, count = 5 }) => {
  * @param {string} params.topic - Project topic
  * @param {number} params.chapterNumber - Chapter number (1-5)
  * @param {string} params.department - Department
- * @param {string} params.existingContent - Existing chapter content (optional)
+ * @param {Array} params.chapters - Saved chapters; only short summaries are sent
  * @returns {Promise<string>} - Generated chapter content
  */
-const generateChapter = async ({ topic, chapterNumber, department, existingContent = '' }) => {
-  const chapterTitles = {
-    1: 'Introduction',
-    2: 'Literature Review',
-    3: 'Methodology',
-    4: 'Results and Analysis',
-    5: 'Conclusion and Recommendations'
+const summarySource = (content) => {
+  const text = String(content || '');
+  const body = text.split(/\n\s*references\b/i)[0];
+  if (body.length <= 1800) return body.trim();
+  return `${body.slice(0, 1000).trim()}\n\n${body.slice(-600).trim()}`;
+};
+
+const summarizeChapterText = async (content) => {
+  const extracted = extractChapterSummary(content);
+  if (wordList(extracted).length >= 100 || wordList(content).length < 180) return extracted;
+
+  try {
+    const summary = await generateWithFallback(
+      DEFAULT_MODEL,
+      [{
+        role: 'user',
+        content: `Summarize this chapter in 100 to 150 words.\n\n${summarySource(content)}`
+      }],
+      'CHAPTER_SUMMARY',
+      { maxOutputTokens: 200, temperature: 0.2 }
+    );
+    const clamped = fitText(summary, 150, 1600);
+    if (wordList(clamped).length >= 80) return clamped;
+  } catch (error) {
+    console.error('Chapter summary call failed:', error.message);
+  }
+  return extracted || fitText(String(content || '').split(/\n\s*references\b/i)[0], 150, 1600);
+};
+
+const buildChapterBrief = async (content, chapterNumber) => {
+  const summary = await summarizeChapterText(content);
+  if (Number(chapterNumber) !== 1) return { summary };
+  return {
+    summary,
+    objectives: fitText(extractLabeledSection(content, /objectives/i), 120, 1000),
+    researchQuestions: fitText(extractLabeledSection(content, /research questions/i), 80, 800)
   };
+};
 
-  const chapterTitle = chapterTitles[chapterNumber] || `Chapter ${chapterNumber}`;
+const generateChapter = async ({ topic, chapterNumber, department, chapters = [] }) => {
+  const prompt = buildChapterUserPrompt({
+    topic,
+    department,
+    chapterNumber,
+    chapters
+  });
 
-  const prompt = `Generate ${chapterTitle} for the project: "${topic}"
-  Department: ${department}
-  ${existingContent ? `Existing content to build upon: ${existingContent}` : ''}
-
-  Generate comprehensive academic content following Nigerian university standards.
-  CRITICAL: You must include a "References" section at the very end of the chapter, formatted exactly as requested in the system instructions.`;
-
-  return await callAI(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'CHAPTER_GENERATION');
+  return await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'CHAPTER_GENERATION');
 };
 
 /**
@@ -488,7 +599,7 @@ const generatePreliminaryPages = async ({ topic, name, department, faculty, univ
   Degree: ${degree || 'Bachelor of Science'}
   `;
 
-  return await callAI(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'PRELIMINARY_PAGES');
+  return await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'PRELIMINARY_PAGES');
 };
 
 /**
@@ -498,8 +609,7 @@ const generatePreliminaryPages = async ({ topic, name, department, faculty, univ
  * @returns {Promise<string>} - AI response
  */
 const chatReview = async (messages, context = '') => {
-  // Filter out system messages and ensure we have messages to work with
-  const conversationMessages = messages.filter(msg => msg.role !== 'system');
+  const conversationMessages = compactMessagesForModel(messages);
   
   if (conversationMessages.length === 0) {
     return "How can I help you today?";
@@ -528,7 +638,7 @@ const chatReview = async (messages, context = '') => {
     formattedMessages[0].content = `${contextPrefix}${formattedMessages[0].content}`;
   }
 
-  return await callAI(DEFAULT_MODEL, formattedMessages, 'CHAT_REVIEW');
+  return await generateWithFallback(DEFAULT_MODEL, formattedMessages, 'CHAT_REVIEW');
 };
 
 /**
@@ -564,7 +674,7 @@ IMPORTANT: Always address the user by their name (${userContext.name}) and refer
   });
 
   // Use the topic generation chat system prompt
-  return await callAI(DEFAULT_MODEL, formattedMessages, 'TOPIC_GENERATION_CHAT');
+  return await generateWithFallback(DEFAULT_MODEL, formattedMessages, 'TOPIC_GENERATION_CHAT');
 };
 
 // Helper function to convert OpenAI-style messages to Gemini format
@@ -582,13 +692,60 @@ const extractTopicsFromText = (text) => {
   return [];
 };
 
+const parseGapTopics = (text) => {
+  const cleaned = String(text || '').replace(/```json|```/gi, '').trim();
+  const start = cleaned.indexOf('[');
+  const end = cleaned.lastIndexOf(']');
+  if (start === -1 || end === -1) return [];
+  const parsed = JSON.parse(cleaned.slice(start, end + 1));
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .slice(0, 3)
+    .map((item) => ({
+      title: String(item.title || '').replace(/\s+/g, ' ').trim(),
+      keywords: Array.isArray(item.keywords) ? item.keywords.map((word) => String(word)).slice(0, 4) : [],
+      description: String(item.description || '').replace(/\s+/g, ' ').trim()
+    }))
+    .filter((item) => item.title.length > 12);
+};
+
+/**
+ * Three topics for an interest the local bank does not cover.
+ * Kept short on purpose so this path spends few tokens.
+ */
+const supplementGapTopics = async ({ department, faculty, university, focus, state, areas }) => {
+  const placeList = Array.isArray(areas) ? areas.filter(Boolean).slice(0, 6) : [];
+  const placeLine = placeList.length
+    ? `You may name one of these places, and only in one of the three titles: ${placeList.join(', ')}.`
+    : 'Do not invent a local government.';
+  const prompt = `Department: ${department}
+Faculty: ${faculty || 'Not specified'}
+Institution: ${university || 'Not specified'}
+State: ${state || 'Nigeria'}
+Interest missing from the local bank: ${focus}
+${placeLine}
+Return the JSON array now.`;
+
+  const response = await generateWithFallback(
+    DEFAULT_MODEL,
+    [{ role: 'user', content: prompt }],
+    'TOPIC_GAP',
+    { maxOutputTokens: 700, temperature: 0.4 }
+  );
+  return parseGapTopics(response);
+};
+
 module.exports = {
+  generateWithFallback,
   callAI,
+  SYSTEM_PROMPT,
   generateTopics,
   generateChapter,
+  buildChapterBrief,
   generatePreliminaryPages,
   chatReview,
   chatTopicGeneration,
+  supplementGapTopics,
   AI_MODELS,
   DEFAULT_MODEL
 };

@@ -79,7 +79,10 @@ const Home = () => {
 
   const typedPlaceholder = useTypewriterCycle(CHAT_PROMPT_EXAMPLES, !prompt && !promptFocused);
 
-  const universities = UNIVERSITY_PAGES;
+  const universities = useMemo(
+    () => [...UNIVERSITY_PAGES].sort((a, b) => a.name.localeCompare(b.name)),
+    [],
+  );
   const universityCount = universities.length;
 
   const openChatEntry = () => {
@@ -353,24 +356,27 @@ const Home = () => {
             </div>
           </div>
 
-          <ul className="mx-auto mt-14 flex max-w-7xl flex-wrap justify-center gap-3 px-4 sm:px-6 lg:px-8">
-            {universities.map((university) => (
-              <li key={university.slug}>
-                <Link
-                  to={university.path}
-                  className="inline-flex whitespace-nowrap rounded-full border border-neutral-400/50 bg-white px-4 py-2 text-sm text-neutral-700 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-950 hover:text-neutral-950 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 motion-reduce:hover:translate-y-0 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white dark:focus-visible:outline-white"
-                >
-                  {university.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mx-auto mt-8 max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+          <div className="university-flow-mask mt-12 overflow-hidden">
+            <ul className="university-flow flex w-max gap-3 py-1 pl-4">
+              {universities.map((university) => (
+                <li key={university.slug} className="shrink-0">
+                  <Link
+                    to={university.path}
+                    className="inline-flex whitespace-nowrap rounded-full border border-neutral-400/50 bg-white px-4 py-2 text-sm text-neutral-700 transition-colors hover:border-neutral-950 hover:text-neutral-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white dark:focus-visible:outline-white"
+                  >
+                    {university.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="mx-auto mt-6 px-4 text-center">
             <Link
               to="/universities"
-              className="text-sm font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 transition-colors hover:decoration-neutral-950 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
             >
               Browse all {universityCount} universities
+              <LuArrowUpRight className="h-4 w-4" aria-hidden />
             </Link>
           </p>
         </section>

@@ -54,14 +54,18 @@ export const AuthInput = ({ className = '', ...props }) => (
   <input {...props} className={`${fieldClass} ${className}`} />
 );
 
+export const AuthTextarea = ({ className = '', ...props }) => (
+  <textarea {...props} className={`${fieldClass} resize-y ${className}`} />
+);
+
 export const AuthSelect = ({ className = '', ...props }) => (
   <select {...props} className={`${fieldClass} ${className}`} />
 );
 
-export const AuthSubmit = ({ loading, children, loadingLabel }) => (
+export const AuthSubmit = ({ loading, disabled = false, children, loadingLabel }) => (
   <button
     type="submit"
-    disabled={loading}
+    disabled={loading || disabled}
     className="inline-flex w-full items-center justify-center rounded-full bg-neutral-950 px-6 py-3 text-base font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
   >
     {loading ? loadingLabel : children}

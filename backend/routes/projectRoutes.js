@@ -10,12 +10,13 @@ const {
   getSavedProjectContent,
   getAllProjects
 } = require('../controllers/projectController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, requireVerifiedEmail } = require('../middleware/auth');
 
 const router = express.Router();
 
-// All routes require authentication
+// All routes require a confirmed email
 router.use(protect);
+router.use(requireVerifiedEmail);
 
 // Project CRUD routes
 router.route('/')

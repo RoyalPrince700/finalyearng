@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import ChatUI from '../components/ChatUI';
 import { conversationAPI, projectAPI, aiAPI } from '../api/api';
+import { useAuth } from '../context/AuthContext';
+import { needsEmailConfirmation } from '../utils/profile';
+import { assistantMetadata, mapStoredMessage, toChatMessages, withChapterAction } from '../utils/chapterFlow';
 
 const Chat = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
@@ -9,8 +12,11 @@ const Chat = () => {
   const [loading, setLoading] = useState(false);
   const [projectId, setProjectId] = useState(null);
   const location = useLocation();
+  const { user } = useAuth();
 
   useEffect(() => {
+    if (needsEmailConfirmation(user)) return undefined;
+
     loadDefaultProject();
     
     // Listen for conversation selection events from ConversationSidebar
@@ -29,7 +35,7 @@ const Chat = () => {
       window.removeEventListener('conversationSelected', handleConversationSelected);
       window.removeEventListener('newConversation', handleNewConversation);
     };
-  }, []);
+  }, [user]);
 
   const loadDefaultProject = async () => {
     try {
@@ -45,6 +51,8 @@ const Chat = () => {
 
   // Load a specific conversation when navigated to with state
   useEffect(() => {
+    if (needsEmailConfirmation(user)) return;
+
     const conversationId = location.state?.conversationId;
     if (conversationId) {
       loadConversation(conversationId);
@@ -67,14 +75,7 @@ const Chat = () => {
       const conversation = response.data.data;
 
       setCurrentConversation(conversation);
-      setMessages(
-        (conversation.messages || []).map((msg) => ({
-          role: msg.role,
-          content: msg.content,
-          timestamp: msg.timestamp,
-          isError: msg.isError,
-        }))
-      );
+      setMessages((conversation.messages || []).map(mapStoredMessage));
     } catch (error) {
       console.error('Failed to load conversation:', error);
       setCurrentConversation(null);
@@ -86,6 +87,7 @@ const Chat = () => {
 
   const handleSendMessage = async (message) => {
     if (!message || !message.trim()) return;
+    if (needsEmailConfirmation(user)) return { cancelled: true };
 
     if (!currentConversation) {
       // Create a new conversation if none exists yet
@@ -152,60 +154,26 @@ const Chat = () => {
 
   const getAIResponse = async (conversationId, userMessage, historyMessages = []) => {
     try {
-      // Use the provided historyMessages which includes the latest user message
-      const baseMessages = historyMessages;
-
-      // Build a compact context window to avoid sending extremely long histories.
-      // Gemini Flash has a huge context window, so we can afford to send more history
-      // to ensure accurate topic referencing and context preservation.
-      const maxChars = 30000;
-      let runningChars = 0;
-      const windowMessages = [];
-
-      for (let i = baseMessages.length - 1; i >= 0; i -= 1) {
-        const m = baseMessages[i];
-        const text = m?.content || '';
-        if (runningChars + text.length > maxChars && windowMessages.length > 0) {
-          break;
-        }
-        windowMessages.unshift(m);
-        runningChars += text.length;
-      }
-
-      // Ensure earliest user message (often where topic is stated) is present.
-      // This is crucial for maintaining the original project context.
-      const firstUserMessage = baseMessages.find((m) => m.role === 'user');
-      if (
-        firstUserMessage &&
-        !windowMessages.some((m) => m === firstUserMessage)
-      ) {
-        windowMessages.unshift(firstUserMessage);
-      }
-
-      const payloadMessages = windowMessages.map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
-
-      // Use backend AI chat endpoint via axios client (respects VITE_API_URL)
       const response = await aiAPI.chat({
-        messages: payloadMessages,
+        messages: toChatMessages(historyMessages),
+        projectId,
       });
 
-      const aiMessage = response.data?.data?.response;
+      const data = response.data?.data;
+      const aiMessage = data?.response;
       if (!aiMessage) return;
 
-      // Persist AI response on the conversation
       await conversationAPI.addMessage(conversationId, {
         role: 'assistant',
         content: aiMessage,
+        metadata: assistantMetadata(data),
       });
 
-      const assistantMessage = {
+      const assistantMessage = withChapterAction({
         role: 'assistant',
         content: aiMessage,
         timestamp: new Date().toISOString(),
-      };
+      }, data);
 
       // Update state with the assistant message. 
       // Important: we use the functional update to ensure we don't miss the user message 
@@ -217,7 +185,7 @@ const Chat = () => {
         ...prev,
         {
           role: 'assistant',
-          content: 'Sorry, I encountered an error. Please try again.',
+          content: error.response?.data?.message || 'Sorry, I encountered an error. Please try again.',
           timestamp: new Date().toISOString(),
           isError: true,
         },

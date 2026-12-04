@@ -275,7 +275,10 @@ const PublicNavbar = () => {
             <ul className="ml-4 hidden items-center xl:flex" role="menubar">
               {NAV_MENUS.map((menu) => {
                 if (menu.to) {
-                  const isCurrent = location.pathname === menu.to || location.pathname.startsWith(`${menu.to}/`);
+                  const matches = menu.match?.length ? menu.match : [menu.to];
+                  const isCurrent = matches.some(
+                    (path) => location.pathname === path || location.pathname.startsWith(`${path}/`),
+                  );
                   return (
                     <li key={menu.id} role="none" onMouseEnter={() => { cancelClose(); setOpenMenu(null); }}>
                       <SiteLink

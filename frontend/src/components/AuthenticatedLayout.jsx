@@ -1,13 +1,11 @@
 import { useState, useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
-import CompleteProfile from './CompleteProfile';
 import { useAuth } from '../context/AuthContext';
 import { SignInPromptProvider } from '../context/SignInPromptContext';
-import { needsProfileSetup } from '../utils/profile';
 
 const AuthenticatedLayout = ({ children }) => {
-  const { user, token, loading } = useAuth();
+  const { token, loading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -47,8 +45,6 @@ const AuthenticatedLayout = ({ children }) => {
     );
   }
 
-  const mainContent = needsProfileSetup(user) ? <CompleteProfile /> : children;
-
   return (
     <SignInPromptProvider>
     <div className="fixed inset-0 flex h-full w-full overflow-hidden bg-white dark:bg-neutral-950">
@@ -69,7 +65,7 @@ const AuthenticatedLayout = ({ children }) => {
 
         {/* Main content - full height for chat pages */}
         <div className="flex-1 flex flex-col min-h-0">
-          {mainContent}
+          {children}
         </div>
       </div>
     </div>

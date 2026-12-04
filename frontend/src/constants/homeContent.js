@@ -4,7 +4,7 @@ export const HOME_H1 = 'AI Final Year Project Assistant for Nigerian Students';
 
 export const HOME_HERO_CHIPS = [
   { label: 'Chat with FinalYearNG', action: 'chat' },
-  { label: 'Topic ideas', action: 'chat' },
+  { label: 'Topic ideas', action: 'route', to: '/final-year-project-topics' },
   { label: 'Chapter drafts', action: 'chat' },
   { label: 'Literature review', action: 'chat' },
   { label: 'Features', action: 'route', to: '/features' },
@@ -14,7 +14,7 @@ export const HOME_FEATURED_CARDS = [
   {
     tag: 'Topics',
     title: 'Project topics matched to your department, faculty and level.',
-    to: '/topics',
+    to: '/final-year-project-topics',
     art: 'from-[#f97316] via-[#ec4899] to-[#8b5cf6]',
     size: 'large',
   },

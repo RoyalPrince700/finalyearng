@@ -10,10 +10,11 @@ const {
   getConversationStats
 } = require('../controllers/conversationController');
 
-const { protect } = require('../middleware/auth');
+const { protect, requireVerifiedEmail } = require('../middleware/auth');
 
-// All conversation routes require authentication
+// All conversation routes require a confirmed email
 router.use(protect);
+router.use(requireVerifiedEmail);
 
 // Conversation CRUD routes
 router.route('/')

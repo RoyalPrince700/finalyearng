@@ -11,6 +11,7 @@ import {
   topicPath,
 } from '../src/constants/projectTopics.js';
 import { DEPARTMENT_INDEX_PATH, DEPARTMENTS } from '../src/constants/departmentPages.js';
+import { INDEXABLE_GENERATED } from '../src/constants/generatedTopicPages.js';
 import { UNIVERSITY_PAGES } from '../src/constants/universityPages.js';
 
 const EXISTING_LASTMOD = '2026-12-02';
@@ -129,6 +130,9 @@ const body = [
   ...DEPARTMENTS.map((department) =>
     urlEntry(department.path, { lastmod: TOPIC_LASTMOD, changefreq: 'weekly', priority: '0.8' }),
   ),
+  ...INDEXABLE_GENERATED.map((page) =>
+    urlEntry(page.canonical, { lastmod: TOPIC_LASTMOD, changefreq: 'weekly', priority: '0.7' }),
+  ),
   ...UNIVERSITY_PAGES.map((university) =>
     urlEntry(university.path, { lastmod: TOPIC_LASTMOD, changefreq: 'monthly', priority: '0.7' }),
   ),
@@ -146,5 +150,5 @@ ${body}
 const destination = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'sitemap.xml');
 writeFileSync(destination, xml);
 console.log(
-  `Wrote ${orderedPaths.length + hubPageCount + TOPIC_FIELDS.length + 1 + DEPARTMENTS.length + UNIVERSITY_PAGES.length + PROJECT_TOPICS.length} URLs to sitemap.xml`,
+  `Wrote ${orderedPaths.length + hubPageCount + TOPIC_FIELDS.length + 1 + DEPARTMENTS.length + INDEXABLE_GENERATED.length + UNIVERSITY_PAGES.length + PROJECT_TOPICS.length} URLs to sitemap.xml`,
 );

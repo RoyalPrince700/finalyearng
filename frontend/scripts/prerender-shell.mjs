@@ -107,9 +107,9 @@ const homeBody = (esc) => {
     <h2>Faculties and departments from ${universityCount}+ Nigerian universities.</h2>
     <p>Open your university for its faculties, departments and project topics. You can pick the same institution when you sign up so drafts match that context.</p>
     ${list(
-      UNIVERSITY_PAGES.map(
-        (university) => `<li><a href="${esc(university.path)}">${esc(university.name)}</a></li>`,
-      ),
+      [...UNIVERSITY_PAGES]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((university) => `<li><a href="${esc(university.path)}">${esc(university.name)}</a></li>`),
     )}
     <p><a href="/universities">Browse all ${universityCount} universities</a></p>
     <h2>From blank page to exported project in three steps.</h2>
@@ -295,14 +295,14 @@ const simpleArticle = (eyebrow, title, description, extra = '') => `<article>
 export const prerenderShell = ({ esc, renderDocument, writePage }) => {
   let count = 0;
 
-  const publish = (routePath, { title, description, keywords, jsonLd, body, schemaId }) => {
+  const publish = (routePath, { title, description, keywords, jsonLd, body, schemaId, robots = INDEX_ROBOTS, canonical }) => {
     assertSingleH1(body, routePath);
     const html = renderDocument({
       title,
       description,
       keywords,
-      canonical: `${SITE_URL}${routePath === '/' ? '/' : routePath}`,
-      robots: INDEX_ROBOTS,
+      canonical: canonical || `${SITE_URL}${routePath === '/' ? '/' : routePath}`,
+      robots,
       ogType: 'website',
       jsonLd,
       schemaId,
@@ -391,6 +391,22 @@ export const prerenderShell = ({ esc, renderDocument, writePage }) => {
     keywords: contact.keywords,
     jsonLd: webPage('/contact', contact.title, contact.description),
     body: contactBody(),
+  });
+
+  const generator = pageMeta('/project-topic-generator');
+  publish('/project-topic-generator', {
+    title: generator.title,
+    description: generator.description,
+    keywords: generator.keywords,
+    robots: 'noindex, follow',
+    canonical: `${SITE_URL}/final-year-project-topics`,
+    jsonLd: webPage('/final-year-project-topics', 'Final year project topics in Nigeria', generator.description),
+    body: simpleArticle(
+      'Project topics',
+      'Project topics for your department',
+      generator.description,
+      '<p><a href="/final-year-project-topics">Open final year project topics</a> to browse the catalogue or generate a set for your university, faculty and department.</p>',
+    ),
   });
 
   const signIn = pageMeta('/signin');

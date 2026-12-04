@@ -1484,6 +1484,12 @@ export const getTopicByPath = (slug) => topicByPathSlug.get(slug) || null;
 export const topicsByField = (fieldSlug) =>
   PROJECT_TOPICS.filter((topic) => topic.field === fieldSlug);
 
+export const trendingTopicsByField = (count = 3) =>
+  TOPIC_FIELDS.map((field) => ({
+    field,
+    topics: topicsByField(field.slug).slice(0, count),
+  })).filter((group) => group.topics.length > 0);
+
 export const fieldPath = (field) => `${TOPIC_INDEX_PATH}/field/${field.slug}`;
 
 export const topicPath = (topic) =>

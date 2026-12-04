@@ -135,7 +135,7 @@ If you did not create an account, you can ignore this email.
       ].join(''),
       buttonLabel: 'Confirm email',
       buttonUrl: confirmUrl,
-      note: 'If you did not create a FinalYearNG account, you can ignore this email.',
+      note: `This link opens ${escapeHtml(confirmUrl)}. If you did not create a FinalYearNG account, you can ignore this email.`,
     }),
   };
 };

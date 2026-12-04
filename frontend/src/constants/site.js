@@ -63,6 +63,14 @@ export const PUBLIC_PAGES = {
     keywords: 'FinalYearNG sign up, create project account, Nigerian final year project',
     index: true,
   },
+  '/project-topic-generator': {
+    title: 'Project Topic Generator for Nigerian Students | FinalYearNG',
+    description:
+      'Generate final year project topics from your university, faculty and department. Some topics are set in a local government near your campus.',
+    keywords:
+      'project topic generator, final year project topics Nigeria, university faculty department, local government project topic, FinalYearNG',
+    index: false,
+  },
   ...MARKETING_SEO,
   ...BLOG_SEO,
 };
