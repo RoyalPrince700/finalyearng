@@ -367,7 +367,7 @@ const Home = () => {
           </div>
 
           <div className="university-flow-mask mt-12 overflow-hidden">
-            <ul className="university-flow flex w-max gap-3 py-1 pl-4">
+            <ul className="university-flow gap-3 py-1 pl-4" aria-label="Universities">
               {universities.map((university) => (
                 <li key={university.slug} className="shrink-0">
                   <Link

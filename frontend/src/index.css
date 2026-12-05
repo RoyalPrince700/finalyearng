@@ -203,6 +203,9 @@
   }
 
   .university-flow {
+    display: flex;
+    width: max-content;
+    flex-wrap: nowrap;
     animation: university-flow 80s linear infinite;
   }
 
@@ -222,17 +225,21 @@
       animation: none;
     }
 
+    /* Keep a single-line strip; allow manual horizontal scroll instead of wrapping */
     .university-flow {
-      width: 100%;
-      max-width: 80rem;
-      margin-inline: auto;
-      flex-wrap: wrap;
-      justify-content: center;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       padding-inline: 1rem;
+      scrollbar-width: none;
+    }
+
+    .university-flow::-webkit-scrollbar {
+      display: none;
     }
 
     .university-flow-mask {
       mask-image: none;
+      overflow-x: auto;
     }
   }
 
