@@ -13,7 +13,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { LuBookOpen, LuFolderCheck, LuUser, LuUserCheck } from 'react-icons/lu';
 import { useTheme } from '../../context/ThemeContext';
 import {
   ACTIVITY_RANGES,
@@ -30,16 +29,16 @@ import {
   weekPulse,
 } from '../../utils/adminStats';
 
-const CHART_COLORS = ['#059669', '#7c3aed', '#d97706', '#0284c7', '#e11d48', '#0f766e'];
-const USER_COLOR = '#059669';
-const PROJECT_COLOR = '#7c3aed';
+const CHART_COLORS = ['#1d1d1f', '#059669', '#6e6e73', '#86868b', '#a1a1a6', '#d2d2d7'];
+const USER_COLOR = '#1d1d1f';
+const PROJECT_COLOR = '#059669';
 
 function useChartTheme() {
   const { isDark } = useTheme();
   return {
     isDark,
-    grid: isDark ? '#404040' : '#e8e8e8',
-    tick: isDark ? '#a3a3a3' : '#5f5f5f',
+    grid: isDark ? '#2a2a2a' : '#ececef',
+    tick: isDark ? '#a1a1a6' : '#6e6e73',
   };
 }
 
@@ -51,19 +50,23 @@ function ChartTooltip({ active, payload, label, isDark }) {
   const showTitle = title && !(rows.length === 1 && rows[0].name === title);
 
   return (
-    <div className={`rounded-xl border px-3 py-2 text-xs shadow-sm ${isDark ? 'border-neutral-700 bg-neutral-950 text-neutral-100' : 'border-neutral-200 bg-white text-neutral-900'}`}>
+    <div
+      className={`rounded-[12px] border px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${
+        isDark ? 'border-white/10 bg-neutral-900 text-neutral-100' : 'border-black/5 bg-white text-[#1d1d1f]'
+      }`}
+    >
       {showTitle ? <p className="mb-1 max-w-xs font-medium">{title}</p> : null}
       <div className="space-y-1">
         {rows.map((entry) => (
           <p key={`${entry.dataKey}-${entry.name}`} className="flex items-center justify-between gap-4">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[#6e6e73] dark:text-neutral-400">
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-1.5 w-1.5 rounded-full"
                 style={{ background: entry.color || entry.fill || USER_COLOR }}
               />
               {entry.name}
             </span>
-            <span className="tabular-nums">{entry.value}</span>
+            <span className="tabular-nums font-medium">{entry.value}</span>
           </p>
         ))}
       </div>
@@ -81,11 +84,11 @@ function CategoryTick({ x, y, payload, fill }) {
 
 function ChartCard({ title, description, action, children }) {
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <section className="admin-surface p-6">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">{title}</h3>
-          {description ? <p className="mt-1 text-sm text-neutral-500">{description}</p> : null}
+          <h3 className="text-[17px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white">{title}</h3>
+          {description ? <p className="mt-1 text-[13px] leading-5 text-[#6e6e73] dark:text-neutral-400">{description}</p> : null}
         </div>
         {action}
       </div>
@@ -96,7 +99,7 @@ function ChartCard({ title, description, action, children }) {
 
 function EmptyChart({ message = 'Nothing to chart yet.' }) {
   return (
-    <div className="flex h-[220px] items-center justify-center rounded-xl border border-dashed border-neutral-200 px-4 text-center text-sm text-neutral-500 dark:border-neutral-700">
+    <div className="flex h-[220px] items-center justify-center rounded-[14px] border border-dashed border-black/[0.08] px-4 text-center text-[13px] text-[#6e6e73] dark:border-white/10 dark:text-neutral-400">
       {message}
     </div>
   );
@@ -104,27 +107,24 @@ function EmptyChart({ message = 'Nothing to chart yet.' }) {
 
 function WeekDelta({ current, previous }) {
   if (current === 0 && previous === 0) {
-    return <p className="mt-2 text-xs text-neutral-500">None in the last 7 days</p>;
+    return <p className="admin-metric-detail">None in the last 7 days</p>;
   }
   const delta = percentDelta(current, previous);
-  const tone = current > previous ? 'text-emerald-600' : current < previous ? 'text-red-600' : 'text-neutral-500';
+  const tone = current > previous ? 'text-emerald-700 dark:text-emerald-400' : current < previous ? 'text-red-600' : 'text-[#6e6e73]';
   return (
-    <p className={`mt-2 text-xs font-medium ${tone}`}>
+    <p className={`mt-2 text-[12px] font-medium ${tone}`}>
       {current} new in the last 7 days
-      {delta === null ? '' : ` · ${delta > 0 ? '+' : ''}${delta}% vs the 7 days before`}
+      {delta === null ? '' : ` · ${delta > 0 ? '+' : ''}${delta}% vs prior week`}
     </p>
   );
 }
 
-function StatCard({ icon, iconClass, label, value, detail, children }) {
+function StatCard({ label, value, detail, children }) {
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
-      <div className="mb-4 flex items-center justify-between">
-        <div className={`rounded-2xl p-3 ${iconClass}`}>{icon}</div>
-      </div>
-      <p className="text-sm text-neutral-500">{label}</p>
-      <p className="text-3xl font-bold tabular-nums text-neutral-900 dark:text-white">{value}</p>
-      {detail ? <p className="mt-2 text-xs text-neutral-500">{detail}</p> : null}
+    <div className="admin-metric">
+      <p className="admin-metric-label">{label}</p>
+      <p className="admin-metric-value">{value}</p>
+      {detail ? <p className="admin-metric-detail">{detail}</p> : null}
       {children}
     </div>
   );
@@ -162,15 +162,15 @@ function DonutCard({ title, description, rows }) {
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
             {rows.map((row, index) => (
-              <li key={row.name} className="inline-flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300">
+              <li key={row.name} className="inline-flex items-center gap-2 text-[12px] text-[#6e6e73] dark:text-neutral-300">
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  className="h-1.5 w-1.5 rounded-full"
                   style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
                 />
                 <span>{row.name}</span>
-                <span className="tabular-nums text-neutral-500">{row.value}</span>
+                <span className="tabular-nums font-medium text-[#1d1d1f] dark:text-neutral-200">{row.value}</span>
               </li>
             ))}
           </ul>
@@ -238,35 +238,24 @@ export function AdminOverviewCharts({ users = [], projects = [] }) {
   const projectShare = users.length ? Math.round((withProject / users.length) * 100) : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={<LuUser className="h-6 w-6" />}
-          iconClass="bg-accent-100 text-accent-700"
-          label="Total users"
+          label="Users"
           value={users.length}
           detail={`${providers.google} Google · ${providers.email} email`}
         >
           <WeekDelta current={userWeek.current} previous={userWeek.previous} />
         </StatCard>
-        <StatCard
-          icon={<LuBookOpen className="h-6 w-6" />}
-          iconClass="bg-purple-100 text-purple-700"
-          label="Total projects"
-          value={projects.length}
-        >
+        <StatCard label="Projects" value={projects.length}>
           <WeekDelta current={projectWeek.current} previous={projectWeek.previous} />
         </StatCard>
         <StatCard
-          icon={<LuUserCheck className="h-6 w-6" />}
-          iconClass="bg-sky-100 text-sky-700"
           label="Verified emails"
           value={verified}
           detail={users.length ? `${verifiedShare}% of accounts` : 'No accounts yet'}
         />
         <StatCard
-          icon={<LuFolderCheck className="h-6 w-6" />}
-          iconClass="bg-orange-100 text-orange-700"
           label="Users with a project"
           value={withProject}
           detail={users.length ? `${projectShare}% have started one` : 'No accounts yet'}
@@ -277,18 +266,14 @@ export function AdminOverviewCharts({ users = [], projects = [] }) {
         title="Signups and new projects"
         description="New accounts and projects created in the selected period."
         action={(
-          <div className="flex rounded-full border border-neutral-200 p-1 dark:border-neutral-700" role="group" aria-label="Chart range">
+          <div className="admin-seg" role="group" aria-label="Chart range">
             {ACTIVITY_RANGES.map((range) => (
               <button
                 key={range.id}
                 type="button"
                 aria-pressed={rangeId === range.id}
                 onClick={() => setRangeId(range.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  rangeId === range.id
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
-                    : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
-                }`}
+                className={`admin-seg-btn ${rangeId === range.id ? 'admin-seg-btn-active' : ''}`}
               >
                 {range.label}
               </button>
@@ -307,31 +292,31 @@ export function AdminOverviewCharts({ users = [], projects = [] }) {
               <XAxis dataKey="label" tick={{ fill: theme.tick, fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={24} />
               <YAxis allowDecimals={false} tick={{ fill: theme.tick, fontSize: 12 }} axisLine={false} tickLine={false} width={36} domain={[0, (max) => Math.max(1, Math.ceil(max))]} />
               <Tooltip content={<ChartTooltip isDark={theme.isDark} />} />
-              <Area type="linear" dataKey="users" name="New users" stroke={USER_COLOR} fill={USER_COLOR} fillOpacity={0.16} strokeWidth={2} dot={false} />
-              <Area type="linear" dataKey="projects" name="New projects" stroke={PROJECT_COLOR} fill={PROJECT_COLOR} fillOpacity={0.12} strokeWidth={2} dot={false} />
+              <Area type="linear" dataKey="users" name="New users" stroke={USER_COLOR} fill={USER_COLOR} fillOpacity={0.08} strokeWidth={2} dot={false} />
+              <Area type="linear" dataKey="projects" name="New projects" stroke={PROJECT_COLOR} fill={PROJECT_COLOR} fillOpacity={0.1} strokeWidth={2} dot={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-neutral-600 dark:text-neutral-300">
+        <div className="mt-4 flex flex-wrap items-center gap-5 text-[12px] text-[#6e6e73] dark:text-neutral-400">
           <span className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full" style={{ background: USER_COLOR }} />
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: USER_COLOR }} />
             New users
           </span>
           <span className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full" style={{ background: PROJECT_COLOR }} />
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: PROJECT_COLOR }} />
             New projects
           </span>
-          {activityTotal === 0 ? <span className="text-neutral-500">No signups or projects in this range.</span> : null}
+          {activityTotal === 0 ? <span>No signups or projects in this range.</span> : null}
         </div>
       </ChartCard>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <DonutCard title="Users by role" description="Who holds each account type." rows={roles} />
         <DonutCard title="How far projects have gone" description="Outline and chapter content, not just a saved topic." rows={stages} />
         <DonutCard title="Accounts that started work" description="Users with at least one project." rows={ownership} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <RankCard
           title="Users by university"
           description={`${universities.length} universities on accounts.`}
@@ -345,8 +330,8 @@ export function AdminOverviewCharts({ users = [], projects = [] }) {
           description={`${faculties.length} faculties on accounts.`}
           rows={toChartRows(faculties, 8)}
           seriesName="Users"
-          color="#0284c7"
-          footnote={faculties.length > 8 ? `Showing the 8 largest of ${faculties.length}. Open Faculties & Depts for the full list.` : null}
+          color={PROJECT_COLOR}
+          footnote={faculties.length > 8 ? `Showing the 8 largest of ${faculties.length}. Open Faculties for the full list.` : null}
         />
       </div>
     </div>
@@ -371,13 +356,13 @@ export function AdminDirectoryCharts({ users = [], projects = [] }) {
   ]).size;
 
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <RankCard
         title="Largest faculties"
         description="Accounts grouped by the faculty on the profile."
         rows={facultyChart}
         seriesName="Users"
-        color="#0284c7"
+        color={USER_COLOR}
         footnote={faculties.length > facultyChart.length ? `Showing ${facultyChart.length} of ${faculties.length}. The full list is below.` : null}
       />
       <ChartCard
@@ -412,17 +397,17 @@ export function AdminDirectoryCharts({ users = [], projects = [] }) {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-3 flex flex-wrap gap-4 text-xs text-neutral-600 dark:text-neutral-300">
+            <div className="mt-4 flex flex-wrap gap-5 text-[12px] text-[#6e6e73] dark:text-neutral-400">
               <span className="inline-flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full" style={{ background: USER_COLOR }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: USER_COLOR }} />
                 Users
               </span>
               <span className="inline-flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full" style={{ background: PROJECT_COLOR }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: PROJECT_COLOR }} />
                 Projects
               </span>
               {departmentTotal > departmentRows.length ? (
-                <span className="text-neutral-500">Showing {departmentRows.length} of {departmentTotal}.</span>
+                <span>Showing {departmentRows.length} of {departmentTotal}.</span>
               ) : null}
             </div>
           </>

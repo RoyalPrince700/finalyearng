@@ -57,6 +57,39 @@ const printSummary = (summary) => {
     limit: summary.deepseekQuota.limit,
     remaining: summary.deepseekQuota.remaining
   }]);
+
+  console.log('Top users by tokens');
+  if (!summary.byUser?.length) {
+    console.log('No user-attributed usage yet.');
+  } else {
+    console.table(summary.byUser.slice(0, 15).map((row) => ({
+      rank: row.rank,
+      name: row.name,
+      email: row.email,
+      requests: row.requests,
+      totalTokens: row.totalTokens,
+      inputTokens: row.inputTokens,
+      outputTokens: row.outputTokens
+    })));
+  }
+
+  console.log('Topic generator: local bank vs AI');
+  const topic = summary.topicGenerator;
+  if (!topic) {
+    console.log('No topic-generator stats.');
+  } else {
+    console.table([{
+      bankServings: topic.bank.servings,
+      bankTopics: topic.bank.topicsReturned,
+      bankSharePercent: topic.comparison.bankSharePercent,
+      aiRequests: topic.ai.requests,
+      aiTokens: topic.ai.totalTokens,
+      aiSharePercent: topic.comparison.aiSharePercent
+    }]);
+    if (topic.ai.byTaskType.length) {
+      console.table(topic.ai.byTaskType);
+    }
+  }
 };
 
 const run = async () => {

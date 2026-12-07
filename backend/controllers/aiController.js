@@ -1,4 +1,4 @@
-const { generateTopics, generateChapter, generatePreliminaryPages, chatReview, generateWithFallback, supplementGapTopics, buildChapterBrief } = require('../services/aiService');
+const { generateTopics, generateChapter, generatePreliminaryPages, chatReview, generateWithFallback, supplementGapTopics, buildChapterBrief, reviseImportedChapter } = require('../services/aiService');
 const {
   resolveChapterIntent,
   selectChapter,
@@ -10,8 +10,15 @@ const {
   backfillStoredBriefs,
   chapterOneBrief,
   earlierChapterSummaries,
+  formatChapter1SummaryForPrompt,
   isPlanningRequest,
-  normalizeText
+  normalizeText,
+  resolveEditChapter,
+  excerptForEdit,
+  applyChapterReplacements,
+  parseRevisePayload,
+  CHAPTER_TITLES,
+  wordList
 } = require('../services/chapterFlow');
 const {
   prepareChapterOneAlignment,
@@ -20,10 +27,36 @@ const {
 } = require('../services/topicAlignment');
 const { respondIfQuotaError } = require('../services/aiQuota');
 const { buildProjectOutline, formatOutlineChatReply } = require('../services/outlineCache');
+const { formatGeoContextForPrompt } = require('../utils/geoContext');
+const {
+  aggregateSurveyResults,
+  formatSurveyResultsForPrompt
+} = require('../services/surveyService');
+const {
+  syncSurveyFromChapterThree,
+  questionnaireCard
+} = require('./surveyController');
 const Project = require('../models/Project');
+const Survey = require('../models/Survey');
+const SurveyResponse = require('../models/SurveyResponse');
+const AiRequestLog = require('../models/AiRequestLog');
 
 const resolveDepartment = (project, user, fallback = '') =>
   String(project?.department || user?.department || fallback || '').trim();
+
+const loadSurveyResultsSummary = async (project) => {
+  if (!project?._id) return '';
+  try {
+    const survey = await Survey.findOne({ project: project._id, user: project.user });
+    if (!survey) return '';
+    const responses = await SurveyResponse.find({ survey: survey._id }).select('answers');
+    if (!responses.length) return '';
+    return formatSurveyResultsForPrompt(aggregateSurveyResults(survey, responses));
+  } catch (error) {
+    console.error('Failed to load survey results for chapter prompt:', error.message);
+    return '';
+  }
+};
 
 const persistAlignmentPrompt = async (project, lastUserMessage, responseText) => {
   if (!project || !lastUserMessage) return;
@@ -90,7 +123,7 @@ const generateProjectTopics = async (req, res) => {
 // @access  Private
 const generateProjectChapter = async (req, res) => {
   try {
-    const { topic, chapterNumber, department, studySettingPreference, customStudySetting } = req.body;
+    const { topic, chapterNumber, department, studySettingPreference, customStudySetting, projectId } = req.body;
 
     // Validation
     if (!topic || !chapterNumber || !department) {
@@ -113,11 +146,22 @@ const generateProjectChapter = async (req, res) => {
 
     let savedProject = null;
     try {
-      savedProject = await Project.findOne({ user: req.user.id, topic: String(topic).trim() }).sort({ updatedAt: -1 });
+      if (projectId) {
+        savedProject = await Project.findOne({ _id: projectId, user: req.user.id });
+      }
+      if (!savedProject) {
+        savedProject = await Project.findOne({ user: req.user.id, topic: String(topic).trim() }).sort({ updatedAt: -1 });
+      }
     } catch (lookupError) {
       console.error('Chapter context lookup failed:', lookupError);
     }
-    if (savedProject) backfillStoredBriefs(savedProject);
+    if (savedProject && backfillStoredBriefs(savedProject)) {
+      try {
+        await savedProject.save();
+      } catch (saveError) {
+        console.error('Failed to store Chapter 1 anchor before generation:', saveError);
+      }
+    }
 
     const profileDepartment = resolveDepartment(savedProject, req.user, department);
     let alignmentRule = '';
@@ -166,14 +210,45 @@ const generateProjectChapter = async (req, res) => {
       alignmentRule = alignment.instruction || '';
     }
 
-    const chapterContent = await generateChapter({
+    const surveyResultsSummary = chapterNum === 4
+      ? await loadSurveyResultsSummary(savedProject)
+      : '';
+
+    let chapterContent = await generateChapter({
       topic,
       chapterNumber: chapterNum,
       department: profileDepartment || department,
+      domain: savedProject?.domain || req.body.domain || '',
+      geoContext: savedProject?.geoContext || req.body.geoContext,
+      chapter1Summary: savedProject?.chapter1Summary,
+      surveyResultsSummary,
       chapters: savedProject?.chapters || [],
       alignmentRule
     });
     const brief = await buildChapterBrief(chapterContent, chapterNum);
+
+    if (savedProject) {
+      try {
+        applyChapterToProject(savedProject, chapterNum, chapterContent, brief);
+        await savedProject.save();
+      } catch (saveError) {
+        console.error('Failed to store generated chapter:', saveError);
+      }
+    }
+
+    const anchor = chapterNum === 1 ? savedProject?.chapter1Summary : null;
+    const numbered = (items) => (Array.isArray(items) ? items : [])
+      .map((item, index) => `${index + 1}. ${item}`)
+      .join('\n');
+
+    let questionnaire = null;
+    if (chapterNum === 3 && savedProject) {
+      try {
+        questionnaire = questionnaireCard(await syncSurveyFromChapterThree(savedProject));
+      } catch (surveyError) {
+        console.error('Failed to prepare Chapter 3 questionnaire:', surveyError.message);
+      }
+    }
 
     res.json({
       success: true,
@@ -183,8 +258,12 @@ const generateProjectChapter = async (req, res) => {
         content: chapterContent,
         wordCount: chapterContent.split(' ').length,
         summary: brief.summary,
-        objectives: brief.objectives || '',
-        researchQuestions: brief.researchQuestions || ''
+        objectives: anchor?.objectives?.length ? numbered(anchor.objectives) : (brief.objectives || ''),
+        researchQuestions: anchor?.researchQuestions?.length ? numbered(anchor.researchQuestions) : (brief.researchQuestions || ''),
+        hypotheses: anchor?.hypotheses?.length ? numbered(anchor.hypotheses) : '',
+        chapter1Summary: anchor || undefined,
+        questionnaire,
+        saved: Boolean(savedProject)
       }
     });
   } catch (error) {
@@ -375,17 +454,36 @@ const runSingleChapterTurn = async ({ project, intent, lastUserMessage, user }) 
   }
 
   console.log(`Writing only Chapter ${chapterNumber} (${intent.type})`);
-  backfillStoredBriefs(project);
-  const chapterContent = await generateChapter({
+  if (backfillStoredBriefs(project)) {
+    try {
+      await project.save();
+    } catch (error) {
+      console.error('Failed to store Chapter 1 anchor before generation:', error);
+    }
+  }
+  const surveyResultsSummary = chapterNumber === 4
+    ? await loadSurveyResultsSummary(project)
+    : '';
+  let chapterContent = await generateChapter({
     topic: project.topic,
     chapterNumber,
     department,
+    domain: project.domain || '',
+    geoContext: project.geoContext,
+    chapter1Summary: project.chapter1Summary,
+    surveyResultsSummary,
     chapters: project.chapters || [],
     alignmentRule
   });
   const brief = await buildChapterBrief(chapterContent, chapterNumber);
 
   applyChapterToProject(project, chapterNumber, chapterContent, brief);
+  try {
+    await project.save();
+  } catch (error) {
+    console.error('Failed to store generated chapter:', error);
+  }
+
   const follow = continuationFor(chapterNumber, savedChapterNumbers(project));
   const responseText = `${String(chapterContent || '').trim()}\n\n${follow.note}`;
 
@@ -413,6 +511,15 @@ const runSingleChapterTurn = async ({ project, intent, lastUserMessage, user }) 
     console.error('Failed to save chapter step:', error);
   }
 
+  let questionnaire = null;
+  if (chapterNumber === 3) {
+    try {
+      questionnaire = questionnaireCard(await syncSurveyFromChapterThree(project));
+    } catch (error) {
+      console.error('Failed to copy Chapter 3 questionnaire:', error.message);
+    }
+  }
+
   return {
     success: true,
     message: 'Chapter generated successfully via chat',
@@ -421,7 +528,8 @@ const runSingleChapterTurn = async ({ project, intent, lastUserMessage, user }) 
       timestamp,
       chapterNumber,
       nextChapter: follow.nextChapter,
-      continuationLabel: follow.continuationLabel
+      continuationLabel: follow.continuationLabel,
+      questionnaire
     }
   };
 };
@@ -461,10 +569,17 @@ const aiChatReview = async (req, res) => {
         }
         const brief = chapterOneBrief(project.chapters);
         const summaries = earlierChapterSummaries(project.chapters, 6);
+        const geoBlock = formatGeoContextForPrompt(project.geoContext);
+        const chapter1Blueprint = formatChapter1SummaryForPrompt(project.chapter1Summary);
         const projectInfo = [
-          `User's Current Project:\nTopic: "${project.topic}"\nDepartment: "${project.department}"`,
-          brief.objectives ? `Chapter 1 objectives:\n${brief.objectives}` : '',
-          brief.researchQuestions ? `Chapter 1 research questions:\n${brief.researchQuestions}` : '',
+          [
+            `User's Current Project:\nTopic: "${project.topic}"\nDepartment: "${project.department}"`,
+            project.domain ? `Domain: "${project.domain}"` : ''
+          ].filter(Boolean).join('\n'),
+          geoBlock,
+          chapter1Blueprint,
+          !chapter1Blueprint && brief.objectives ? `Chapter 1 objectives:\n${brief.objectives}` : '',
+          !chapter1Blueprint && brief.researchQuestions ? `Chapter 1 research questions:\n${brief.researchQuestions}` : '',
           summaries.length ? `Completed chapter summaries:\n${summaries.join('\n')}` : ''
         ].filter(Boolean).join('\n\n');
         fullContext = `${projectInfo}\n\n${fullContext}`;
@@ -611,11 +726,25 @@ const aiChatTopicGeneration = async (req, res) => {
 
     // Get user information for context
     const user = req.user;
+    const areas = Array.isArray(req.body.areas)
+      ? req.body.areas.map((area) => clip(area, 80)).filter(Boolean).slice(0, 6)
+      : [];
+    const institutions = Array.isArray(req.body.institutions)
+      ? req.body.institutions.map((place) => clip(place, 120)).filter(Boolean).slice(0, 4)
+      : [];
+    const localTopics = Array.isArray(req.body.localTopics)
+      ? req.body.localTopics.map((title) => clip(title, 220)).filter((title) => title.length > 12).slice(0, 8)
+      : [];
     const userContext = {
       name: user.name || 'Student',
       university: user.university || 'Not specified',
       faculty: user.faculty || 'Not specified',
-      department: user.department || 'Not specified'
+      department: user.department || 'Not specified',
+      state: clip(req.body.state, 80) || '',
+      hostCity: clip(req.body.hostCity, 80) || '',
+      areas,
+      institutions,
+      localTopics
     };
 
     // Use specialized topic generation chat service
@@ -644,6 +773,7 @@ const aiChatTopicGeneration = async (req, res) => {
 };
 
 const gapHits = new Map();
+const bankHits = new Map();
 
 const clientIp = (req) => {
   const forwarded = req.headers['x-forwarded-for'];
@@ -666,7 +796,55 @@ const allowGapCall = (ip) => {
   return true;
 };
 
+const allowBankHit = (actor) => {
+  const now = Date.now();
+  const recent = (bankHits.get(actor) || []).filter((time) => now - time < 60 * 60 * 1000);
+  if (recent.length >= 120) {
+    bankHits.set(actor, recent);
+    return false;
+  }
+  recent.push(now);
+  if (bankHits.size > 8000) bankHits.clear();
+  bankHits.set(actor, recent);
+  return true;
+};
+
 const clip = (value, max) => String(value || '').trim().slice(0, max);
+
+// @desc    Record a local topic-bank serve (0 AI tokens)
+// @route   POST /api/ai/topics/bank
+// @access  Public (optional auth), rate limited
+const logTopicBankServe = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.user?._id || null;
+    const actor = userId ? `user:${userId}` : `ip:${clientIp(req)}`;
+    if (!allowBankHit(actor)) {
+      return res.status(429).json({
+        success: false,
+        message: 'Topic bank telemetry is rate limited for this client'
+      });
+    }
+
+    const topicCount = Math.max(0, Math.min(40, Number(req.body?.topicCount) || 0));
+    await AiRequestLog.create({
+      ...(userId ? { user: userId } : {}),
+      provider_used: 'bank',
+      input_tokens: 0,
+      output_tokens: topicCount,
+      cached_tokens: 0,
+      status: 'success',
+      taskType: 'TOPIC_BANK'
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Topic bank log error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to record topic bank usage'
+    });
+  }
+};
 
 // @desc    Fill a few topics the local bank does not cover
 // @route   POST /api/ai/topics/gap
@@ -691,13 +869,21 @@ const supplementProjectTopics = async (req, res) => {
     const areas = Array.isArray(req.body.areas)
       ? req.body.areas.map((area) => clip(area, 80)).filter(Boolean).slice(0, 6)
       : [];
+    const institutions = Array.isArray(req.body.institutions)
+      ? req.body.institutions.map((place) => clip(place, 120)).filter(Boolean).slice(0, 4)
+      : [];
+    const localTopics = Array.isArray(req.body.localTopics)
+      ? req.body.localTopics.map((title) => clip(title, 220)).filter((title) => title.length > 12).slice(0, 8)
+      : [];
     const topics = await supplementGapTopics({
       department,
       faculty: clip(req.body.faculty, 160),
       university: clip(req.body.university, 180),
       focus,
       state: clip(req.body.state, 80),
-      areas
+      areas,
+      institutions,
+      localTopics
     });
 
     res.json({
@@ -712,6 +898,206 @@ const supplementProjectTopics = async (req, res) => {
       message: 'Gemini could not add topics'
     });
   }
+};
+
+const asksToShrink = (text) => /\b(shorten|condense|cut|reduce|remove|delete|trim|brief)\b/.test(normalizeText(text));
+
+const chapterRecord = (project, chapterNumber) =>
+  (project?.chapters || []).find((chapter) => Number(chapter?.chapterNumber) === chapterNumber);
+
+// @desc    Edit one chapter the student already added
+// @route   POST /api/ai/revise
+// @access  Private
+const aiReviseChapter = async (req, res) => {
+  try {
+    const message = String(req.body.message || '').replace(/\s+/g, ' ').trim();
+    const projectId = req.body.projectId;
+    const hintedChapter = Number(req.body.chapterNumber);
+
+    if (!message) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tell me what to edit.'
+      });
+    }
+
+    if (!projectId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Save a chapter before asking for an edit.'
+      });
+    }
+
+    const project = await Project.findOne({ _id: projectId, user: req.user.id });
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    const chapterNumber = resolveEditChapter(message, hintedChapter);
+    const timestamp = new Date();
+
+    if (!chapterNumber) {
+      const response = 'Tell me which chapter to edit. For example: In Chapter 2, tighten the empirical review. You can also open a chapter on the left and I will edit that one.';
+      return res.json({
+        success: true,
+        message: 'Chapter not specified',
+        data: { response, timestamp, updated: false }
+      });
+    }
+
+    const chapter = chapterRecord(project, chapterNumber);
+    const stored = String(chapter?.content || '').trim();
+    if (stored.length < 40) {
+      const response = `Add Chapter ${chapterNumber} first, then tell me what to change. Paste the text or upload a .txt or Word file.`;
+      return res.json({
+        success: true,
+        message: 'Chapter not added',
+        data: { response, timestamp, updated: false, chapterNumber }
+      });
+    }
+
+    const mentioned = listedChapterNumbers(message).filter((number) => number !== chapterNumber);
+    const contextNote = mentioned.map((number) => {
+      const related = chapterRecord(project, number);
+      if (!related) return '';
+      const summary = String(related.summary || related.content || '').replace(/\s+/g, ' ').trim().slice(0, 700);
+      return summary ? `Chapter ${number} is already saved. Use it only as context. Do not edit it.\n${summary}` : '';
+    }).filter(Boolean).join('\n\n');
+
+    const excerpt = excerptForEdit(stored, message);
+    let payload;
+    try {
+      const raw = await reviseImportedChapter({
+        topic: project.topic,
+        department: resolveDepartment(project, req.user, project.department),
+        chapterNumber,
+        title: chapter.title || `Chapter ${chapterNumber}: ${CHAPTER_TITLES[chapterNumber] || ''}`,
+        content: excerpt.text,
+        instruction: message,
+        contextNote,
+        trimmed: excerpt.trimmed
+      });
+      payload = parseRevisePayload(raw);
+    } catch (error) {
+      if (error?.name === 'AiQuotaError') throw error;
+      console.error('Chapter revise failed:', error.message);
+      const response = 'I could not apply that edit. Name the heading or paste the sentence you want changed.';
+      return res.json({
+        success: true,
+        message: 'Chapter edit was not applied',
+        data: { response, timestamp, updated: false, chapterNumber }
+      });
+    }
+
+    const removable = asksToShrink(message);
+    const replacements = payload.replacements.filter((item) => removable || String(item.replace || '').trim());
+    const result = applyChapterReplacements(stored, replacements);
+    const originalWords = wordList(stored).length;
+    const nextWords = wordList(result.content).length;
+    const tooSmall = !removable && originalWords > 80 && nextWords < Math.floor(originalWords * 0.7);
+
+    if (!result.applied || tooSmall || result.content.trim().length < 40) {
+      const response = excerpt.trimmed
+        ? `I did not change Chapter ${chapterNumber}. That chapter is long, so name the heading or paste the sentence you want changed.`
+        : `I did not change Chapter ${chapterNumber}. Name the heading or the sentence you want changed, and I will edit only that part.`;
+      project.chatHistory.push({
+        role: 'user',
+        content: message.slice(0, 4000),
+        chapterNumber,
+        kind: 'revision',
+        timestamp
+      });
+      project.chatHistory.push({
+        role: 'assistant',
+        content: response,
+        chapterNumber,
+        kind: 'revision',
+        timestamp
+      });
+      await project.save();
+      return res.json({
+        success: true,
+        message: 'Chapter edit was not applied',
+        data: { response, timestamp, updated: false, chapterNumber }
+      });
+    }
+
+    applyChapterToProject(project, chapterNumber, result.content, {});
+    const saved = chapterRecord(project, chapterNumber);
+    let responseText = payload.note || `Updated Chapter ${chapterNumber}. I changed only the part you asked about.`;
+    if (result.missed.length) {
+      responseText += ` ${result.missed.length === 1 ? 'One passage did not match' : `${result.missed.length} passages did not match`}, so that part stays as you wrote it.`;
+    }
+    responseText += ` Chapter ${chapterNumber} now has ${saved?.wordCount || nextWords} words.`;
+
+    project.chatHistory.push({
+      role: 'user',
+      content: message.slice(0, 4000),
+      chapterNumber,
+      kind: 'revision',
+      timestamp
+    });
+    project.chatHistory.push({
+      role: 'assistant',
+      content: responseText,
+      chapterNumber,
+      kind: 'revision',
+      timestamp
+    });
+    await project.save();
+
+    let questionnaire = null;
+    if (chapterNumber === 3) {
+      try {
+        questionnaire = questionnaireCard(await syncSurveyFromChapterThree(project));
+      } catch (error) {
+        console.error('Failed to refresh Chapter 3 questionnaire after edit:', error.message);
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'Chapter updated',
+      data: {
+        response: responseText,
+        timestamp,
+        updated: true,
+        chapterNumber,
+        totalWordCount: project.totalWordCount,
+        chapter1Summary: chapterNumber === 1 ? project.chapter1Summary : undefined,
+        chapter: {
+          chapterNumber,
+          title: saved.title,
+          content: saved.content,
+          wordCount: saved.wordCount,
+          summary: saved.summary
+        }
+      },
+      questionnaire
+    });
+  } catch (error) {
+    console.error('AI revise error:', error);
+    if (respondIfQuotaError(res, error)) return;
+    res.status(500).json({
+      success: false,
+      message: 'Failed to edit the chapter',
+      error: error.message
+    });
+  }
+};
+
+const listedChapterNumbers = (text) => {
+  const numbers = [];
+  const matches = normalizeText(text).matchAll(/\b(?:chapter|section)\s+([1-5]|one|two|three|four|five)\b/g);
+  for (const match of matches) {
+    const word = match[1];
+    const number = { one: 1, two: 2, three: 3, four: 4, five: 5 }[word] || Number(word);
+    if (number >= 1 && number <= 5 && !numbers.includes(number)) numbers.push(number);
+  }
+  return numbers;
 };
 
 // @desc    Get available AI models
@@ -752,7 +1138,9 @@ module.exports = {
   generateProjectPreliminaryPages,
   generateProjectOutline,
   aiChatReview,
+  aiReviseChapter,
   aiChatTopicGeneration,
+  logTopicBankServe,
   supplementProjectTopics,
   getAIModels
 };

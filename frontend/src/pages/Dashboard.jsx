@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import ChatUI from '../components/ChatUI';
 import { conversationAPI, projectAPI, aiAPI } from '../api/api';
-import { assistantMetadata, mapStoredMessage, toChatMessages, withChapterAction } from '../utils/chapterFlow';
+import { assistantMetadata, mapStoredMessage, noteQuestionnaireFromChapter, toChatMessages, withChapterAction } from '../utils/chapterFlow';
 import { useAuth } from '../context/AuthContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
 import { clearChatStarter, readChatStarter, saveChatStarter } from '../utils/chatStarter';
 import { needsEmailConfirmation } from '../utils/profile';
 import { readQuotaError } from '../utils/aiQuota';
+import { titleCaseWords } from '../utils/titleCase';
 
 const starterJobs = new Map();
 let pendingStarter = '';
@@ -18,7 +19,7 @@ const runStarterChat = (message) => {
 
   const job = (async () => {
     const response = await conversationAPI.createConversation({
-      title: message.substring(0, 50) + (message.length > 50 ? '...' : ''),
+      title: titleCaseWords(message.substring(0, 50) + (message.length > 50 ? '...' : '')),
       type: 'general',
       initialMessage: { role: 'user', content: message },
     });
@@ -213,7 +214,7 @@ const Dashboard = () => {
       // Create a new conversation if none exists yet
       try {
         const response = await conversationAPI.createConversation({
-          title: message.substring(0, 50) + (message.length > 50 ? '...' : ''),
+          title: titleCaseWords(message.substring(0, 50) + (message.length > 50 ? '...' : '')),
           type: 'general',
           initialMessage: {
             role: 'user',
@@ -285,6 +286,7 @@ const Dashboard = () => {
       const data = response.data?.data;
       const aiMessage = data?.response;
       if (!aiMessage) return undefined;
+      noteQuestionnaireFromChapter(data);
 
       await conversationAPI.addMessage(conversationId, {
         role: 'assistant',
@@ -298,6 +300,7 @@ const Dashboard = () => {
           role: 'assistant',
           content: aiMessage,
           timestamp: new Date().toISOString(),
+          questionnaire: data?.questionnaire?.questions?.length ? data.questionnaire : undefined,
         }, data),
       ]);
       return undefined;

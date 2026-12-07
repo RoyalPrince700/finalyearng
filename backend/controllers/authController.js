@@ -11,6 +11,7 @@ const {
   sendConfirmEmail,
   sendForgotPasswordEmail
 } = require('../mailtrap/mailer');
+const { sanitizeGeoContext } = require('../utils/geoContext');
 
 const CONFIRM_EMAIL_TTL_MS = 24 * 60 * 60 * 1000;
 const RESET_PASSWORD_TTL_MS = 60 * 60 * 1000;
@@ -76,11 +77,13 @@ const register = async (req, res) => {
 
     if (projectTopic) {
       try {
+        const geoContext = sanitizeGeoContext(req.body.geoContext);
         await Project.create({
           user: user._id,
           title: projectTopic,
           topic: projectTopic,
           department,
+          ...(geoContext ? { geoContext } : {}),
           chapters: [],
           chatHistory: [],
           status: 'draft'

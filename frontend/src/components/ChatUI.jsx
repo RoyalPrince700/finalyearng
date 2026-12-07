@@ -2,13 +2,17 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { aiAPI } from '../api/api';
 import SaveContentModal from './SaveContentModal';
-import { handleDownloadDocx, handleDownloadPdf } from '../utils/downloadUtils';
+import GenerationProgressCard from './GenerationProgressCard';
+import BackgroundActivityPill from './BackgroundActivityPill';
+import { buildDownloadBasename, handleDownloadDocx, handleDownloadPdf } from '../utils/downloadUtils';
 import { LuArrowUp, LuArrowUpRight, LuPlus } from 'react-icons/lu';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
 import { BrandMark } from './brand/Logo';
-import { toChatMessages, withChapterAction } from '../utils/chapterFlow';
+import { noteQuestionnaireFromChapter, toChatMessages, withChapterAction } from '../utils/chapterFlow';
 import { readQuotaError } from '../utils/aiQuota';
+import { resolveGenerationTask } from '../utils/generationProgress';
+import ChapterQuestionnaireReveal from './ChapterQuestionnaireReveal';
 
 const heroChips = [
   { label: 'Chat with FinalYearNG' },
@@ -20,6 +24,7 @@ const heroChips = [
 
 const ChatUI = ({
   projectId,
+  projectName = '',
   chapterNumber = 0,
   initialMessages,
   onContentUpdate,
@@ -27,6 +32,7 @@ const ChatUI = ({
   onSendMessage,
   customChatHandler,
   placeholder = 'Ask anything',
+  taskMode = '',
   promptExamples = CHAT_PROMPT_EXAMPLES,
   variant = 'default',
   showHeader = true,
@@ -38,6 +44,8 @@ const ChatUI = ({
   const [inputMessage, setInputMessage] = useState('');
   const [inputFocused, setInputFocused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [generationTask, setGenerationTask] = useState(null);
+  const [activeStepLabel, setActiveStepLabel] = useState('');
   const [hasError, setHasError] = useState(false);
   const [quotaBanner, setQuotaBanner] = useState(null);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
@@ -87,7 +95,12 @@ const ChatUI = ({
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, isLoading, activeStepLabel]);
+
+  const clearGenerationProgress = () => {
+    setGenerationTask(null);
+    setActiveStepLabel('');
+  };
 
   const submitText = async (rawText) => {
     const text = String(rawText || '').trim();
@@ -100,9 +113,12 @@ const ChatUI = ({
       timestamp: new Date()
     };
 
+    const task = resolveGenerationTask(text, chapterNumber, taskMode);
     setMessages(prev => [...prev, userMessage]);
     setInputMessage('');
     setIsLoading(true);
+    setGenerationTask(task);
+    setActiveStepLabel(task.steps[0] || task.shortLabel);
     setHasError(false);
 
     try {
@@ -136,10 +152,12 @@ const ChatUI = ({
           if (!payload.response) {
             throw new Error('Empty AI response');
           }
+          noteQuestionnaireFromChapter(payload);
           aiMessage = withChapterAction({
             role: 'assistant',
             content: payload.response,
-            timestamp: new Date()
+            timestamp: new Date(),
+            questionnaire: payload.questionnaire?.questions?.length ? payload.questionnaire : undefined
           }, payload);
         }
 
@@ -168,6 +186,7 @@ const ChatUI = ({
     } finally {
       sendingRef.current = false;
       setIsLoading(false);
+      clearGenerationProgress();
     }
   };
 
@@ -276,19 +295,26 @@ const ChatUI = ({
   const actionChipClass =
     'rounded-full border border-neutral-400/50 bg-white px-2.5 py-1 text-xs text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white';
 
+  const downloadBasenameFor = (message) =>
+    buildDownloadBasename({
+      projectName,
+      chapterNumber: message?.chapterNumber || chapterNumber,
+      fallback: 'finalyearng-response',
+    });
+
   const renderExportActions = (message, chipClass) => (
     <>
       <button
         type="button"
         className={chipClass}
-        onClick={() => handleDownloadDocx(message.content, 'finalyearng-response')}
+        onClick={() => handleDownloadDocx(message.content, downloadBasenameFor(message))}
       >
         DOCX
       </button>
       <button
         type="button"
         className={chipClass}
-        onClick={() => handleDownloadPdf(message.content, 'finalyearng-response')}
+        onClick={() => handleDownloadPdf(message.content, downloadBasenameFor(message))}
       >
         PDF
       </button>
@@ -492,7 +518,11 @@ const ChatUI = ({
         )
       ) : (
         <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-white px-4 py-8 dark:bg-neutral-950 sm:px-6 lg:px-8">
+      <div className="relative min-h-0 flex-1 bg-white dark:bg-neutral-950">
+        {isLoading && generationTask && (
+          <BackgroundActivityPill task={generationTask} currentStep={activeStepLabel} />
+        )}
+        <div className="h-full overflow-y-auto overscroll-y-contain px-4 py-8 sm:px-6 lg:px-8">
         <div className={`mx-auto flex w-full max-w-3xl flex-col ${isHero ? 'gap-7' : 'gap-6'}`}>
           {messages.map((message, index) => {
             const isUser = message.role === 'user';
@@ -524,6 +554,9 @@ const ChatUI = ({
                       }
                     >
                       <p className="whitespace-pre-wrap text-[15px] leading-7">{message.content}</p>
+                      {message.questionnaire && (
+                        <ChapterQuestionnaireReveal questionnaire={message.questionnaire} />
+                      )}
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs text-neutral-400">{formatTimestamp(message.timestamp)}</span>
                         {renderMessageActions(message)}
@@ -560,6 +593,9 @@ const ChatUI = ({
                     }`}
                   >
                     <p className="whitespace-pre-wrap text-sm">{message.content}</p>
+                    {message.questionnaire && (
+                      <ChapterQuestionnaireReveal questionnaire={message.questionnaire} />
+                    )}
                     <div className="mt-1 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
                       <span>{formatTimestamp(message.timestamp)}</span>
                       {renderMessageActions(message)}
@@ -586,7 +622,7 @@ const ChatUI = ({
             );
           })}
 
-          {isLoading && (
+          {isLoading && generationTask && (
             <div className="flex justify-start">
               <div className={`flex ${isHero ? 'w-full gap-3' : 'w-full max-w-3xl'}`}>
                 {isHero && (
@@ -597,21 +633,19 @@ const ChatUI = ({
                     <BrandMark size={15} />
                   </span>
                 )}
-                <div className={isHero ? 'pt-1.5' : 'message-bubble message-assistant flex-1'}>
-                  <div className="flex items-center gap-2">
-                    <span className="flex gap-1" aria-hidden="true">
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-400" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-400" style={{ animationDelay: '0.1s' }} />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-400" style={{ animationDelay: '0.2s' }} />
-                    </span>
-                    <span className="text-sm text-neutral-500 dark:text-neutral-400">Thinking</span>
-                  </div>
+                <div className={isHero ? 'min-w-0 flex-1 pt-0.5' : 'flex-1'}>
+                  <GenerationProgressCard
+                    task={generationTask}
+                    compact={isHero}
+                    onStepChange={(step) => setActiveStepLabel(step)}
+                  />
                 </div>
               </div>
             </div>
           )}
 
           <div ref={messagesEndRef} />
+        </div>
         </div>
       </div>
 

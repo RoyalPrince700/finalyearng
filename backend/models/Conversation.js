@@ -39,6 +39,9 @@ const messageSchema = new mongoose.Schema({
     continuationLabel: {
       type: String,
       maxlength: 80
+    },
+    questionnaire: {
+      type: mongoose.Schema.Types.Mixed
     }
   }
 });

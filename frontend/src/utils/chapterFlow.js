@@ -1,3 +1,8 @@
+export const noteQuestionnaireFromChapter = (data) => {
+  if (Number(data?.chapterNumber) !== 3 || !data?.questionnaire?.synced) return;
+  window.dispatchEvent(new CustomEvent('surveyStatusRefresh'));
+};
+
 export const continuationFromContent = (content) => {
   const match = String(content || '').match(/click 'Proceed with Chapter ([1-5])' to continue\.\s*$/);
   if (!match) return null;
@@ -49,6 +54,7 @@ export const mapStoredMessage = (message) => {
     continuationLabel: metadata.continuationLabel || message.continuationLabel,
     alignmentPrompt: metadata.alignmentPrompt || message.alignmentPrompt,
     alignmentActions: metadata.alignmentActions || message.alignmentActions,
+    questionnaire: metadata.questionnaire || message.questionnaire,
   };
   return withChapterAction(mapped, mapped);
 };
@@ -67,6 +73,9 @@ export const assistantMetadata = (data) => {
       { label: 'Follow topic setting', value: 'follow topic' },
       { label: 'Use department setting', value: 'use department' },
     ];
+  }
+  if (data.questionnaire?.questions?.length) {
+    metadata.questionnaire = data.questionnaire;
   }
   return metadata;
 };

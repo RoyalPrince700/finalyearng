@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { projectAPI, aiAPI } from '../api/api';
 import Editor from '../components/Editor';
 import ChatUI from '../components/ChatUI';
+import SurveyQuestionnairePanel from '../components/SurveyQuestionnairePanel';
+import ChapterQuestionnaireReveal from '../components/ChapterQuestionnaireReveal';
 import { readQuotaError } from '../utils/aiQuota';
 
 const ProjectEditor = () => {
@@ -20,6 +22,7 @@ const ProjectEditor = () => {
   const [activeTab, setActiveTab] = useState('editor'); // 'editor' or 'chat'
   const [chatMessagesByChapter, setChatMessagesByChapter] = useState({});
   const [chapterFollowUp, setChapterFollowUp] = useState(null);
+  const [chapterQuestionnaire, setChapterQuestionnaire] = useState(null);
 
   useEffect(() => {
     fetchProject();
@@ -60,6 +63,7 @@ const ProjectEditor = () => {
   const requestChapterGeneration = async (chapterNumber, preferencePayload = {}) => {
     const existing = (project.chapters || []).find((chapter) => chapter.chapterNumber === chapterNumber);
     const response = await aiAPI.generateChapter({
+      projectId: project._id,
       topic: project.topic,
       chapterNumber: chapterNumber,
       department: project.department,
@@ -75,6 +79,7 @@ const ProjectEditor = () => {
       summary: response.data.data.summary || '',
       objectives: response.data.data.objectives || '',
       researchQuestions: response.data.data.researchQuestions || '',
+      hypotheses: response.data.data.hypotheses || '',
       lastModified: new Date()
     };
 
@@ -87,7 +92,13 @@ const ProjectEditor = () => {
       updatedChapters.push(newChapter);
     }
 
-    const updatedProject = { ...project, chapters: updatedChapters };
+    const updatedProject = {
+      ...project,
+      chapters: updatedChapters,
+      ...(response.data.data.chapter1Summary
+        ? { chapter1Summary: response.data.data.chapter1Summary }
+        : {})
+    };
     const nextChapter = nextOpenChapter(updatedChapters, chapterNumber);
     setChapterFollowUp({
       chapterNumber,
@@ -95,6 +106,11 @@ const ProjectEditor = () => {
       label: nextChapter ? `Proceed with Chapter ${nextChapter}` : null,
     });
     setProject(updatedProject);
+    if (chapterNumber === 3 && response.data?.data?.questionnaire?.questions?.length) {
+      setChapterQuestionnaire(response.data.data.questionnaire);
+    } else if (chapterNumber !== 3) {
+      setChapterQuestionnaire(null);
+    }
     await saveProject(updatedProject);
   };
 
@@ -209,11 +225,14 @@ const ProjectEditor = () => {
 
     setSaving(true);
     try {
-      await projectAPI.saveDraft(id, {
+      const response = await projectAPI.saveDraft(id, {
         chapters: projectData.chapters || [],
         chatHistory: projectData.chatHistory || []
       });
       setProject({ ...projectData, lastSaved: new Date() });
+      if (response.data?.questionnaire?.synced) {
+        window.dispatchEvent(new CustomEvent('surveyStatusRefresh'));
+      }
     } catch (error) {
       console.error('Failed to save project:', error);
       setError('Failed to save project');
@@ -336,7 +355,7 @@ const ProjectEditor = () => {
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Editor/Chat Area */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 space-y-6">
           {activeTab === 'editor' ? (
             <div className="card">
               <div className="flex items-center justify-between mb-4">
@@ -374,10 +393,14 @@ const ProjectEditor = () => {
                   )}
                 </p>
               )}
+              {currentChapter === 3 && chapterQuestionnaire && (
+                <ChapterQuestionnaireReveal questionnaire={chapterQuestionnaire} />
+              )}
             </div>
           ) : (
             <ChatUI
               projectId={id}
+              projectName={project?.title || project?.topic || ''}
               projectContent={getCurrentChapterContent()}
               chapterNumber={currentChapter}
               initialMessages={chatMessagesByChapter[currentChapter]}
@@ -401,6 +424,19 @@ const ProjectEditor = () => {
                 }
               }}
               onContentUpdate={handleContentChange}
+            />
+          )}
+
+          {currentChapter >= 3 && (
+            <SurveyQuestionnairePanel
+              projectId={id}
+              chapter1Ready={Boolean(
+                project?.chapter1Summary?.objectives?.length
+                || project?.chapters?.some((chapter) => Number(chapter.chapterNumber) === 1 && String(chapter.content || '').trim().length >= 40)
+              )}
+              chapter3Ready={Boolean(
+                project?.chapters?.some((chapter) => Number(chapter.chapterNumber) === 3 && String(chapter.content || '').trim().length >= 40)
+              )}
             />
           )}
         </div>

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { getUniversities, getFaculties, getDepartments } from '../constants/universities';
 import { AuthError, AuthField, AuthInput, AuthPage, AuthSelect, AuthSubmit, AuthSwitch } from '../components/AuthPage';
 import GoogleAuthButton from '../components/GoogleAuthButton';
+import { buildGeoContext } from '../utils/geoContext';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -73,6 +74,8 @@ const Register = () => {
     }
 
     try {
+      const projectTopic = formData.projectTopic.trim().slice(0, 200);
+      const geoContext = projectTopic ? buildGeoContext(formData.university) : null;
       const result = await register({
         name: formData.name,
         email: formData.email,
@@ -80,7 +83,8 @@ const Register = () => {
         university: formData.university,
         faculty: formData.faculty,
         department: formData.department,
-        projectTopic: formData.projectTopic.trim().slice(0, 200)
+        projectTopic,
+        ...(geoContext ? { geoContext } : {}),
       });
 
       if (result.success) {

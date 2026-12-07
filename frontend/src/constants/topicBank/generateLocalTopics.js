@@ -1,5 +1,8 @@
 import { DOMAIN_RULES, DOMAINS } from './domains.js';
-import { areaPhrase } from './locations.js';
+import { areaPhrase, STATES, stateLabel } from './locations.js';
+import { enrichmentFor } from './projectEnrichment.js';
+import { stateLocationFor } from './stateLocations.js';
+import { universityLocationFor } from './universityLocations.js';
 
 const STOP = new Set([
   'with', 'from', 'that', 'this', 'into', 'about', 'using', 'study', 'project',
@@ -53,7 +56,15 @@ export const matchDomain = (department, faculty = '') => {
   const text = `${department || ''} ${faculty || ''}`.toLowerCase();
   const rule = DOMAIN_RULES.find((item) => item.test.test(text));
   const id = rule?.id || 'general';
-  return personalise({ ...DOMAINS[id], id }, department || 'the department');
+  const base = DOMAINS[id] || DOMAINS.general;
+  const extra = enrichmentFor(id);
+  const merged = {
+    ...base,
+    id,
+    patterns: [...(base.patterns || []), ...(extra.templates || [])],
+    keywords: [...(base.keywords || []), ...(extra.keywords || [])],
+  };
+  return personalise(merged, department || 'the department');
 };
 
 const slotText = (domain) =>
@@ -88,12 +99,52 @@ const pickIndex = (items, rng, tokens) => {
 const nounPhrase = (phrase) => (/^(the|a|an)\b/i.test(phrase) ? phrase : `the ${phrase}`);
 
 const preferredAreas = (campus) => {
+  // campus.lgas is already curated to 4–5 authentic LGAs when UNIVERSITY_LOCATIONS hits
+  if (campus.lgas?.length && campus.lgas.length <= 6) return [...campus.lgas];
   const key = String(campus.town || '')
     .toLowerCase()
     .split(/[\s,/-]/)
     .find((part) => part.length >= 4);
-  if (!key) return [];
-  return campus.lgas.filter((area) => area.toLowerCase().includes(key));
+  if (!key) return campus.lgas?.slice(0, 5) || [];
+  const near = campus.lgas.filter((area) => area.toLowerCase().includes(key));
+  return near.length ? near : campus.lgas.slice(0, 5);
+};
+
+const resolveCampus = (university, campus) => {
+  if (campus?.lgas?.length) return campus;
+
+  const curated = universityLocationFor(university);
+  if (curated) {
+    return {
+      name: university,
+      state: curated.state,
+      town: curated.hostCity,
+      national: Boolean(curated.national),
+      lgas: curated.lgas,
+      institutions: curated.institutions || [],
+      markets: [],
+      livelihoods: [],
+      stateLabel: stateLabel(curated.state),
+    };
+  }
+
+  // Fallback: institution known only by state (or campus missing curated LGAs)
+  const state = campus?.state;
+  if (!state || !STATES[state]) return campus || null;
+  const fallback = stateLocationFor(state);
+  if (!fallback?.lgas?.length) return campus || null;
+
+  return {
+    name: campus?.name || university,
+    state,
+    town: campus?.town || state,
+    national: Boolean(campus?.national),
+    lgas: fallback.lgas,
+    institutions: fallback.institutions || [],
+    markets: campus?.markets || [],
+    livelihoods: campus?.livelihoods || [],
+    stateLabel: stateLabel(state),
+  };
 };
 
 const localPlaces = (campus, style) => {
@@ -108,38 +159,64 @@ const localPlaces = (campus, style) => {
     ];
   }
   const state = campus.stateLabel;
-  const near = new Set(preferredAreas(campus));
+  const localAreas = preferredAreas(campus);
   const pool = [];
-  campus.lgas.forEach((area) => {
+  localAreas.forEach((area) => {
     const phrase = areaPhrase(campus.state, area);
-    const weight = near.size === 0 || near.has(area) ? 3 : 1;
-    for (let count = 0; count < weight; count += 1) pool.push(phrase);
+    // Weight authentic campus LGAs heavily so placeholders resolve locally
+    for (let count = 0; count < 3; count += 1) pool.push(phrase);
   });
   pool.push(`${campus.town}, ${state}`);
-  if (near.size) pool.push(`${campus.town}, ${state}`);
-  const localAreas = near.size ? [...near] : campus.lgas;
+  pool.push(state);
   if (style === 'farm') {
-    campus.livelihoods.forEach((job, index) => {
+    (campus.livelihoods || []).forEach((job, index) => {
       const area = localAreas[index % localAreas.length];
       pool.push(`${job} communities of ${areaPhrase(campus.state, area)}`);
     });
   }
   if (style === 'market') {
-    campus.markets.forEach((market) => pool.push(`${market}, ${campus.town}`));
+    (campus.markets || []).forEach((market) => pool.push(`${market}, ${campus.town}`));
   }
   if (style === 'clinic') {
     localAreas.slice(0, 4).forEach((area) => {
       pool.push(`primary health centres across ${areaPhrase(campus.state, area)}`);
     });
+    (campus.institutions || []).slice(0, 2).forEach((place) => pool.push(place));
   }
   if (style === 'school') {
     localAreas.slice(0, 4).forEach((area) => {
       pool.push(`public secondary schools across ${areaPhrase(campus.state, area)}`);
     });
+    pool.push(campus.name);
+    pool.push(`universities in ${state}`);
   }
   if (style === 'jurisdiction') pool.push(state);
-  if (style === 'area') pool.push(`the ${campus.name} campus in ${campus.town}`);
+  if (style === 'area') {
+    pool.push(`the ${campus.name} campus in ${campus.town}`);
+    (campus.institutions || []).slice(0, 1).forEach((place) => pool.push(place));
+  }
   return pool;
+};
+
+/** Swap leftover [LGA]/[State]/[University] tokens using the selected campus. */
+const injectCampusPlaceholders = (title, campus, place) => {
+  if (!campus) {
+    return title
+      .replace(/\[LGA\]/gi, 'selected Local Government Area')
+      .replace(/\[Host City\]/gi, 'the host city')
+      .replace(/\[State\]/gi, 'Nigeria')
+      .replace(/\[University\]/gi, 'the selected university')
+      .replace(/\[Institution\]/gi, 'the teaching hospital');
+  }
+  const lga = campus.lgas?.[0] || campus.town;
+  const institution = campus.institutions?.[0] || campus.name;
+  return title
+    .replace(/\[LGA\]/gi, lga)
+    .replace(/\[Host City\]/gi, campus.town)
+    .replace(/\[State\]/gi, campus.stateLabel)
+    .replace(/\[University\]/gi, campus.name)
+    .replace(/\[Institution\]/gi, institution)
+    .replace(/\{place\}/gi, place);
 };
 
 const hasRepeat = (title) => {
@@ -153,6 +230,44 @@ const hasRepeat = (title) => {
 };
 
 const fill = (pattern, slots) => pattern.replace(/\{(\w+)\}/g, (_, key) => slots[key] || '');
+
+const TITLE_MINOR = new Set([
+  'a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'for', 'to', 'from', 'with',
+  'among', 'by', 'at', 'as', 'into', 'over', 'under', 'between', 'within', 'across',
+]);
+
+const TITLE_COMMON = new Set([
+  'agricultural', 'agriculture', 'conservation', 'crop', 'crops', 'farmer', 'farmers',
+  'genetically', 'knowledge', 'management', 'modified', 'participatory', 'perception',
+  'practices', 'production', 'productivity', 'promoting', 'smallholder', 'smallholders',
+]);
+
+const titleCore = (word) => String(word || '').replace(/[^A-Za-z0-9'’-]/g, '');
+
+/**
+ * Sentence case when the title already reads as a sentence.
+ * Title case when every content word is already capitalised.
+ * Ordinary mid-title capitals such as "smallholder Farmers" become "smallholder farmers".
+ */
+export const toAcademicTitle = (value) => {
+  const words = String(value || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (!words.length) return '';
+  const sentenceStyle = words.some((word) => {
+    const core = titleCore(word);
+    return core.length > 2 && !TITLE_MINOR.has(core.toLowerCase()) && /^[a-z]/.test(word);
+  });
+  return words.map((word, index) => {
+    const core = titleCore(word);
+    const lower = core.toLowerCase();
+    if (/^(?:[A-Z]{2,}|IoT)$/.test(core) || /[A-Z]{2,}/.test(word)) return word;
+    if (index === 0) return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+    if (TITLE_MINOR.has(lower)) return word.toLowerCase();
+    if (sentenceStyle && TITLE_COMMON.has(lower)) return word.toLowerCase();
+    if (sentenceStyle && /^(?:on|off|in)-/i.test(word)) return word.toLowerCase();
+    if (!sentenceStyle) return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+    return word;
+  }).join(' ');
+};
 
 const keywordList = (domain, place, campus, locationSpecific) => {
   const words = [...(domain.keywords || [])].slice(0, 3);
@@ -173,16 +288,18 @@ export const generateLocalTopics = ({
   count = 8,
   campus = null,
 }) => {
+  const resolvedCampus = resolveCampus(university, campus);
   const domain = matchDomain(department, faculty);
-  domain.problems = [...new Set(domain.problems)];
+  domain.problems = [...new Set(domain.problems || [])];
+  domain.patterns = [...new Set(domain.patterns || [])];
   if (domain.systems) domain.systems = [...new Set(domain.systems)];
   const tokens = focusTokens(focus);
   const seed = hashString([university, faculty, department, focus, batch].join('|').toLowerCase());
   const rng = mulberry32(seed);
-  const places = localPlaces(campus, domain.localStyle);
+  const places = localPlaces(resolvedCampus, domain.localStyle);
   const nationalPlaces = domain.settings?.length ? domain.settings : ['Nigeria'];
-  const localCount = !campus || campus.national
-    ? (campus?.national && batch % 4 === 0 ? 1 : 0)
+  const localCount = !resolvedCampus || resolvedCampus.national
+    ? (resolvedCampus?.national && batch % 4 === 0 ? 1 : 0)
     : Math.min(count, Math.max(2, Math.round(count * 0.25)));
 
   const order = Array.from({ length: count }, (_, index) => index);
@@ -228,7 +345,7 @@ export const generateLocalTopics = ({
     const place = locationSpecific
       ? places[pickIndex(places, rng, tokens)]
       : setting || nationalPlaces[pickIndex(nationalPlaces, rng, tokens)];
-    const title = fill(pattern, {
+    const filled = fill(pattern, {
       method: domain.methods[pickIndex(domain.methods, rng, tokens)],
       problem: phrase(problem),
       factor: phrase(domain.factors[pickIndex(domain.factors, rng, tokens)]),
@@ -236,23 +353,26 @@ export const generateLocalTopics = ({
       population: domain.populations[pickIndex(domain.populations, rng, tokens)],
       system,
       place,
-    }).replace(/\s+/g, ' ').trim();
+    });
+    const title = injectCampusPlaceholders(filled, resolvedCampus, place)
+      .replace(/\s+/g, ' ')
+      .trim();
 
     const key = title.toLowerCase();
-    if (!title || title.includes('{') || seen.has(key) || (!relaxed && hasRepeat(title))) continue;
+    if (!title || title.includes('{') || title.includes('[') || seen.has(key) || (!relaxed && hasRepeat(title))) continue;
     seen.add(key);
     usedPatterns.add(pattern);
     if (problem) usedProblems.add(problem);
     if (system) usedSystems.add(system);
     usedOutcomes.add(outcome);
-    const area = campus?.lgas?.find((name) => place.includes(name));
+    const area = resolvedCampus?.lgas?.find((name) => place.includes(name));
     topics.push({
       id: `${seed}-${topics.length}`,
-      title: title.charAt(0).toUpperCase() + title.slice(1),
+      title: toAcademicTitle(title),
       summary: locationSpecific
         ? `Written for ${department}. The setting is ${place}, near ${university}, so the work can stay local.`
         : `Written for ${department} at ${university}. The setting is not tied to one local government.`,
-      keywords: keywordList(domain, place, campus, locationSpecific),
+      keywords: keywordList(domain, place, resolvedCampus, locationSpecific),
       department,
       faculty,
       university,

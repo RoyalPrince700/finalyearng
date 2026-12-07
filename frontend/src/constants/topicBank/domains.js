@@ -65,6 +65,7 @@ export const DOMAIN_RULES = [
   { id: 'mathematics', test: /mathemat|statistic/ },
   { id: 'environment', test: /environment|geograph/ },
   { id: 'library', test: /library and information|information science|information and communication/ },
+  { id: 'hr', test: /industrial relation|personnel management|human resource|business admin/ },
 ];
 
 const nigeria = [
@@ -1190,6 +1191,39 @@ export const DOMAINS = {
       'university libraries in Nigeria',
       'university libraries in Nigeria',
       'final-year project units in Nigerian tertiary institutions',
+    ],
+  }),
+  hr: survey({
+    localStyle: 'area',
+    keywords: ['human resources', 'employee performance', 'diversity', 'organisational practice'],
+    problems: [
+      'weak diversity and inclusion practice',
+      'limited digital HR competencies',
+      'poor career-advancement pathways',
+      'stress among academic staff',
+    ],
+    factors: [
+      'inclusive HR policy',
+      'digital transformation',
+      'training opportunities',
+      'supervisory support',
+    ],
+    outcomes: [
+      'team performance',
+      'employee career advancement',
+      'organisational performance',
+      'job productivity',
+    ],
+    populations: [
+      'HR professionals in SMEs',
+      'academic staff',
+      'employees in private firms',
+      'undergraduate trainees on industrial attachment',
+    ],
+    settings: [
+      'selected Nigerian SMEs',
+      'teaching hospitals in Nigeria',
+      'private-sector organisations in Nigeria',
     ],
   }),
   general: survey({

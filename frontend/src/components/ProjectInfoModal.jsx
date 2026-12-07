@@ -7,6 +7,7 @@ import { projectAPI } from '../api/api';
 import { generatedTopicPath } from '../constants/generatedTopicPages';
 import { TOPIC_INDEX_PATH } from '../constants/projectTopics';
 import { getDepartments, getFaculties, getUniversities } from '../constants/universities';
+import { buildGeoContext } from '../utils/geoContext';
 import { clearProjectInfoReturn, readProjectInfoReturn, stashProjectInfoDraft } from '../utils/projectInfoReturn';
 import { isPlaceholderProfileValue, needsProfileSetup } from '../utils/profile';
 import { AuthError, AuthField, AuthInput, AuthSelect, AuthSubmit, AuthTextarea } from './AuthPage';
@@ -182,18 +183,17 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
 
     try {
       if (projectTopic) {
+        const geoContext = buildGeoContext(university);
+        const projectPayload = {
+          topic: projectTopic,
+          title: projectTopic.slice(0, 200),
+          department,
+          ...(geoContext ? { geoContext } : {}),
+        };
         if (projectId) {
-          await projectAPI.updateProject(projectId, {
-            topic: projectTopic,
-            title: projectTopic.slice(0, 200),
-            department,
-          });
+          await projectAPI.updateProject(projectId, projectPayload);
         } else {
-          await projectAPI.createProject({
-            title: projectTopic.slice(0, 200),
-            topic: projectTopic,
-            department,
-          });
+          await projectAPI.createProject(projectPayload);
         }
         window.dispatchEvent(new CustomEvent('projectTopicRefresh'));
       }

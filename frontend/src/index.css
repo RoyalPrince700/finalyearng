@@ -334,4 +334,117 @@
   .text-heading {
     @apply text-neutral-900 dark:text-neutral-100;
   }
+
+  /* Admin — Apple-inspired global control surface */
+  .admin-shell {
+    @apply flex h-screen overflow-hidden bg-[#f5f5f7] text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100;
+  }
+
+  .admin-main {
+    @apply flex-1 overflow-y-auto;
+  }
+
+  .admin-main-inner {
+    @apply mx-auto w-full max-w-[1120px] px-6 py-10 sm:px-8 lg:px-10 lg:py-12;
+  }
+
+  .admin-page-title {
+    @apply text-[28px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white sm:text-[32px];
+  }
+
+  .admin-page-subtitle {
+    @apply mt-1.5 max-w-2xl text-[15px] leading-6 text-[#6e6e73] dark:text-neutral-400;
+  }
+
+  .admin-eyebrow {
+    @apply text-[12px] font-medium tracking-[-0.01em] text-[#6e6e73] dark:text-neutral-400;
+  }
+
+  .admin-section-title {
+    @apply text-[21px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white;
+  }
+
+  .admin-surface {
+    @apply rounded-[18px] border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-neutral-900;
+  }
+
+  .admin-surface-flush {
+    @apply overflow-hidden rounded-[18px] border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-neutral-900;
+  }
+
+  .admin-metric {
+    @apply rounded-[18px] border border-black/[0.06] bg-white px-5 py-5 dark:border-white/[0.08] dark:bg-neutral-900;
+  }
+
+  .admin-metric-label {
+    @apply text-[12px] font-medium text-[#6e6e73] dark:text-neutral-400;
+  }
+
+  .admin-metric-value {
+    @apply mt-2 text-[32px] font-semibold leading-none tracking-tight text-[#1d1d1f] tabular-nums dark:text-white;
+  }
+
+  .admin-metric-detail {
+    @apply mt-2 text-[12px] leading-5 text-[#6e6e73] dark:text-neutral-400;
+  }
+
+  .admin-seg {
+    @apply inline-flex rounded-[9px] bg-black/[0.04] p-0.5 dark:bg-white/[0.08];
+  }
+
+  .admin-seg-btn {
+    @apply rounded-[7px] px-3 py-1.5 text-[12px] font-medium text-[#6e6e73] transition-colors dark:text-neutral-400;
+  }
+
+  .admin-seg-btn-active {
+    @apply bg-white text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-neutral-800 dark:text-white dark:shadow-none;
+  }
+
+  .admin-table {
+    @apply min-w-full text-left text-[13px];
+  }
+
+  .admin-table thead th {
+    @apply border-b border-black/[0.06] px-5 py-3 text-[12px] font-medium text-[#6e6e73] dark:border-white/[0.08] dark:text-neutral-400;
+  }
+
+  .admin-table tbody td {
+    @apply border-b border-black/[0.04] px-5 py-3.5 align-middle text-[#1d1d1f] dark:border-white/[0.05] dark:text-neutral-100;
+  }
+
+  .admin-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .admin-table tbody tr {
+    @apply transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03];
+  }
+
+  .admin-chip {
+    @apply inline-flex items-center gap-1 rounded-md bg-black/[0.04] px-2 py-0.5 text-[11px] font-medium text-[#1d1d1f] dark:bg-white/[0.08] dark:text-neutral-200;
+  }
+
+  .admin-chip-accent {
+    @apply inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-300;
+  }
+
+  .admin-chip-warn {
+    @apply inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300;
+  }
+
+  .admin-sidebar {
+    @apply flex h-full flex-col border-r border-black/[0.06] bg-white/80 text-[#1d1d1f] backdrop-blur-xl dark:border-white/[0.08] dark:bg-neutral-950/90 dark:text-neutral-100;
+  }
+
+  .admin-nav-item {
+    @apply flex w-full items-center rounded-[10px] px-3 py-2 text-[13px] font-medium transition-colors;
+  }
+
+  .admin-nav-item-active {
+    @apply bg-black/[0.05] text-[#1d1d1f] dark:bg-white/[0.08] dark:text-white;
+  }
+
+  .admin-nav-item-idle {
+    @apply text-[#6e6e73] hover:bg-black/[0.03] hover:text-[#1d1d1f] dark:text-neutral-400 dark:hover:bg-white/[0.05] dark:hover:text-white;
+  }
 }

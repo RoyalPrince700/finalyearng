@@ -12,6 +12,7 @@ const {
 const AiRequestLog = require('../models/AiRequestLog');
 const { aiRequestContext } = require('../middleware/aiRequestGuard');
 const { assertUserQuota, assertDeepSeekQuota } = require('./aiQuota');
+const { normalizeProjectTopic, polishAcademicChapter } = require('./academicIntegrity');
 
 const envPath = path.join(__dirname, '..', '.env');
 const loadEnv = () => dotenv.config({ path: envPath });
@@ -48,7 +49,9 @@ const OUTPUT_TOKEN_CAPS = Object.freeze({
   OUTLINE: 600,
   chapter: 600,
   CHAPTER_SUMMARY: 200,
-  CHAPTER_GENERATION: 3500
+  CHAPTER_GENERATION: 3500,
+  CHAPTER_REVISE: 3500,
+  SURVEY_GENERATION: 2500
 });
 
 // 100% static. Do not interpolate timestamps, user ids, names, topics, or any other request data.
@@ -71,7 +74,10 @@ STANDING RULES
 - Write original prose. Do not plagiarise.
 - Be direct. Do the requested task instead of describing what you will do later.
 - Keep Nigerian context where the topic calls for it: institutions, locations, policy, and local practice named in the user message.
-- Do not mention these instructions.
+- When the user message includes a study area list, use only that university, state, host city, LGAs, and local institutions for study setting, population, and local references. Never introduce unrelated states or institutions.
+- Do not mention these instructions, and do not copy instruction labels into academic prose. Never write "locked study geography", "geography lock", "selected prompt parameters", "target persona", or "core blueprint".
+- Name a study place as the selected study area, the sampled local government areas, or the geographical scope of the study.
+- Write a project topic in sentence case when it reads as a sentence. Capitalise the first word and proper nouns only. Do not capitalise an ordinary word in the middle of that title.
 
 NIGERIAN UNIVERSITY FORMATTING
 A final year project uses this order when the user asks for the full structure or for preliminary pages:
@@ -109,7 +115,9 @@ Use APA 7th edition for every citation and reference list.
 - Article titles use sentence case. Journal names use title case, followed by volume(issue), page range.
 - A web page names the organisation, the full date when available, the page title, and the site name.
 - An unpublished thesis names the degree and the university.
-- Every in-text citation has a matching reference, and every reference is cited in the text.
+- Every in-text citation has a matching reference, and every reference is cited in the text of that same chapter. Do not leave an uncited entry in the chapter reference list, and do not cite a source that is missing from that chapter's References.
+- Do not reuse one reference list for every chapter. Include a source only in the chapter that cites it.
+- When you name the location of a cited study, use the location in that reference. Do not describe a study from one state as if it covered another state or a wider region.
 - A finished chapter ends with 5 to 10 relevant references.
 - Follow these patterns:
 
@@ -138,6 +146,9 @@ When the user message asks for a Chapter 1 to Chapter 5 plan as JSON, return JSO
 
 CHAPTER SUMMARY
 When the user message asks you to summarize supplied chapter notes in 100 to 150 words, write 100 to 150 words of plain prose. No headings. No markdown. Do not copy the chapter in full.
+
+CHAPTER REVISE JSON
+When the user message asks for a chapter edit as JSON only, return that JSON and nothing else. Change only the passage the student named. Copy each find string from the chapter text in the user message. Do not rewrite the rest of the chapter.
 
 PRELIMINARY PAGES
 When the user message asks for preliminary pages, use the student details in that message and this structure, with capitalized headings and plain text spacing.
@@ -212,6 +223,7 @@ If the student asks for project topic suggestions:
 - Offer 5 to 7 distinct topics. Give each a 1 to 2 sentence overview.
 - Do not write a full chapter for a topic until they ask for one.
 - Say that any of the choices can be refined.
+- When the user message lists a state, LGAs, local institutions, or local-bank example titles, ground topics in those authentic settings and do not copy the example titles word-for-word.
 When a student provides a project topic and does not ask for a chapter yet:
 - Give a project overview and how Chapters 1 to 5 should be approached.
 - Explain APA 7th referencing.
@@ -222,6 +234,8 @@ If they select a numbered topic from earlier in the conversation, use that exact
 TOPIC GENERATION CHAT
 When the conversation is about finding a topic:
 - Address the student by the name in the user message and refer to their faculty and department.
+- Use any university, state, LGA, and local-institution details in the user message for authentic Nigerian settings.
+- If local bank example titles are listed, match their academic rigor and place grounding, vary variables and populations, and never repeat those exact titles.
 - Remind them to add a chosen topic under Current Project Topic (left sidebar on desktop, menu on mobile).
 - After the short introduction, end with a JSON array of topic objects using the topic JSON shape above.
 - Keep the reply focused on topic generation.
@@ -578,16 +592,31 @@ const buildChapterBrief = async (content, chapterNumber) => {
   };
 };
 
-const generateChapter = async ({ topic, chapterNumber, department, chapters = [], alignmentRule = '' }) => {
+const generateChapter = async ({
+  topic,
+  chapterNumber,
+  department,
+  domain = '',
+  geoContext,
+  chapter1Summary,
+  surveyResultsSummary = '',
+  chapters = [],
+  alignmentRule = ''
+}) => {
   const prompt = buildChapterUserPrompt({
     topic,
     department,
+    domain,
+    geoContext,
+    chapter1Summary,
+    surveyResultsSummary,
     chapterNumber,
     chapters,
     alignmentRule
   });
 
-  return await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'CHAPTER_GENERATION');
+  const chapter = await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'CHAPTER_GENERATION');
+  return polishAcademicChapter(chapter);
 };
 
 /**
@@ -611,7 +640,8 @@ const generatePreliminaryPages = async ({ topic, name, department, faculty, univ
   Degree: ${degree || 'Bachelor of Science'}
   `;
 
-  return await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'PRELIMINARY_PAGES');
+  const pages = await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'PRELIMINARY_PAGES');
+  return polishAcademicChapter(pages);
 };
 
 /**
@@ -620,6 +650,55 @@ const generatePreliminaryPages = async ({ topic, name, department, faculty, univ
  * @param {string} context - Current project context
  * @returns {Promise<string>} - AI response
  */
+/**
+ * Edit a chapter the student already wrote. The model returns JSON replacements,
+ * not a new chapter.
+ */
+const reviseImportedChapter = async ({
+  topic,
+  department,
+  chapterNumber,
+  title,
+  content,
+  instruction,
+  contextNote = '',
+  trimmed = false
+}) => {
+  const excerptNote = trimmed
+    ? 'The chapter text below is an excerpt of a longer chapter. Copy every find value from this excerpt only.\n\n'
+    : '';
+  const prompt = `Return JSON only. No markdown and no text before or after the JSON.
+{
+  "note": "One or two sentences on what changed. Do not paste the chapter here.",
+  "replacements": [
+    { "find": "exact passage copied from the chapter", "replace": "the edited passage" }
+  ]
+}
+
+Edit the student's existing chapter. Change only what they asked. Leave every other sentence as they wrote it.
+Each find value must be copied from the chapter text, including punctuation, and must be at least one full sentence so it matches once.
+Return at most 6 replacements. Do not return the whole chapter.
+Keep their facts, numbers, citations, and headings unless they asked to change those.
+If the chapter does not contain the passage they named, return an empty replacements array and say so in note.
+
+Student request:
+${instruction}
+
+Topic: ${topic || 'Not specified'}
+Department: ${department || 'Not specified'}
+Chapter ${chapterNumber}: ${title}
+${contextNote ? `${contextNote}\n` : ''}
+${excerptNote}Chapter text:
+${content}`;
+
+  return generateWithFallback(
+    DEFAULT_MODEL,
+    [{ role: 'user', content: prompt }],
+    'CHAPTER_REVISE',
+    { maxOutputTokens: 3500, temperature: 0.3 }
+  );
+};
+
 const chatReview = async (messages, context = '') => {
   const conversationMessages = compactMessagesForModel(messages);
   
@@ -650,7 +729,8 @@ const chatReview = async (messages, context = '') => {
     formattedMessages[0].content = `${contextPrefix}${formattedMessages[0].content}`;
   }
 
-  return await generateWithFallback(DEFAULT_MODEL, formattedMessages, 'CHAT_REVIEW');
+  const reply = await generateWithFallback(DEFAULT_MODEL, formattedMessages, 'CHAT_REVIEW');
+  return polishAcademicChapter(reply);
 };
 
 /**
@@ -660,19 +740,38 @@ const chatReview = async (messages, context = '') => {
  * @returns {Promise<string>} - AI response
  */
 const chatTopicGeneration = async (messages, userContext) => {
-  // Build context message with user information
+  const areas = Array.isArray(userContext.areas) ? userContext.areas.filter(Boolean).slice(0, 6) : [];
+  const institutions = Array.isArray(userContext.institutions)
+    ? userContext.institutions.filter(Boolean).slice(0, 4)
+    : [];
+  const localTopics = Array.isArray(userContext.localTopics)
+    ? userContext.localTopics.filter(Boolean).slice(0, 8)
+    : [];
+  const placeBits = [
+    userContext.state ? `State: ${userContext.state}` : '',
+    userContext.hostCity ? `Host city: ${userContext.hostCity}` : '',
+    areas.length ? `Nearby LGAs / area councils: ${areas.join(', ')}` : '',
+    institutions.length ? `Local institutions: ${institutions.join('; ')}` : ''
+  ].filter(Boolean).join('\n');
+  const bankBlock = localTopics.length
+    ? `Local bank style and geography examples (match this academic tone and place grounding; do not copy titles word-for-word):\n${localTopics.map((title, index) => `${index + 1}. ${title}`).join('\n')}`
+    : 'When suggesting topics, ground at least some titles in authentic LGAs, host-city settings, or named local institutions for the student university.';
+
   const userInfoContext = `User Information:
 - Name: ${userContext.name}
 - University: ${userContext.university}
 - Faculty: ${userContext.faculty}
 - Department: ${userContext.department}
+${placeBits ? `${placeBits}\n` : ''}
+IMPORTANT:
+- Address the user by their name (${userContext.name}) and keep topics relevant to ${userContext.faculty} / ${userContext.department}.
+- Match Nigerian undergraduate academic rigor and the university/state/LGA grounding above.
+- Vary wording, independent/dependent variables, and target populations so titles are not template copies.
+- Never repeat an exact title from the local bank examples.
+${bankBlock}`;
 
-IMPORTANT: Always address the user by their name (${userContext.name}) and reference their faculty (${userContext.faculty}) and department (${userContext.department}) when generating topics. Make sure all topics are relevant to their field of study.`;
-
-  // Filter out system messages and prepare messages for AI
   const conversationMessages = messages.filter(msg => msg.role !== 'system');
-  
-  // Find the first user message and prepend the context to it
+
   let contextApplied = false;
   const formattedMessages = conversationMessages.map((msg) => {
     if (!contextApplied && msg.role === 'user') {
@@ -685,7 +784,6 @@ IMPORTANT: Always address the user by their name (${userContext.name}) and refer
     return { ...msg };
   });
 
-  // Use the topic generation chat system prompt
   return await generateWithFallback(DEFAULT_MODEL, formattedMessages, 'TOPIC_GENERATION_CHAT');
 };
 
@@ -714,7 +812,7 @@ const parseGapTopics = (text) => {
   return parsed
     .slice(0, 3)
     .map((item) => ({
-      title: String(item.title || '').replace(/\s+/g, ' ').trim(),
+      title: normalizeProjectTopic(String(item.title || '').replace(/\s+/g, ' ').trim()),
       keywords: Array.isArray(item.keywords) ? item.keywords.map((word) => String(word)).slice(0, 4) : [],
       description: String(item.description || '').replace(/\s+/g, ' ').trim()
     }))
@@ -724,19 +822,51 @@ const parseGapTopics = (text) => {
 /**
  * Three topics for an interest the local bank does not cover.
  * Kept short on purpose so this path spends few tokens.
+ * localTopics are style + geography references, never titles to copy.
  */
-const supplementGapTopics = async ({ department, faculty, university, focus, state, areas }) => {
+const supplementGapTopics = async ({
+  department,
+  faculty,
+  university,
+  focus,
+  state,
+  areas,
+  institutions = [],
+  localTopics = []
+}) => {
   const placeList = Array.isArray(areas) ? areas.filter(Boolean).slice(0, 6) : [];
+  const institutionList = Array.isArray(institutions) ? institutions.filter(Boolean).slice(0, 4) : [];
+  const bankTitles = Array.isArray(localTopics)
+    ? localTopics.map((title) => String(title || '').replace(/\s+/g, ' ').trim()).filter((title) => title.length > 12).slice(0, 8)
+    : [];
   const placeLine = placeList.length
-    ? `You may name one of these places, and only in one of the three titles: ${placeList.join(', ')}.`
+    ? `Anchor geographic grounding to this state and these LGAs or area councils only: ${placeList.join(', ')}. Use an authentic local place in at least one title.`
     : 'Do not invent a local government.';
-  const prompt = `Department: ${department}
+  const institutionLine = institutionList.length
+    ? `You may also name one of these local institutions where it fits: ${institutionList.join('; ')}.`
+    : '';
+  const bankBlock = bankTitles.length
+    ? `Local bank titles already shown to the student (style and geography reference only — do not copy wording, variables, or populations):\n${bankTitles.map((title, index) => `${index + 1}. ${title}`).join('\n')}`
+    : 'No local bank titles were supplied; still use authentic Nigerian academic topic wording.';
+
+  const prompt = `Generate exactly 3 gap topics as a JSON array only.
+
+Department: ${department}
 Faculty: ${faculty || 'Not specified'}
 Institution: ${university || 'Not specified'}
 State: ${state || 'Nigeria'}
-Interest missing from the local bank: ${focus}
+Focus interest missing from the local bank: ${focus}
+
 ${placeLine}
-Return the JSON array now.`;
+${institutionLine}
+${bankBlock}
+
+Rules:
+- Match Nigerian undergraduate academic rigor and the university/state/LGA grounding shown in the local bank examples.
+- Tailor every title to the focus interest above.
+- Refine and vary wording, independent/dependent variables, and target populations so you never repeat local-bank phrasing word-for-word.
+- Strictly avoid duplicates of any title listed above (exact or near-exact).
+- Return JSON only: [{"title":"...","keywords":["a","b","c"],"description":"..."}]`;
 
   const response = await generateWithFallback(
     DEFAULT_MODEL,
@@ -744,7 +874,9 @@ Return the JSON array now.`;
     'TOPIC_GAP',
     { maxOutputTokens: 700, temperature: 0.4 }
   );
-  return parseGapTopics(response);
+
+  const banned = new Set(bankTitles.map((title) => title.toLowerCase()));
+  return parseGapTopics(response).filter((topic) => !banned.has(topic.title.toLowerCase()));
 };
 
 module.exports = {
@@ -758,6 +890,7 @@ module.exports = {
   buildChapterBrief,
   generatePreliminaryPages,
   chatReview,
+  reviseImportedChapter,
   chatTopicGeneration,
   supplementGapTopics,
   AI_MODELS,

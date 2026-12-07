@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { projectAPI } from '../api/api';
 import { getUniversities, getFaculties, getDepartments } from '../constants/universities';
+import { buildGeoContext } from '../utils/geoContext';
 import { isPlaceholderProfileValue } from '../utils/profile';
 import { AuthError, AuthField, AuthInput, AuthSelect, AuthSubmit } from './AuthPage';
 
@@ -44,10 +45,16 @@ const CompleteProfile = () => {
     }));
   };
 
-  const saveProjectTopic = async (topic, department) => {
+  const saveProjectTopic = async (topic, department, university) => {
     const response = await projectAPI.getProjects();
     const projects = response.data.data || [];
-    const payload = { title: topic, topic, department };
+    const geoContext = buildGeoContext(university);
+    const payload = {
+      title: topic,
+      topic,
+      department,
+      ...(geoContext ? { geoContext } : {}),
+    };
 
     if (projects.length > 0) {
       await projectAPI.updateProject(projects[0]._id, payload);
@@ -80,7 +87,7 @@ const CompleteProfile = () => {
 
     try {
       if (projectTopic) {
-        await saveProjectTopic(projectTopic.slice(0, 200), formData.department);
+        await saveProjectTopic(projectTopic.slice(0, 200), formData.department, formData.university);
       }
 
       const result = await updateProfile({

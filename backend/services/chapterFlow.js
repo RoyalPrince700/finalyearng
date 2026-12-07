@@ -1,3 +1,6 @@
+const { formatGeoContextForPrompt } = require('../utils/geoContext');
+const { ACADEMIC_OUTPUT_RULES, normalizeProjectTopic } = require('./academicIntegrity');
+
 const CHAPTER_TITLES = {
   1: 'Introduction',
   2: 'Literature Review',
@@ -201,7 +204,7 @@ const isHeadingLine = (line) => {
   return /^(\d+(\.\d+)*)\s+[A-Za-z]/.test(value);
 };
 
-const extractLabeledSection = (content, labelPattern) => {
+const extractLabeledSectionLines = (content, labelPattern) => {
   const lines = String(content || '').split(/\r?\n/);
   let start = -1;
   for (let index = 0; index < lines.length; index += 1) {
@@ -212,19 +215,175 @@ const extractLabeledSection = (content, labelPattern) => {
       break;
     }
   }
-  if (start < 0) return '';
+  if (start < 0) return [];
 
   const body = [];
   for (let index = start; index < lines.length; index += 1) {
     const line = lines[index].trim();
-    if (!line) {
-      if (body.length) break;
-      continue;
-    }
+    if (!line) continue;
     if (isHeadingLine(line)) break;
     body.push(line);
   }
-  return body.join(' ').replace(/\s+/g, ' ').trim();
+  return body;
+};
+
+const extractLabeledSection = (content, labelPattern) =>
+  extractLabeledSectionLines(content, labelPattern).join(' ').replace(/\s+/g, ' ').trim();
+
+const stripListMarker = (text) => String(text || '')
+  .replace(/^(?:[-*•]|\(?\d+\)?[.)]|[ivxlcdm]+[.)]|[a-z][.)])\s+/i, '')
+  .trim();
+
+const extractListItems = (text, { maxItems = 8, maxWords = 80, maxChars = 400 } = {}) => {
+  const raw = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return [];
+
+  const numbered = raw
+    .split(/(?:(?:^|\s)(?:\(?\d+\)?[.)]|[ivxlcdm]+[.)]|[a-z][.)]|[-*•]))\s+/i)
+    .map((part) => stripListMarker(part))
+    .filter(Boolean);
+
+  const source = numbered.length > 1 ? numbered : [stripListMarker(raw) || raw];
+  const items = source
+    .map((item) => fitText(item, maxWords, maxChars))
+    .filter(Boolean);
+
+  return items.slice(0, maxItems);
+};
+
+const extractAimSentence = (text) => {
+  const value = String(text || '');
+  const match = value.match(/\b(?:the\s+)?(?:main\s+)?aim\s+of\s+(?:this|the)\s+stud(?:y|ies)\s+is\b[^.?!]*[.?!]?/i)
+    || value.match(/\b(?:this|the)\s+stud(?:y|ies)\s+(?:aims|seeks|intends)\s+to\b[^.?!]*[.?!]?/i)
+    || value.match(/\bthe\s+purpose\s+of\s+(?:this|the)\s+stud(?:y|ies)\s+is\b[^.?!]*[.?!]?/i);
+  return match?.[0] ? fitText(match[0], 70, 600) : '';
+};
+
+const extractAimText = (content) => {
+  const aimOnly = extractLabeledSection(
+    content,
+    /(?:^|\b)(?:\d+(?:\.\d+)*\s+)?(?:the\s+)?aim\s+of\s+the\s+study\b(?!\s+and\s+objectives)/i
+  );
+  if (aimOnly && !/\bobjectives?\b/i.test(aimOnly)) {
+    return fitText(aimOnly, 70, 600);
+  }
+
+  const combined = extractLabeledSection(
+    content,
+    /aim\s+and\s+objectives|objectives?\s+of\s+the\s+study|purpose\s+of\s+the\s+study/i
+  );
+  if (!combined) return aimOnly ? extractAimSentence(aimOnly) || fitText(aimOnly.split(/\bobjectives?\b/i)[0], 70, 600) : '';
+
+  const fromSentence = extractAimSentence(combined);
+  if (fromSentence) return fromSentence;
+
+  const beforeObjectives = combined.split(/\bspecific\s+objectives?\b|\bthe\s+objectives?\b|\bobjectives?\s*(?:are|include|:)/i)[0];
+  return fitText(beforeObjectives || '', 70, 600);
+};
+
+const hasChapter1SummaryContent = (summary) => {
+  if (!summary || typeof summary !== 'object') return false;
+  return Boolean(
+    String(summary.problemSummary || '').trim()
+    || String(summary.aim || '').trim()
+    || (Array.isArray(summary.objectives) && summary.objectives.some((item) => String(item || '').trim()))
+    || (Array.isArray(summary.researchQuestions) && summary.researchQuestions.some((item) => String(item || '').trim()))
+    || (Array.isArray(summary.hypotheses) && summary.hypotheses.some((item) => String(item || '').trim()))
+    || String(summary.scopeAndPopulation || '').trim()
+  );
+};
+
+const extractChapter1Summary = (content) => {
+  const withoutReferences = String(content || '').split(/\n\s*references\b/i)[0];
+  const problemSummary = fitText(
+    extractLabeledSection(withoutReferences, /statement\s+of\s+the\s+problem|problem\s+statement/i),
+    140,
+    1200
+  );
+  const aim = extractAimText(withoutReferences);
+  const objectivesText = extractLabeledSection(
+    withoutReferences,
+    /(?:specific\s+)?objectives?(?:\s+of\s+the\s+study)?|aim\s+and\s+objectives/i
+  );
+  const researchQuestionsText = extractLabeledSection(
+    withoutReferences,
+    /research\s+questions?/i
+  );
+  const hypothesesText = extractLabeledSection(
+    withoutReferences,
+    /research\s+hypothes[ie]s|hypothes[ie]s\s+of\s+the\s+study|\bhypothes[ie]s\b/i
+  );
+  const scopeText = extractLabeledSection(
+    withoutReferences,
+    /scope\s+(?:and\s+limitations\s+)?of\s+the\s+study|scope\s+and\s+population|delimitation/i
+  );
+  const populationText = extractLabeledSection(
+    withoutReferences,
+    /population\s+of\s+the\s+study|study\s+population|target\s+population/i
+  );
+  const scopeAndPopulation = fitText(
+    [scopeText, populationText].filter(Boolean).join(' '),
+    120,
+    1000
+  );
+
+  const anchorItems = (text) => extractListItems(text, { maxItems: 8, maxWords: 160, maxChars: 1000 });
+  let objectives = anchorItems(objectivesText).filter((item) => {
+    if (aim && fitText(item, 70, 600) === aim) return false;
+    if (/^(?:the\s+)?(?:main\s+)?aim\b/i.test(item)) return false;
+    if (/^(?:the\s+)?specific\s+objectives?\s+(?:are|include|of\b|:)/i.test(item)) return false;
+    return true;
+  });
+
+  return {
+    problemSummary,
+    aim,
+    objectives,
+    researchQuestions: anchorItems(researchQuestionsText),
+    hypotheses: anchorItems(hypothesesText),
+    scopeAndPopulation
+  };
+};
+
+const formatChapter1SummaryForPrompt = (summary) => {
+  if (!hasChapter1SummaryContent(summary)) return '';
+
+  const lines = ['Chapter 1 anchor (keep later chapters aligned to this):'];
+  if (summary.problemSummary) {
+    lines.push('', 'Problem summary:', summary.problemSummary);
+  }
+  if (summary.aim) {
+    lines.push('', 'Aim:', summary.aim);
+  }
+  if (Array.isArray(summary.objectives) && summary.objectives.length) {
+    lines.push('', 'Objectives:');
+    summary.objectives.forEach((item, index) => {
+      lines.push(`${index + 1}. ${item}`);
+    });
+  }
+  if (Array.isArray(summary.researchQuestions) && summary.researchQuestions.length) {
+    lines.push('', 'Research questions:');
+    summary.researchQuestions.forEach((item, index) => {
+      lines.push(`${index + 1}. ${item}`);
+    });
+  }
+  if (Array.isArray(summary.hypotheses) && summary.hypotheses.length) {
+    lines.push('', 'Hypotheses:');
+    summary.hypotheses.forEach((item, index) => {
+      lines.push(`${index + 1}. ${item}`);
+    });
+  }
+  if (summary.scopeAndPopulation) {
+    lines.push('', 'Scope and population:', summary.scopeAndPopulation);
+  }
+  return lines.join('\n');
+};
+
+const applyChapter1SummaryToProject = (project, content) => {
+  if (!project) return null;
+  const summary = extractChapter1Summary(content);
+  project.chapter1Summary = summary;
+  return summary;
 };
 
 const firstBodyParagraph = (content) => {
@@ -266,37 +425,105 @@ const earlierChapterSummaries = (chapters, beforeNumber) => (chapters || [])
     return `Chapter ${chapter.chapterNumber}: ${summary}`;
   });
 
-const buildChapterUserPrompt = ({ topic, department, chapterNumber, chapters = [], alignmentRule = '' }) => {
+const buildChapterUserPrompt = ({
+  topic,
+  department,
+  domain = '',
+  geoContext,
+  chapter1Summary,
+  surveyResultsSummary = '',
+  chapterNumber,
+  chapters = [],
+  alignmentRule = ''
+}) => {
   const brief = chapterOneBrief(chapters);
   const summaries = earlierChapterSummaries(chapters, chapterNumber);
   const title = CHAPTER_TITLES[chapterNumber] || `Chapter ${chapterNumber}`;
+  const domainLabel = String(domain || '').trim();
+  const geoBlock = formatGeoContextForPrompt(geoContext);
+  const blueprint = formatChapter1SummaryForPrompt(chapter1Summary)
+    || formatChapter1SummaryForPrompt(
+      Number(chapterNumber) > 1 && (brief.objectives || brief.researchQuestions)
+        ? {
+          objectives: brief.objectives ? extractListItems(brief.objectives) : [],
+          researchQuestions: brief.researchQuestions ? extractListItems(brief.researchQuestions) : []
+        }
+        : null
+    );
+
   const lines = [
-    `Project topic: ${topic}`,
+    `Project topic: ${normalizeProjectTopic(topic, geoContext)}`,
     `Department: ${department}`
   ];
+
+  if (domainLabel) {
+    lines.push(`Domain: ${domainLabel}`);
+  }
+
+  if (geoBlock) {
+    lines.push('', geoBlock);
+  }
 
   if (alignmentRule) {
     lines.push('', alignmentRule);
   }
 
-  if (chapterNumber > 1 && brief.objectives) {
-    lines.push('', 'Chapter 1 objectives:', brief.objectives);
+  if (blueprint) {
+    lines.push('', blueprint);
+  } else {
+    if (brief.objectives) {
+      lines.push('', 'Chapter 1 objectives:', brief.objectives);
+    }
+    if (brief.researchQuestions) {
+      lines.push('', 'Chapter 1 research questions:', brief.researchQuestions);
+    }
   }
-  if (chapterNumber > 1 && brief.researchQuestions) {
-    lines.push('', 'Chapter 1 research questions:', brief.researchQuestions);
-  }
+
   if (summaries.length) {
     lines.push('', 'Summaries of completed chapters:', ...summaries);
+  }
+
+  if (Number(chapterNumber) === 4 && String(surveyResultsSummary || '').trim()) {
+    lines.push('', String(surveyResultsSummary).trim());
   }
 
   lines.push(
     '',
     `Instruction: Write only Chapter ${chapterNumber}: ${title}.`,
     'Do not write any other chapter.',
-    'Stay consistent with the Chapter 1 objectives and research questions when they are included above.',
-    'End with a References section.'
+    blueprint
+      ? 'Stay consistent with the project topic, department, domain, the study area listed above, and the Chapter 1 anchor (problem, aim, objectives, research questions, hypotheses, and scope) when they are included above.'
+      : 'Stay consistent with the project topic, department, domain, and Chapter 1 objectives and research questions when they are included above.',
+    geoBlock
+      ? 'Keep the study setting, population, and local references inside the study area listed above. Never drift to unrelated states or institutions.'
+      : 'Keep the study setting and local references consistent with the project topic; do not invent unrelated Nigerian states or institutions.',
+    Number(chapterNumber) === 4 && String(surveyResultsSummary || '').trim()
+      ? 'When live questionnaire results are included above, report those real counts and percentages in Chapter 4. Do not invent conflicting figures.'
+      : '',
+    Number(chapterNumber) === 3
+      ? [
+        'If this study collects primary data with a questionnaire or survey, write the full instrument in plain text so each question and its options can be copied into a live form.',
+        'Place the block after the instrument description and before Validity. Do not use markdown, bullets, or asterisks.',
+        'QUESTIONNAIRE ITEMS',
+        'Section A: Demographics',
+        '1. Question text here',
+        'Options: First choice | Second choice | Third choice',
+        'Section B: exact objective text',
+        '1. Question text here',
+        'Options: Strongly Disagree | Disagree | Neutral | Agree | Strongly Agree',
+        'Section A has 3 to 5 demographic items tied to the study population.',
+        'Add one later section for each Chapter 1 objective, in the same order, with 3 or 4 items in each section.',
+        'Title each of those sections with the exact objective sentence from the Chapter 1 anchor. Do not shorten or rewrite the objective.',
+        'Every closed question has its own Options line. Separate options with a vertical bar.',
+        'If the project does not use a questionnaire (software build, laboratory experiment, or secondary data only), write only these two lines and do not invent survey items:',
+        'QUESTIONNAIRE ITEMS',
+        'None'
+      ].join('\n')
+      : '',
+    'End with a References section.',
+    ACADEMIC_OUTPUT_RULES
   );
-  return lines.join('\n');
+  return lines.filter(Boolean).join('\n');
 };
 
 const isChapterDraftMessage = (content) => {
@@ -348,17 +575,42 @@ const backfillStoredBriefs = (project) => {
         changed = true;
       }
     }
+    const summary = extractChapter1Summary(chapter.content);
+    const stored = project.chapter1Summary || {};
+    const missingObjectives = !(stored.objectives || []).some((item) => String(item || '').trim())
+      && summary.objectives.length > 0;
+    const missingHypotheses = !(stored.hypotheses || []).some((item) => String(item || '').trim())
+      && summary.hypotheses.length > 0;
+    const missingQuestions = !(stored.researchQuestions || []).some((item) => String(item || '').trim())
+      && summary.researchQuestions.length > 0;
+    if (!hasChapter1SummaryContent(stored) || missingObjectives || missingHypotheses || missingQuestions) {
+      applyChapter1SummaryToProject(project, chapter.content);
+      changed = true;
+    }
   }
   return changed;
 };
+
+const numberedAnchor = (items) => (Array.isArray(items) ? items : [])
+  .map((item) => String(item || '').trim())
+  .filter(Boolean)
+  .map((item, index) => `${index + 1}. ${item}`)
+  .join('\n')
+  .slice(0, 4000);
 
 const applyChapterToProject = (project, chapterNumber, content, brief = {}) => {
   const title = `Chapter ${chapterNumber}: ${CHAPTER_TITLES[chapterNumber] || `Chapter ${chapterNumber}`}`;
   const wordCount = wordList(content).length;
   const summary = fitText(brief.summary || extractChapterSummary(content), 150, 1600);
   const existing = (project.chapters || []).find((chapter) => chapter.chapterNumber === chapterNumber);
-  const objectives = chapterNumber === 1 ? fitText(brief.objectives || extractLabeledSection(content, /objectives/i), 120, 1000) : '';
-  const researchQuestions = chapterNumber === 1 ? fitText(brief.researchQuestions || extractLabeledSection(content, /research questions/i), 80, 800) : '';
+  const chapter1Summary = chapterNumber === 1 ? applyChapter1SummaryToProject(project, content) : null;
+  const objectives = chapterNumber === 1
+    ? (numberedAnchor(chapter1Summary?.objectives) || fitText(brief.objectives || extractLabeledSection(content, /objectives/i), 120, 1000))
+    : '';
+  const researchQuestions = chapterNumber === 1
+    ? (numberedAnchor(chapter1Summary?.researchQuestions) || fitText(brief.researchQuestions || extractLabeledSection(content, /research questions/i), 80, 800))
+    : '';
+  const hypotheses = chapterNumber === 1 ? numberedAnchor(chapter1Summary?.hypotheses) : '';
 
   if (existing) {
     existing.title = existing.title || title;
@@ -368,6 +620,7 @@ const applyChapterToProject = (project, chapterNumber, content, brief = {}) => {
     if (chapterNumber === 1) {
       existing.objectives = objectives;
       existing.researchQuestions = researchQuestions;
+      existing.hypotheses = hypotheses;
     }
     existing.lastModified = new Date();
   } else {
@@ -379,6 +632,7 @@ const applyChapterToProject = (project, chapterNumber, content, brief = {}) => {
       summary,
       objectives,
       researchQuestions,
+      hypotheses,
       lastModified: new Date()
     });
   }
@@ -391,6 +645,109 @@ const applyChapterToProject = (project, chapterNumber, content, brief = {}) => {
   }
 };
 
+const CHAPTER_NAME_PATTERNS = [
+  [1, /\bintroduction\b/],
+  [2, /\bliterature review\b/],
+  [3, /\b(?:research )?methodology\b|\bresearch design\b/],
+  [4, /\bresults and (?:analysis|discussion)\b|\bdata analysis\b|\bpresentation of (?:data|results)\b/],
+  [5, /\bconclusion and recommendations\b|\brecommendations\b/]
+];
+
+/**
+ * Which saved chapter an edit request refers to.
+ * An explicit chapter number wins, then a chapter name, then the chapter open in the editor.
+ */
+const resolveEditChapter = (text, fallback) => {
+  const normalized = normalizeText(text);
+  const listed = listedChapters(normalized);
+  if (listed.length) return listed[0];
+  for (const [chapter, pattern] of CHAPTER_NAME_PATTERNS) {
+    if (pattern.test(normalized)) return chapter;
+  }
+  const hinted = Number(fallback);
+  if (hinted >= 1 && hinted <= 5) return hinted;
+  return null;
+};
+
+const excerptForEdit = (content, instruction, maxChars = 16000) => {
+  const text = String(content || '').replace(/\u0000/g, '');
+  if (text.length <= maxChars) return { text, trimmed: false };
+  const stop = new Set([
+    'chapter', 'please', 'rewrite', 'update', 'change', 'about', 'their', 'there',
+    'which', 'would', 'could', 'should', 'introduction', 'literature', 'review', 'methodology'
+  ]);
+  const words = String(instruction || '').toLowerCase().match(/\b[a-z]{5,}\b/g) || [];
+  let index = -1;
+  for (const word of words) {
+    if (stop.has(word)) continue;
+    const at = text.toLowerCase().indexOf(word);
+    if (at >= 0) {
+      index = at;
+      break;
+    }
+  }
+  const start = index < 0 ? 0 : Math.max(0, index - Math.floor(maxChars / 3));
+  return { text: text.slice(start, start + maxChars), trimmed: true };
+};
+
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const replacePassage = (content, find, replace) => {
+  const exact = content.indexOf(find);
+  if (exact >= 0) {
+    return content.slice(0, exact) + replace + content.slice(exact + find.length);
+  }
+  const parts = find.trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 4) return null;
+  const regex = new RegExp(parts.map(escapeRegExp).join('\\s+'));
+  const match = content.match(regex);
+  if (!match || match.index == null) return null;
+  return content.slice(0, match.index) + replace + content.slice(match.index + match[0].length);
+};
+
+/**
+ * Apply model edits onto the student's chapter. Unmatched passages are left unchanged.
+ */
+const applyChapterReplacements = (content, replacements) => {
+  let next = String(content || '');
+  let applied = 0;
+  const missed = [];
+  const items = Array.isArray(replacements) ? replacements : [];
+  for (const item of items) {
+    const find = String(item?.find || '').trim();
+    const replace = String(item?.replace ?? '');
+    if (find.length < 20) continue;
+    if (find === replace.trim()) continue;
+    const updated = replacePassage(next, find, replace);
+    if (updated == null) {
+      missed.push(find.slice(0, 80));
+      continue;
+    }
+    next = updated;
+    applied += 1;
+  }
+  return { content: next, applied, missed };
+};
+
+const parseRevisePayload = (text) => {
+  const cleaned = String(text || '').replace(/```json|```/gi, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end <= start) {
+    throw new Error('AI did not return a chapter edit');
+  }
+  const parsed = JSON.parse(cleaned.slice(start, end + 1));
+  const note = String(parsed.note || parsed.summary || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  const replacements = (Array.isArray(parsed.replacements) ? parsed.replacements : [])
+    .slice(0, 6)
+    .map((item) => ({
+      find: String(item?.find || '').trim().slice(0, 4000),
+      replace: String(item?.replace ?? '').slice(0, 6000)
+    }))
+    .filter((item) => item.find.length >= 20);
+  return { note, replacements };
+};
+
 module.exports = {
   CHAPTER_TITLES,
   savedChapterNumbers,
@@ -401,8 +758,13 @@ module.exports = {
   alreadyDoneMessage,
   missingTopicMessage,
   applyChapterToProject,
+  applyChapter1SummaryToProject,
   extractChapterSummary,
+  extractChapter1Summary,
   extractLabeledSection,
+  extractListItems,
+  formatChapter1SummaryForPrompt,
+  hasChapter1SummaryContent,
   chapterOneBrief,
   earlierChapterSummaries,
   buildChapterUserPrompt,
@@ -411,5 +773,9 @@ module.exports = {
   wordList,
   fitText,
   normalizeText,
-  isPlanningRequest
+  isPlanningRequest,
+  resolveEditChapter,
+  excerptForEdit,
+  applyChapterReplacements,
+  parseRevisePayload
 };

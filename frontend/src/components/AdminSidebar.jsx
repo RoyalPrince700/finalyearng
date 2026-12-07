@@ -10,8 +10,16 @@ import {
   LuChevronLeft,
   LuChevronRight,
   LuGraduationCap,
-  LuBuilding
+  LuActivity,
 } from 'react-icons/lu';
+
+const NAV_ITEMS = [
+  { id: 'overview', label: 'Overview', icon: LuLayoutDashboard },
+  { id: 'users', label: 'Users', icon: LuUsers },
+  { id: 'projects', label: 'Projects', icon: LuBookOpen },
+  { id: 'faculties', label: 'Faculties', icon: LuGraduationCap },
+  { id: 'usage', label: 'Usage', icon: LuActivity },
+];
 
 const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) => {
   const { user, logout } = useAuth();
@@ -31,119 +39,94 @@ const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) 
         .toUpperCase()
     : 'A';
 
-  const baseNavItemClasses =
-    'flex items-center rounded-2xl px-3 py-2 text-sm transition-colors w-full text-left';
-  const navLayoutClasses = collapsed ? 'justify-center' : 'gap-3';
-  
-  const getActiveClasses = (tabName) => 
-    activeTab === tabName
-      ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white'
-      : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white';
-
   return (
     <aside
-      className={`fixed md:relative z-50 h-full flex flex-col bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-r border-neutral-200 dark:border-neutral-800 transition-all duration-300 
-      ${collapsed ? 'w-20' : 'w-64'}`}
+      className={`admin-sidebar fixed z-50 transition-[width] duration-300 md:relative ${
+        collapsed ? 'w-[72px]' : 'w-[240px]'
+      }`}
     >
-      {/* Collapse toggle */}
-      <div className={`flex items-center h-12 px-2 border-b border-neutral-200 dark:border-neutral-800 ${collapsed ? 'justify-center' : 'justify-between gap-2'}`}>
+      <div
+        className={`flex h-14 items-center border-b border-black/[0.06] px-3 dark:border-white/[0.08] ${
+          collapsed ? 'justify-center' : 'justify-between gap-2'
+        }`}
+      >
         {!collapsed && <ThemeToggle />}
         <button
           type="button"
           onClick={onToggle}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-2xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-800 transition-colors"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-[#6e6e73] transition-colors hover:bg-black/[0.04] hover:text-[#1d1d1f] dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
         >
-          {collapsed ? (
-            <LuChevronRight className="w-4 h-4" />
-          ) : (
-            <LuChevronLeft className="w-4 h-4" />
-          )}
+          {collapsed ? <LuChevronRight className="h-4 w-4" /> : <LuChevronLeft className="h-4 w-4" />}
         </button>
       </div>
 
-      <div className="p-4 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="border-b border-black/[0.06] px-4 py-5 dark:border-white/[0.08]">
         {!collapsed ? (
-          <div className="flex flex-col gap-1.5 text-neutral-900 dark:text-neutral-100">
-            <BrandLogo size={26} />
-            <span className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">Admin panel</span>
+          <div className="flex flex-col gap-1">
+            <BrandLogo size={24} />
+            <span className="admin-eyebrow">Admin</span>
           </div>
         ) : (
-          <div className="flex justify-center text-neutral-900 dark:text-neutral-100" title="FinalYearNG admin">
-            <BrandMark size={26} />
+          <div className="flex justify-center" title="FinalYearNG admin">
+            <BrandMark size={24} />
           </div>
         )}
       </div>
 
-      {/* Navigation Links */}
-      <nav className="px-2 py-4 flex-1 overflow-y-auto space-y-1 text-sm">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`${baseNavItemClasses} ${navLayoutClasses} ${getActiveClasses('overview')}`}
-        >
-          <LuLayoutDashboard className="w-4 h-4" />
-          {!collapsed && <span>Overview</span>}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`${baseNavItemClasses} ${navLayoutClasses} ${getActiveClasses('users')}`}
-        >
-          <LuUsers className="w-4 h-4" />
-          {!collapsed && <span>Users Management</span>}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('projects')}
-          className={`${baseNavItemClasses} ${navLayoutClasses} ${getActiveClasses('projects')}`}
-        >
-          <LuBookOpen className="w-4 h-4" />
-          {!collapsed && <span>Project Topics</span>}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('faculties')}
-          className={`${baseNavItemClasses} ${navLayoutClasses} ${getActiveClasses('faculties')}`}
-        >
-          <LuGraduationCap className="w-4 h-4" />
-          {!collapsed && <span>Faculties & Depts</span>}
-        </button>
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-4">
+        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              title={collapsed ? label : undefined}
+              className={`admin-nav-item ${collapsed ? 'justify-center' : 'gap-3'} ${
+                active ? 'admin-nav-item-active' : 'admin-nav-item-idle'
+              }`}
+            >
+              <Icon className="h-[18px] w-[18px] shrink-0 opacity-80" aria-hidden />
+              {!collapsed && <span>{label}</span>}
+            </button>
+          );
+        })}
       </nav>
 
-      <div className="px-2 py-2 border-t border-neutral-200">
+      <div className="space-y-1 border-t border-black/[0.06] px-2 py-3 dark:border-white/[0.08]">
         <NavLink
           to="/"
-          className={`${baseNavItemClasses} ${navLayoutClasses} text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900`}
+          className={`admin-nav-item admin-nav-item-idle ${collapsed ? 'justify-center' : 'gap-3'}`}
         >
-          <LuChevronLeft className="w-4 h-4" />
+          <LuChevronLeft className="h-[18px] w-[18px]" aria-hidden />
           {!collapsed && <span>Home</span>}
         </NavLink>
-      </div>
 
-      {/* User section / Logout */}
-      <div className="border-t border-neutral-200 px-3 py-3">
         <div
-          className={`flex items-center ${
-            collapsed ? 'flex-col-reverse justify-center gap-4' : 'flex-row justify-between'
+          className={`flex items-center px-2 py-2 ${
+            collapsed ? 'flex-col-reverse justify-center gap-3' : 'justify-between gap-2'
           }`}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center text-xs font-semibold text-red-900">
+          <div className={`flex min-w-0 items-center ${collapsed ? '' : 'gap-3'}`}>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1d1d1f] text-[11px] font-semibold text-white dark:bg-white dark:text-[#1d1d1f]">
               {userInitials}
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{user?.name}</p>
-                <p className="text-xs text-neutral-500 truncate">Administrator</p>
+                <p className="truncate text-[13px] font-medium text-[#1d1d1f] dark:text-white">{user?.name}</p>
+                <p className="truncate text-[11px] text-[#6e6e73] dark:text-neutral-400">Administrator</p>
               </div>
             )}
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-2xl text-xs font-medium text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            aria-label="Log out"
+            className="inline-flex items-center gap-1 rounded-[10px] px-2 py-1.5 text-[12px] font-medium text-[#6e6e73] transition-colors hover:bg-black/[0.04] hover:text-[#1d1d1f] dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
-            <LuLogOut className="w-4 h-4" />
-            {!collapsed && <span>Logout</span>}
+            <LuLogOut className="h-4 w-4" />
+            {!collapsed && <span>Log out</span>}
           </button>
         </div>
       </div>
@@ -152,4 +135,3 @@ const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) 
 };
 
 export default AdminSidebar;
-

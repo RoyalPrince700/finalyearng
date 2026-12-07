@@ -50,6 +50,22 @@ export const useGeneratedTopics = ({ university, faculty, department, focus, bat
   }, [enabled, university, faculty, department, focus, batch]);
 
   useEffect(() => {
+    if (!enabled || topics.length === 0) return;
+    aiAPI
+      .reportTopicBank({
+        university,
+        faculty,
+        department,
+        focus: focus || '',
+        topicCount: topics.length,
+        usedAiGap: focusNeedsGemini(focus, department, faculty),
+      })
+      .catch(() => {
+        // Telemetry must not block the topic page.
+      });
+  }, [enabled, university, faculty, department, focus, batch, topics.length]);
+
+  useEffect(() => {
     if (!enabled) {
       setGeminiTopics([]);
       setGapStatus('idle');
@@ -73,6 +89,18 @@ export const useGeneratedTopics = ({ university, faculty, department, focus, bat
     let cancelled = false;
     setGapStatus('loading');
     setGeminiTopics([]);
+    // Stable local-bank sample (batch 0) so paging does not re-spend gap quota
+    const localTitles = generateLocalTopics({
+      university,
+      faculty,
+      department,
+      focus,
+      batch: 0,
+      campus,
+    })
+      .map((topic) => topic.title)
+      .filter(Boolean)
+      .slice(0, 8);
     aiAPI
       .supplementTopics({
         university,
@@ -81,16 +109,24 @@ export const useGeneratedTopics = ({ university, faculty, department, focus, bat
         focus,
         state: campus?.state || '',
         areas: nearbyAreas(campus),
+        institutions: (campus?.institutions || []).slice(0, 4),
+        localTopics: localTitles,
       })
       .then((response) => {
         if (cancelled) return;
-        const extra = (response.data?.data || []).map((topic, index) => ({
-          ...topic,
-          id: `gemini-${key}-${index}`,
-          summary: topic.description,
-          source: 'gemini',
-          locationSpecific: /local government|area council/i.test(topic.title),
-        }));
+        const seen = new Set(localTitles.map((title) => title.toLowerCase()));
+        const extra = (response.data?.data || [])
+          .filter((topic) => {
+            const title = String(topic.title || '').trim().toLowerCase();
+            return title.length > 12 && !seen.has(title);
+          })
+          .map((topic, index) => ({
+            ...topic,
+            id: `gemini-${key}-${index}`,
+            summary: topic.description,
+            source: 'gemini',
+            locationSpecific: /local government|area council/i.test(topic.title),
+          }));
         setGeminiTopics(extra);
         if (extra.length) writeGap(key, extra);
         setGapStatus(extra.length ? 'done' : 'skipped');

@@ -8,7 +8,8 @@ const {
   saveDraft,
   saveProjectContent,
   getSavedProjectContent,
-  getAllProjects
+  getAllProjects,
+  importProjectChapter
 } = require('../controllers/projectController');
 const { protect, authorize, requireVerifiedEmail } = require('../middleware/auth');
 
@@ -33,6 +34,7 @@ router.route('/:id')
 
 // Special routes
 router.post('/:id/save', saveDraft);
+router.post('/:id/chapters', importProjectChapter);
 
 router.route('/:id/saved-content')
   .get(getSavedProjectContent)

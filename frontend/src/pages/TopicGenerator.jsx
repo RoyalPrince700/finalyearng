@@ -3,6 +3,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { aiAPI, projectAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import ChatUI from '../components/ChatUI';
+import { campusFor } from '../constants/topicBank/institutions';
+import { generateLocalTopics } from '../constants/topicBank/generateLocalTopics';
+import { buildGeoContext } from '../utils/geoContext';
 
 const TopicGenerator = () => {
   const [messages, setMessages] = useState([]);
@@ -84,12 +87,14 @@ Feel free to share any ideas, preferences, or constraints you have in mind, and 
   const handleCreateProject = async (topic) => {
     setCreatingProject(true);
     try {
+      const geoContext = buildGeoContext(user?.university);
       const projectData = {
         title: topic.title || topic,
         topic: topic.title || topic,
         department: user.department,
         domain: topic.domain || '',
-        keywords: topic.keywords || []
+        keywords: topic.keywords || [],
+        ...(geoContext ? { geoContext } : {}),
       };
 
       const response = await projectAPI.createProject(projectData);
@@ -104,9 +109,26 @@ Feel free to share any ideas, preferences, or constraints you have in mind, and 
 
   // Custom chat handler for topic generation
   const handleTopicChat = async (chatMessages) => {
-    // Send to topic generation chat endpoint
+    const campus = campusFor(user?.university);
+    const sampleTopics = user?.department
+      ? generateLocalTopics({
+          university: user.university,
+          faculty: user.faculty || '',
+          department: user.department,
+          focus: '',
+          batch: 0,
+          count: 6,
+          campus,
+        }).map((topic) => topic.title)
+      : [];
+
     const response = await aiAPI.chatTopicGeneration({
-      messages: chatMessages
+      messages: chatMessages,
+      state: campus?.state || '',
+      hostCity: campus?.town || '',
+      areas: (campus?.lgas || []).slice(0, 5),
+      institutions: (campus?.institutions || []).slice(0, 4),
+      localTopics: sampleTopics,
     });
 
     return response.data.data.response;
@@ -114,7 +136,11 @@ Feel free to share any ideas, preferences, or constraints you have in mind, and 
 
   // Get user context for chat
   const getUserContext = () => {
-    return `University: ${user?.university || 'Not specified'}, Faculty: ${user?.faculty || 'Not specified'}, Department: ${user?.department || 'Not specified'}`;
+    const campus = campusFor(user?.university);
+    const place = campus
+      ? `${campus.town}, ${campus.state} (${(campus.lgas || []).slice(0, 3).join(', ')})`
+      : 'location not mapped';
+    return `University: ${user?.university || 'Not specified'}, Faculty: ${user?.faculty || 'Not specified'}, Department: ${user?.department || 'Not specified'}, Setting: ${place}`;
   };
 
   return (

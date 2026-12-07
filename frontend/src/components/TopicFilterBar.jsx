@@ -145,9 +145,11 @@ const TopicFilterBar = ({
         >
           {title}
         </Heading>
-        <p className="mt-5 max-w-2xl text-lg font-medium text-neutral-600 dark:text-neutral-300 sm:text-xl">
-          {description}
-        </p>
+        {description ? (
+          <p className="mt-5 text-lg font-medium text-neutral-600 dark:text-neutral-300 sm:text-xl">
+            {description}
+          </p>
+        ) : null}
         {notice ? (
           <div className="mt-4 flex max-w-2xl flex-col items-center gap-2">
             <p className="text-sm font-medium text-neutral-950 dark:text-white">{notice}</p>
@@ -237,9 +239,6 @@ const TopicFilterBar = ({
             </button>
           ))}
         </div>
-        <p className="mt-5 max-w-xl text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-          Choose a university, faculty and department. Topics are written for that course, and you can ask for another set.
-        </p>
       </div>
     </section>
   );

@@ -4,6 +4,9 @@ const AiQuotaCounter = require('../models/AiQuotaCounter');
 const DEFAULT_USER_DAILY_TURNS = 3;
 const DEFAULT_DEEPSEEK_DAILY_GLOBAL = 200;
 
+/** TESTING: skip per-user daily turn limit. Set false when testing is done. */
+const DISABLE_USER_QUOTA_FOR_TESTING = true;
+
 const QUOTA_CODES = Object.freeze({
   DAILY_QUOTA_EXCEEDED: 'DAILY_QUOTA_EXCEEDED',
   DEEPSEEK_DAILY_LIMIT: 'DEEPSEEK_DAILY_LIMIT'
@@ -136,6 +139,11 @@ const claimDeepSeekTurn = async () => {
 };
 
 const assertUserQuota = async (userId) => {
+  // TESTING: unlimited chapter/chat turns while DISABLE_USER_QUOTA_FOR_TESTING is true.
+  if (DISABLE_USER_QUOTA_FOR_TESTING) {
+    return { allowed: true, skipped: true, used: 0, limit: quotaLimits().userDailyTurns };
+  }
+
   const claim = await claimUserTurn(userId);
   if (claim.allowed) return claim;
   throw new AiQuotaError(

@@ -213,7 +213,7 @@ const GeneratedTopics = () => {
       <TopicFilterBar
         heading="p"
         title="Project topics"
-        description={`Topics for ${resolved.department} at ${label}. Change the university, faculty or department to open another set.`}
+        description="What topics do you need?"
         batch={batch}
         university={filters.university}
         faculty={filters.faculty}
@@ -227,11 +227,7 @@ const GeneratedTopics = () => {
         onSubmit={filters.onSubmit}
         onPreset={filters.onPreset}
         onAnotherSet={filters.onAnotherSet}
-        notice={
-          returning
-            ? 'Choose a topic below. It goes back into your project info form so you can finish the rest.'
-            : ''
-        }
+        notice={returning ? 'Choose a topic and it goes back into your project info form.' : ''}
         onNoticeBack={returning ? backToProjectInfo : undefined}
       />
       {formMatches && (

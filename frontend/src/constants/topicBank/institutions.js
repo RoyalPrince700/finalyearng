@@ -3,6 +3,8 @@ import { CAMPUSES } from './campuses.js';
 import { EXTRA_INSTITUTIONS } from './extraInstitutions.js';
 import { FACULTY_CATALOGUES } from './facultyCatalogues.js';
 import { STATES, stateLabel } from './locations.js';
+import { stateLocationFor } from './stateLocations.js';
+import { universityLocationFor } from './universityLocations.js';
 
 const detailed = getUniversities().map((name) => {
   const campus = CAMPUSES[name];
@@ -40,14 +42,35 @@ const catalogueKey = (institution) => {
 
 export const campusFor = (name) => {
   const institution = byName.get(name);
-  if (!institution) return null;
-  const profile = STATES[institution.state];
+  const curated = universityLocationFor(name);
+  if (!institution && !curated) return null;
+
+  const state = curated?.state || institution?.state;
+  const profile = STATES[state];
+  if (!profile) return null;
+
+  const stateFallback = stateLocationFor(state);
+  const town = curated?.hostCity || institution?.town;
+  const lgas = curated?.lgas?.length
+    ? curated.lgas
+    : (stateFallback?.lgas?.length ? stateFallback.lgas : profile.lgas.slice(0, 5));
+  const localInstitutions = curated?.institutions?.length
+    ? curated.institutions
+    : (stateFallback?.institutions || []);
+
   return {
-    ...institution,
-    lgas: profile.lgas,
+    name: institution?.name || name,
+    type: institution?.type || 'university',
+    catalogue: institution?.catalogue || 'detailed',
+    state,
+    town,
+    national: Boolean(curated?.national || institution?.national),
+    detailed: Boolean(institution?.detailed),
+    lgas,
+    institutions: localInstitutions,
     markets: profile.markets,
     livelihoods: profile.livelihoods,
-    stateLabel: stateLabel(institution.state),
+    stateLabel: stateLabel(state),
   };
 };
 

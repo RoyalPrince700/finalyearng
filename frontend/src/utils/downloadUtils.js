@@ -1,3 +1,44 @@
+const MAX_PROJECT_NAME_LENGTH = 40;
+
+export const sanitizeFilenamePart = (value) =>
+  String(value || '')
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '')
+    .replace(/[^\w\s.-]+/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/**
+ * Build a download basename from the project name and chapter.
+ * Long project names are truncated before the chapter suffix is added.
+ * Example: "Impact-of-Soc...-Chapter-2"
+ */
+export const buildDownloadBasename = ({
+  projectName,
+  chapterNumber,
+  fallback = 'finalyearng-content',
+  maxProjectLength = MAX_PROJECT_NAME_LENGTH,
+} = {}) => {
+  const chapterNum = Number(chapterNumber);
+  const chapterSuffix =
+    Number.isInteger(chapterNum) && chapterNum >= 1 && chapterNum <= 5
+      ? `Chapter-${chapterNum}`
+      : '';
+
+  let projectPart = sanitizeFilenamePart(projectName);
+  if (!projectPart) {
+    projectPart = sanitizeFilenamePart(fallback) || 'finalyearng-content';
+  }
+
+  if (chapterSuffix && projectPart.length > maxProjectLength) {
+    projectPart = projectPart.slice(0, maxProjectLength).replace(/-+$/g, '');
+  }
+
+  return chapterSuffix ? `${projectPart}-${chapterSuffix}` : projectPart;
+};
+
+/** @deprecated Prefer buildDownloadBasename for project/chapter exports */
 export const getDefaultFilename = (prefix, timestamp) => {
   const date = new Date(timestamp || Date.now());
   const safe =
@@ -5,10 +46,11 @@ export const getDefaultFilename = (prefix, timestamp) => {
       .toISOString()
       .replace(/[:.]/g, '-')
       .slice(0, 19) || 'response';
-  return `${prefix}-${safe}`;
+  const cleanPrefix = sanitizeFilenamePart(prefix) || 'finalyearng-content';
+  return `${cleanPrefix}-${safe}`;
 };
 
-export const handleDownloadDocx = async (content, filenamePrefix = 'finalyearng-content') => {
+export const handleDownloadDocx = async (content, filenameBase = 'finalyearng-content') => {
   try {
     const { Document, Packer, Paragraph, TextRun } = await import('docx');
 
@@ -63,7 +105,8 @@ export const handleDownloadDocx = async (content, filenamePrefix = 'finalyearng-
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${getDefaultFilename(filenamePrefix)}.docx`;
+    const base = sanitizeFilenamePart(filenameBase) || 'finalyearng-content';
+    link.download = `${base}.docx`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -73,7 +116,7 @@ export const handleDownloadDocx = async (content, filenamePrefix = 'finalyearng-
   }
 };
 
-export const handleDownloadPdf = async (content, filenamePrefix = 'finalyearng-content') => {
+export const handleDownloadPdf = async (content, filenameBase = 'finalyearng-content') => {
   try {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
@@ -83,9 +126,9 @@ export const handleDownloadPdf = async (content, filenamePrefix = 'finalyearng-c
     const lines = doc.splitTextToSize(text, maxWidth);
 
     doc.text(lines, 10, 10);
-    doc.save(`${getDefaultFilename(filenamePrefix)}.pdf`);
+    const base = sanitizeFilenamePart(filenameBase) || 'finalyearng-content';
+    doc.save(`${base}.pdf`);
   } catch (error) {
     console.error('Failed to generate PDF:', error);
   }
 };
-

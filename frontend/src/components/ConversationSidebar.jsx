@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { conversationAPI } from '../api/api';
+import { titleCaseWords } from '../utils/titleCase';
 
 const ConversationSidebar = ({
   currentConversationId,
@@ -204,7 +205,7 @@ const ConversationSidebar = ({
                     <div className="flex items-center space-x-2 mb-1">
                       <span className="text-sm">{getConversationTypeIcon(conversation.type)}</span>
                       <h3 className="text-sm font-medium text-neutral-900 truncate">
-                        {conversation.title}
+                        {titleCaseWords(conversation.title)}
                       </h3>
                     </div>
 

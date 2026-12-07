@@ -1,0 +1,33 @@
+const express = require('express');
+const {
+  generateSurvey,
+  importSurveyFromChapter,
+  getProjectSurvey,
+  updateSurvey,
+  publishSurvey,
+  unpublishSurvey,
+  getSurveyResults,
+  getPublicSurvey,
+  submitPublicSurvey
+} = require('../controllers/surveyController');
+const { protect, requireVerifiedEmail } = require('../middleware/auth');
+
+const router = express.Router();
+
+// Public respondent endpoints (no auth)
+router.get('/public/:slug', getPublicSurvey);
+router.post('/public/:slug/submit', submitPublicSurvey);
+
+// Authenticated student endpoints
+router.use(protect);
+router.use(requireVerifiedEmail);
+
+router.post('/generate/:projectId', generateSurvey);
+router.post('/from-chapter/:projectId', importSurveyFromChapter);
+router.get('/project/:projectId', getProjectSurvey);
+router.patch('/:surveyId/publish', publishSurvey);
+router.patch('/:surveyId/unpublish', unpublishSurvey);
+router.get('/:surveyId/results', getSurveyResults);
+router.patch('/:surveyId', updateSurvey);
+
+module.exports = router;

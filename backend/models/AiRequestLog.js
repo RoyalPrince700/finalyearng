@@ -8,7 +8,7 @@ const aiRequestLogSchema = new mongoose.Schema({
   },
   provider_used: {
     type: String,
-    enum: ['gemini', 'deepseek', 'cache'],
+    enum: ['gemini', 'deepseek', 'cache', 'bank'],
     required: true
   },
   input_tokens: {

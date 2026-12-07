@@ -61,6 +61,7 @@ export const adminAPI = {
   updateUserRole: (id, role) => api.put(`/auth/users/${id}/role`, { role }),
   deleteUser: (id) => api.delete(`/auth/users/${id}`),
   getAllProjects: () => api.get('/project/all'),
+  getAiUsage: (days = 7) => api.get('/admin/ai-usage', { params: { days } }),
 };
 
 
@@ -71,6 +72,7 @@ export const projectAPI = {
   updateProject: (id, data) => api.put(`/project/${id}`, data),
   deleteProject: (id) => api.delete(`/project/${id}`),
   saveDraft: (id, data) => api.post(`/project/${id}/save`, data),
+  importChapter: (id, data) => api.post(`/project/${id}/chapters`, data),
   saveContent: (id, data) => api.post(`/project/${id}/saved-content`, data),
   getSavedContent: (id) => api.get(`/project/${id}/saved-content`),
 };
@@ -84,14 +86,28 @@ export const savedContentAPI = {
 export const aiAPI = {
   generateTopics: (data) => api.post('/ai/topics', data),
   supplementTopics: (data) => api.post('/ai/topics/gap', data),
+  reportTopicBank: (data) => api.post('/ai/topics/bank', data),
   generateChapter: (data) => api.post('/ai/generate', data),
   chat: (data) => api.post('/ai/chat', data),
+  reviseChapter: (data) => api.post('/ai/revise', data),
   chatTopicGeneration: (data) => api.post('/ai/chat/topic-generation', data),
   generateOutline: (projectId, options = {}) => api.post('/ai/outline', {
     projectId,
     forceRefresh: Boolean(options.forceRefresh)
   }),
   getModels: () => api.get('/ai/models'),
+};
+
+export const surveyAPI = {
+  generate: (projectId) => api.post(`/surveys/generate/${projectId}`),
+  importFromChapter: (projectId) => api.post(`/surveys/from-chapter/${projectId}`),
+  getByProject: (projectId) => api.get(`/surveys/project/${projectId}`),
+  update: (surveyId, data) => api.patch(`/surveys/${surveyId}`, data),
+  publish: (surveyId) => api.patch(`/surveys/${surveyId}/publish`),
+  unpublish: (surveyId) => api.patch(`/surveys/${surveyId}/unpublish`),
+  results: (surveyId) => api.get(`/surveys/${surveyId}/results`),
+  getPublic: (slug) => api.get(`/surveys/public/${slug}`),
+  submitPublic: (slug, answers) => api.post(`/surveys/public/${slug}/submit`, { answers }),
 };
 
 export const conversationAPI = {

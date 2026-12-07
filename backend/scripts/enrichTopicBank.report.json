@@ -1,0 +1,273 @@
+{
+  "projectCount": 170,
+  "userUniversities": [
+    {
+      "_id": "University of Ilorin",
+      "c": 369
+    },
+    {
+      "_id": "Kwara State University",
+      "c": 4
+    },
+    {
+      "_id": "Ogun State University",
+      "c": 3
+    },
+    {
+      "_id": "Nnamdi Azikiwe University",
+      "c": 2
+    },
+    {
+      "_id": "Bayero University Kano",
+      "c": 2
+    },
+    {
+      "_id": "Kogi State University",
+      "c": 1
+    },
+    {
+      "_id": "Ekiti State University",
+      "c": 1
+    },
+    {
+      "_id": "University of Lagos",
+      "c": 1
+    },
+    {
+      "_id": "Kaduna State University",
+      "c": 1
+    },
+    {
+      "_id": "American University of Nigeria",
+      "c": 1
+    },
+    {
+      "_id": "Not provided",
+      "c": 1
+    },
+    {
+      "_id": "Obafemi Awolowo University",
+      "c": 1
+    },
+    {
+      "_id": "University of Ibadan",
+      "c": 1
+    }
+  ],
+  "prefixCleaned": 2,
+  "locationStripped": 74,
+  "domainsEnriched": [
+    "agric-ext",
+    "law",
+    "medicine",
+    "animal",
+    "general",
+    "english",
+    "crop",
+    "forestry",
+    "food",
+    "agric-econ",
+    "library",
+    "masscomm",
+    "hr",
+    "civil",
+    "history",
+    "education",
+    "computer-eng",
+    "political",
+    "mechanical",
+    "architecture",
+    "biochem",
+    "pharmacy",
+    "microbiology",
+    "laboratory",
+    "chemical-eng",
+    "sociology",
+    "nursing",
+    "computer",
+    "chemistry",
+    "physics"
+  ],
+  "universityLocationCount": 45,
+  "samples": [
+    {
+      "department": "Agricultural Extension and Rural Development",
+      "domain": "agric-ext",
+      "before": "post management practices among maize farmer in oyo state",
+      "after": "post management practices among maize farmer in [State]",
+      "template": "post management practices among maize farmer in {place}"
+    },
+    {
+      "department": "Business Law",
+      "domain": "law",
+      "before": "1. The Legal and Regulatory Framework for Fintech Operations in Nigeria: A Critical Analysis.",
+      "after": "The Legal and Regulatory Framework for Fintech Operations in Nigeria: A Critical Analysis.",
+      "template": "The Legal and Regulatory Framework for Fintech Operations in Nigeria: A Critical Analysis."
+    },
+    {
+      "department": "Medicine",
+      "domain": "medicine",
+      "before": "Prevalence and Risk Factors Associated with Poor Glycemic Control Among Type 2 Diabetes Mellitus Patients Attending the University of Ilorin Teaching Hospital (",
+      "after": "Prevalence and Risk Factors Associated with Poor Glycemic Control Among Type 2 Diabetes Mellitus Patients Attending the [Institution].",
+      "template": "Prevalence and Risk Factors Associated with Poor Glycemic Control Among Type 2 Diabetes Mellitus Patients Attending the {place}."
+    },
+    {
+      "department": "Medicine",
+      "domain": "medicine",
+      "before": "Prevalence and Risk Factors Associated with Poor Glycemic Control Among Type 2 Diabetes Mellitus Patients Attending the University of Ilorin Teaching Hospital (",
+      "after": "Prevalence and Risk Factors Associated with Poor Glycemic Control Among Type 2 Diabetes Mellitus Patients Attending the [Institution].",
+      "template": "Prevalence and Risk Factors Associated with Poor Glycemic Control Among Type 2 Diabetes Mellitus Patients Attending the {place}."
+    },
+    {
+      "department": "Animal Production",
+      "domain": "animal",
+      "before": "Correlation between hatch weight and subsequent body weight in different chicken genotype",
+      "after": "Correlation between hatch weight and subsequent body weight in different chicken genotype",
+      "template": "Correlation between hatch weight and subsequent body weight in different chicken genotype"
+    },
+    {
+      "department": "Educational Technology",
+      "domain": "general",
+      "before": "Impact of Generative Artificial Intelligence Tools (e.g., ChatGPT) on Academic Writing Skills of Undergraduate Students in Selected Nigerian Universities.",
+      "after": "Impact of Generative Artificial Intelligence Tools (e.g., ChatGPT) on Academic Writing Skills of Undergraduate Students in Selected Nigerian Universities.",
+      "template": "Impact of Generative Artificial Intelligence Tools (e.g., ChatGPT) on Academic Writing Skills of Undergraduate Students in Selected Nigerian Universities."
+    },
+    {
+      "department": "Animal Production",
+      "domain": "animal",
+      "before": "Effect of concentrates on feed of poultry birds",
+      "after": "Effect of concentrates on feed of poultry birds",
+      "template": "Effect of concentrates on feed of poultry birds"
+    },
+    {
+      "department": "Linguistics",
+      "domain": "english",
+      "before": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "after": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "template": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon."
+    },
+    {
+      "department": "Linguistics",
+      "domain": "english",
+      "before": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "after": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "template": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon."
+    },
+    {
+      "department": "Linguistics",
+      "domain": "english",
+      "before": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "after": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "template": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon."
+    },
+    {
+      "department": "Linguistics",
+      "domain": "english",
+      "before": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "after": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "template": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon."
+    },
+    {
+      "department": "Linguistics",
+      "domain": "english",
+      "before": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "after": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "template": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon."
+    },
+    {
+      "department": "Linguistics",
+      "domain": "english",
+      "before": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "after": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon.",
+      "template": "The Role of Social Media Slang in Shaping Contemporary Nigerian Youth Lexicon."
+    },
+    {
+      "department": "Crop Protection",
+      "domain": "crop",
+      "before": "Effects of poultry manure and composited cassava peels rates on the growth and yield of maize(zeamays) in Prince Abubakar Audu University Anyigba kogi State",
+      "after": "Effects of poultry manure and composited cassava peels rates on the growth and yield of maize(zeamays) in [University]",
+      "template": "Effects of poultry manure and composited cassava peels rates on the growth and yield of maize(zeamays) in {place}"
+    },
+    {
+      "department": "Forestry and wildlife management",
+      "domain": "forestry",
+      "before": "Assessment of Deforestation and Land use Dynamics in Ishan Aiyede Forest Reserve, Ekiti state, Nigeria",
+      "after": "Assessment of Deforestation and Land use Dynamics in Ishan Aiyede Forest Reserve, [State], Nigeria",
+      "template": "Assessment of Deforestation and Land use Dynamics in Ishan Aiyede Forest Reserve, {place}, Nigeria"
+    },
+    {
+      "department": "Forestry and wildlife management",
+      "domain": "forestry",
+      "before": "Assessment of Deforestation and Land use Dynamics in Ishan Aiyede Forest Reserve, Ekiti state, Nigeria",
+      "after": "Assessment of Deforestation and Land use Dynamics in Ishan Aiyede Forest Reserve, [State], Nigeria",
+      "template": "Assessment of Deforestation and Land use Dynamics in Ishan Aiyede Forest Reserve, {place}, Nigeria"
+    },
+    {
+      "department": "Home Economics and Food Science",
+      "domain": "food",
+      "before": "Development and Evaluation of Fish head powder as a value-added product",
+      "after": "Development and Evaluation of Fish head powder as a value-added product",
+      "template": "Development and Evaluation of Fish head powder as a value-added product"
+    },
+    {
+      "department": "Animal Production",
+      "domain": "animal",
+      "before": "evaluation of dried orange peel meal as a supplementary feed for red sokoto goats: effects on growth performance and feed conversion ratio",
+      "after": "evaluation of dried orange peel meal as a supplementary feed for red sokoto goats: effects on growth performance and feed conversion ratio",
+      "template": "evaluation of dried orange peel meal as a supplementary feed for red sokoto goats: effects on growth performance and feed conversion ratio"
+    },
+    {
+      "department": "Agricultural Economics and Farm Management",
+      "domain": "agric-econ",
+      "before": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in South-West Nigeria.",
+      "after": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in {place}.",
+      "template": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in {place}."
+    },
+    {
+      "department": "Agricultural Economics and Farm Management",
+      "domain": "agric-econ",
+      "before": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in South-West Nigeria.",
+      "after": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in {place}.",
+      "template": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in {place}."
+    },
+    {
+      "department": "Agricultural Economics and Farm Management",
+      "domain": "agric-econ",
+      "before": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in South-West Nigeria.",
+      "after": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in {place}.",
+      "template": "Gendered Effects of the Use of Digital Market Platforms on the Livelihood of Crop Farmers in {place}."
+    },
+    {
+      "department": "Agronomy",
+      "domain": "crop",
+      "before": "Effects of cattle dung and NPK fertilizer on the growth, yield and nutrient composition of Tomato\n\nFind the\nBrix Value\nVitamin content\nGrowth and Yield\nCharacte",
+      "after": "Effects of cattle dung and NPK fertilizer on the growth, yield and nutrient composition of Tomato",
+      "template": "Effects of cattle dung and NPK fertilizer on the growth, yield and nutrient composition of Tomato"
+    },
+    {
+      "department": "Yoruba",
+      "domain": "english",
+      "before": "ÌLÒ EWÌ ALOHÙN YORÙBÁ NÍNÚ ÌJÓSÌN Ẹ̀SÌN ÀJÒJÌ: Ẹ̀SIN KÌRÌSÌTẸ́Ẹ́NÌ GẸ́GẸ́ BÍ ÀPẸẸRẸ.",
+      "after": "Ìlò ewì alohùn yorùbá nínú ìjósìn ẹ̀sìn àjòjì: ẹ̀sin kìrìsìtẹ́ẹ́nì gẹ́gẹ́ bí àpẹẹrẹ.",
+      "template": "Ìlò ewì alohùn yorùbá nínú ìjósìn ẹ̀sìn àjòjì: ẹ̀sin kìrìsìtẹ́ẹ́nì gẹ́gẹ́ bí àpẹẹrẹ."
+    },
+    {
+      "department": "Yoruba",
+      "domain": "english",
+      "before": "ÌLÒ EWÌ ALOHÙN YORÙBÁ NÍNÚ ÌJÓSÌN Ẹ̀SÌN ÀJÒJÌ: Ẹ̀SIN KÌRÌSÌTẸ́Ẹ́NÌ GẸ́GẸ́ BÍ ÀPẸẸRẸ.",
+      "after": "Ìlò ewì alohùn yorùbá nínú ìjósìn ẹ̀sìn àjòjì: ẹ̀sin kìrìsìtẹ́ẹ́nì gẹ́gẹ́ bí àpẹẹrẹ.",
+      "template": "Ìlò ewì alohùn yorùbá nínú ìjósìn ẹ̀sìn àjòjì: ẹ̀sin kìrìsìtẹ́ẹ́nì gẹ́gẹ́ bí àpẹẹrẹ."
+    },
+    {
+      "department": "Yoruba",
+      "domain": "english",
+      "before": "ÌLÒ EWÌ ALOHÙN YORÙBÁ NÍNÚ ÌJÓSÌN Ẹ̀SÌN ÀJÒJÌ: Ẹ̀SIN KÌRÌSÌTẸ́Ẹ́NÌ GẸ́GẸ́ BÍ ÀPẸẸRẸ.",
+      "after": "Ìlò ewì alohùn yorùbá nínú ìjósìn ẹ̀sìn àjòjì: ẹ̀sin kìrìsìtẹ́ẹ́nì gẹ́gẹ́ bí àpẹẹrẹ.",
+      "template": "Ìlò ewì alohùn yorùbá nínú ìjósìn ẹ̀sìn àjòjì: ẹ̀sin kìrìsìtẹ́ẹ́nì gẹ́gẹ́ bí àpẹẹrẹ."
+    }
+  ],
+  "outputs": {
+    "universityLocations": "C:\\Users\\APL\\Desktop\\pa\\finalyearng\\frontend\\src\\constants\\topicBank\\universityLocations.js",
+    "projectEnrichment": "C:\\Users\\APL\\Desktop\\pa\\finalyearng\\frontend\\src\\constants\\topicBank\\projectEnrichment.js"
+  }
+}

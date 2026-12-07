@@ -5,9 +5,15 @@ const {
   continuationFor,
   savedChapterNumbers,
   extractChapterSummary,
+  extractChapter1Summary,
+  formatChapter1SummaryForPrompt,
   buildChapterUserPrompt,
   compactMessagesForModel,
-  wordList
+  wordList,
+  resolveEditChapter,
+  excerptForEdit,
+  applyChapterReplacements,
+  parseRevisePayload
 } = require('./chapterFlow');
 
 const saved = (numbers) => ({
@@ -69,11 +75,27 @@ const chapterOne = [
   '',
   paragraph('background'),
   '',
-  '1.3 Objectives of the Study',
-  paragraph('objective'),
+  '1.2 Statement of the Problem',
+  'Students still struggle to locate current materials in the faculty library despite digitisation efforts.',
+  '',
+  '1.3 Aim and Objectives of the Study',
+  'The aim of this study is to assess how undergraduates use the faculty library system.',
+  'The specific objectives are:',
+  '1. To examine student borrowing patterns.',
+  '2. To determine barriers to digital catalogue use.',
+  '3. To evaluate staff support for information literacy.',
   '',
   '1.4 Research Questions',
-  paragraph('question'),
+  '1. How do students borrow materials from the faculty library?',
+  '2. What barriers limit digital catalogue use?',
+  '3. How do students rate staff support for information literacy?',
+  '',
+  '1.5 Research Hypotheses',
+  '1. There is a significant relationship between catalogue training and borrowing frequency.',
+  '2. Perceived barriers are negatively related to digital catalogue use.',
+  '',
+  '1.7 Scope of the Study',
+  'The study covers undergraduates in the Faculty of Communication and Information Sciences at the University of Ilorin during one academic session.',
   '',
   '1.9 Conclusion',
   paragraph('closing'),
@@ -84,12 +106,34 @@ const chapterOne = [
 
 const summary = extractChapterSummary(chapterOne);
 const summaryWords = wordList(summary);
-assert.ok(summaryWords.length >= 100 && summaryWords.length <= 150, `summary words ${summaryWords.length}`);
+assert.ok(summaryWords.length >= 40 && summaryWords.length <= 150, `summary words ${summaryWords.length}`);
 assert.ok(!summary.includes('UNIQUE_REFERENCE_SENTENCE'));
+
+const chapter1Summary = extractChapter1Summary(chapterOne);
+assert.match(chapter1Summary.problemSummary, /struggle to locate current materials/);
+assert.match(chapter1Summary.aim, /assess how undergraduates use the faculty library system/i);
+assert.strictEqual(chapter1Summary.objectives.length, 3);
+assert.match(chapter1Summary.objectives[0], /borrowing patterns/i);
+const longObjective = 'To examine student borrowing patterns across every faculty library desk during the full academic session, including weekend loans and the evening shift.';
+const verbatim = extractChapter1Summary(`1.3 Aim and Objectives of the Study\nThe specific objectives are:\n1. ${longObjective}\n`);
+assert.strictEqual(verbatim.objectives[0], longObjective);
+assert.strictEqual(chapter1Summary.researchQuestions.length, 3);
+assert.strictEqual(chapter1Summary.hypotheses.length, 2);
+assert.match(chapter1Summary.scopeAndPopulation, /University of Ilorin/);
+assert.ok(!formatChapter1SummaryForPrompt(chapter1Summary).includes('UNIQUE_REFERENCE_SENTENCE'));
 
 const prompt = buildChapterUserPrompt({
   topic: 'Library system',
   department: 'Computer Science',
+  domain: 'Information Systems',
+  geoContext: {
+    university: 'University of Ilorin',
+    state: 'Kwara',
+    hostCity: 'Ilorin',
+    lgas: ['Ilorin West', 'Ilorin East', 'Ilorin South'],
+    localInstitutions: ['University of Ilorin Teaching Hospital', 'Government High School Ilorin']
+  },
+  chapter1Summary,
   chapterNumber: 2,
   chapters: [{
     chapterNumber: 1,
@@ -101,13 +145,28 @@ const prompt = buildChapterUserPrompt({
 });
 assert.match(prompt, /Project topic: Library system/);
 assert.match(prompt, /Department: Computer Science/);
-assert.match(prompt, /Chapter 1 objectives:/);
-assert.match(prompt, /To assess the library system/);
-assert.match(prompt, /Chapter 1 research questions:/);
+assert.match(prompt, /Domain: Information Systems/);
+assert.match(prompt, /Study area \(use only these places and institutions\)/);
+assert.match(prompt, /University: University of Ilorin/);
+assert.match(prompt, /Host city: Ilorin/);
+assert.match(prompt, /LGAs \/ area councils: Ilorin West, Ilorin East, Ilorin South/);
+assert.match(prompt, /selected study area/);
+assert.match(prompt, /Never drift to unrelated states or institutions/);
+assert.match(prompt, /Chapter 1 anchor/);
+assert.match(prompt, /Problem summary:/);
+assert.match(prompt, /Aim:/);
+assert.match(prompt, /Objectives:/);
+assert.match(prompt, /borrowing patterns/i);
+assert.match(prompt, /Research questions:/);
+assert.match(prompt, /Hypotheses:/);
+assert.match(prompt, /Scope and population:/);
 assert.match(prompt, /Summaries of completed chapters:/);
 assert.match(prompt, /Instruction: Write only Chapter 2/);
+assert.match(prompt, /Chapter 1 anchor/);
+assert.match(prompt, /smallholder farmers/);
+assert.match(prompt, /this chapter's References/);
 assert.ok(!prompt.includes('UNIQUE_REFERENCE_SENTENCE'));
-assert.ok(prompt.length < 2500);
+assert.ok(prompt.length < 4000);
 
 const alignedPrompt = buildChapterUserPrompt({
   topic: 'Outpatient records at a Primary Health Centre',
@@ -117,6 +176,56 @@ const alignedPrompt = buildChapterUserPrompt({
 });
 assert.match(alignedPrompt, /Study setting rule: Follow only the study setting/);
 assert.match(alignedPrompt, /Instruction: Write only Chapter 1/);
+assert.match(alignedPrompt, /do not invent unrelated Nigerian states or institutions/i);
+
+const chapterThreePrompt = buildChapterUserPrompt({
+  topic: 'Student health records in Ilorin',
+  department: 'Nursing',
+  domain: 'Public Health',
+  geoContext: {
+    university: 'University of Ilorin',
+    state: 'Kwara',
+    hostCity: 'Ilorin',
+    lgas: ['Ilorin West'],
+    localInstitutions: ['University of Ilorin Teaching Hospital']
+  },
+  chapter1Summary: {
+    problemSummary: 'Student health records are fragmented across clinic units.',
+    aim: 'The aim of this study is to examine student health record management.',
+    objectives: ['To examine student health records.'],
+    researchQuestions: ['How are student health records managed?'],
+    hypotheses: [],
+    scopeAndPopulation: 'Undergraduate students using the university clinic in Ilorin.'
+  },
+  chapterNumber: 3,
+  chapters: [{
+    chapterNumber: 1,
+    objectives: 'To examine student health records.',
+    researchQuestions: 'How are student health records managed?'
+  }]
+});
+assert.match(chapterThreePrompt, /Instruction: Write only Chapter 3/);
+assert.match(chapterThreePrompt, /QUESTIONNAIRE ITEMS/);
+assert.match(chapterThreePrompt, /Options: First choice \| Second choice/);
+assert.match(chapterThreePrompt, /Chapter 1 anchor/);
+assert.match(chapterThreePrompt, /Student health records are fragmented/);
+assert.match(chapterThreePrompt, /Study area \(use only these places and institutions\)/);
+assert.match(chapterThreePrompt, /University of Ilorin Teaching Hospital/);
+
+const chapterFourPrompt = buildChapterUserPrompt({
+  topic: 'Student health records in Ilorin',
+  department: 'Nursing',
+  chapter1Summary: {
+    aim: 'The aim of this study is to examine student health record management.',
+    objectives: ['To examine student health records.']
+  },
+  surveyResultsSummary: 'Live questionnaire results\nTotal responses: 12\n- Records are accurate: Agree 8 (66.7%)',
+  chapterNumber: 4,
+  chapters: []
+});
+assert.match(chapterFourPrompt, /Instruction: Write only Chapter 4/);
+assert.match(chapterFourPrompt, /Total responses: 12/);
+assert.match(chapterFourPrompt, /report those real counts and percentages/);
 
 const packed = compactMessagesForModel([
   { role: 'user', content: 'draft chapter 1 to 5' },
@@ -124,5 +233,52 @@ const packed = compactMessagesForModel([
   { role: 'user', content: 'Proceed with Chapter 2' }
 ]);
 assert.deepStrictEqual(packed, [{ role: 'user', content: 'Proceed with Chapter 2' }]);
+
+assert.strictEqual(resolveEditChapter('tighten the empirical review in chapter 2'), 2);
+assert.strictEqual(resolveEditChapter('fix chapter two'), 2);
+assert.strictEqual(resolveEditChapter('rewrite the literature review'), 2);
+assert.strictEqual(resolveEditChapter('update the methodology'), 3);
+assert.strictEqual(resolveEditChapter('shorten the recommendations'), 5);
+assert.strictEqual(resolveEditChapter('fix the sample size', 3), 3);
+assert.strictEqual(resolveEditChapter('make this clearer', 0), null);
+assert.strictEqual(resolveEditChapter('in chapter 4, discuss the findings and keep chapter 1'), 4);
+assert.strictEqual(intent('write chapter 2').type, 'single');
+
+const original = 'Students still struggle to locate current materials in the faculty library. Staff support remains uneven across departments.';
+const edited = applyChapterReplacements(original, [
+  {
+    find: 'Students still struggle to locate current materials in the faculty library.',
+    replace: 'Students still struggle to locate current materials in the faculty library catalogue.'
+  }
+]);
+assert.strictEqual(edited.applied, 1);
+assert.match(edited.content, /faculty library catalogue/);
+assert.match(edited.content, /Staff support remains uneven across departments/);
+
+const spaced = applyChapterReplacements(
+  'Students still struggle to locate current materials in the faculty library.',
+  [{
+    find: 'Students  still struggle to locate current materials in the faculty library.',
+    replace: 'Students struggle to locate current materials.'
+  }]
+);
+assert.strictEqual(spaced.applied, 1);
+assert.match(spaced.content, /Students struggle to locate current materials\./);
+
+const missed = applyChapterReplacements(original, [
+  { find: 'This sentence is not in the chapter at all.', replace: 'Replacement' }
+]);
+assert.strictEqual(missed.applied, 0);
+assert.strictEqual(missed.content, original);
+assert.strictEqual(missed.missed.length, 1);
+
+const payload = parseRevisePayload('```json\n{"note":"Tightened the problem statement.","replacements":[{"find":"Students still struggle to locate current materials.","replace":"Students struggle to locate materials."}]}\n```');
+assert.strictEqual(payload.note, 'Tightened the problem statement.');
+assert.strictEqual(payload.replacements.length, 1);
+
+const long = `${'word '.repeat(5000)}catalogue training matters here. ${'tail '.repeat(2000)}`;
+const excerpt = excerptForEdit(long, 'rewrite the sentence about catalogue training', 800);
+assert.strictEqual(excerpt.trimmed, true);
+assert.match(excerpt.text, /catalogue training matters here/);
 
 console.log('chapterFlow tests passed');

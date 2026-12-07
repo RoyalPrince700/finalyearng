@@ -27,7 +27,10 @@ const BlogPage = lazy(() => import('./pages/Blog'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const TopicGenerator = lazy(() => import('./pages/TopicGenerator'));
 const ProjectEditor = lazy(() => import('./pages/ProjectEditor'));
+const PublicSurvey = lazy(() => import('./pages/PublicSurvey'));
+const Questionnaire = lazy(() => import('./pages/Questionnaire'));
 const Chat = lazy(() => import('./pages/Chat'));
+const EditProject = lazy(() => import('./pages/EditProject'));
 const SavedContent = lazy(() => import('./pages/SavedContent'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -95,6 +98,7 @@ function App() {
             <Route path="/login" element={<Navigate to="/signin" replace />} />
             <Route path="/register" element={<Navigate to="/signup" replace />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="/s/:slug" element={<PublicSurvey />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/universities" element={<Universities />} />
@@ -163,6 +167,22 @@ function App() {
               element={
                 <ProtectedRoute>
                   <SavedContent />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/edit-project"
+              element={
+                <ProtectedRoute>
+                  <EditProject />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/questionnaire"
+              element={
+                <ProtectedRoute>
+                  <Questionnaire />
                 </ProtectedRoute>
               }
             />

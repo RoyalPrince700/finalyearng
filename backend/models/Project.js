@@ -27,12 +27,17 @@ const chapterSchema = new mongoose.Schema({
   },
   objectives: {
     type: String,
-    maxlength: 1000,
+    maxlength: 4000,
     default: ''
   },
   researchQuestions: {
     type: String,
-    maxlength: 800,
+    maxlength: 4000,
+    default: ''
+  },
+  hypotheses: {
+    type: String,
+    maxlength: 4000,
     default: ''
   },
   lastModified: {
@@ -90,6 +95,12 @@ const chatMessageSchema = new mongoose.Schema({
   continuationLabel: {
     type: String,
     maxlength: 80
+  },
+  // revision = an edit of a chapter the student already added
+  kind: {
+    type: String,
+    enum: ['chat', 'revision'],
+    default: 'chat'
   },
   timestamp: {
     type: Date,
@@ -191,10 +202,77 @@ const projectSchema = new mongoose.Schema({
       default: ''
     }
   },
+  // Locked campus geography for Chapters 1–5 (esp. Chapter 3 study setting)
+  geoContext: {
+    university: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: ''
+    },
+    state: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: ''
+    },
+    hostCity: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: ''
+    },
+    lgas: [{
+      type: String,
+      trim: true,
+      maxlength: 80
+    }],
+    localInstitutions: [{
+      type: String,
+      trim: true,
+      maxlength: 160
+    }]
+  },
+  // Compact Chapter 1 pillars for later chapters, questionnaire, and survey alignment
+  chapter1Summary: {
+    problemSummary: {
+      type: String,
+      maxlength: 1200,
+      default: ''
+    },
+    aim: {
+      type: String,
+      maxlength: 1000,
+      default: ''
+    },
+    objectives: [{
+      type: String,
+      maxlength: 1000
+    }],
+    researchQuestions: [{
+      type: String,
+      maxlength: 1000
+    }],
+    hypotheses: [{
+      type: String,
+      maxlength: 1000
+    }],
+    scopeAndPopulation: {
+      type: String,
+      maxlength: 1000,
+      default: ''
+    }
+  },
   status: {
     type: String,
     enum: ['draft', 'in-progress', 'completed'],
     default: 'draft'
+  },
+  // imported = the student added chapters they had already written
+  source: {
+    type: String,
+    enum: ['generated', 'imported'],
+    default: 'generated'
   },
   totalWordCount: {
     type: Number,

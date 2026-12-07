@@ -1,4 +1,25 @@
 const Project = require('../models/Project');
+const { sanitizeGeoContext } = require('../utils/geoContext');
+const { applyChapter1SummaryToProject, applyChapterToProject } = require('../services/chapterFlow');
+const {
+  syncSurveyFromChapterThree,
+  summarizeSurveySync
+} = require('./surveyController');
+
+const syncQuestionnaireQuietly = async (project) => {
+  try {
+    return summarizeSurveySync(await syncSurveyFromChapterThree(project));
+  } catch (error) {
+    console.error('Chapter 3 questionnaire sync failed:', error.message);
+    return null;
+  }
+};
+
+const syncChapter1SummaryFromChapters = (project) => {
+  const chapterOne = (project?.chapters || []).find((chapter) => Number(chapter?.chapterNumber) === 1);
+  if (!chapterOne || !String(chapterOne.content || '').trim()) return;
+  applyChapter1SummaryToProject(project, chapterOne.content);
+};
 
 // @desc    Get all projects for logged in user
 // @route   GET /api/project
@@ -88,7 +109,9 @@ const getProject = async (req, res) => {
 // @access  Private
 const createProject = async (req, res) => {
   try {
-    const { title, topic, department, domain, keywords } = req.body;
+    const { title, topic, department, domain, keywords, source } = req.body;
+    const geoContext = sanitizeGeoContext(req.body.geoContext);
+    const projectSource = source === 'imported' ? 'imported' : 'generated';
 
     // Validation
     if (!title || !topic || !department) {
@@ -105,6 +128,8 @@ const createProject = async (req, res) => {
       department,
       domain,
       keywords: keywords || [],
+      source: projectSource,
+      ...(geoContext ? { geoContext } : {}),
       chapters: [],
       chatHistory: [],
       status: 'draft'
@@ -157,22 +182,31 @@ const updateProject = async (req, res) => {
       }
     });
 
+    const geoContext = sanitizeGeoContext(req.body.geoContext);
+    if (geoContext) {
+      updateFields.geoContext = geoContext;
+    }
+
     project = await Project.findByIdAndUpdate(
       req.params.id,
       updateFields,
       { new: true, runValidators: true }
     );
 
-    // Recalculate word count if chapters were updated
+    // Recalculate word count and refresh Chapter 1 blueprint if chapters were updated
+    let questionnaire = null;
     if (updateFields.chapters) {
       project.calculateTotalWordCount();
+      syncChapter1SummaryFromChapters(project);
       await project.save();
+      questionnaire = await syncQuestionnaireQuietly(project);
     }
 
     res.json({
       success: true,
       message: 'Project updated successfully',
-      data: project
+      data: project,
+      questionnaire
     });
   } catch (error) {
     console.error('Update project error:', error);
@@ -249,6 +283,7 @@ const saveDraft = async (req, res) => {
     // Update chapters and chat history
     if (chapters !== undefined) {
       project.chapters = chapters;
+      syncChapter1SummaryFromChapters(project);
     }
 
     if (chatHistory !== undefined) {
@@ -257,11 +292,15 @@ const saveDraft = async (req, res) => {
 
     project.calculateTotalWordCount();
     await project.save();
+    const questionnaire = chapters !== undefined
+      ? await syncQuestionnaireQuietly(project)
+      : null;
 
     res.json({
       success: true,
       message: 'Draft saved successfully',
-      data: project
+      data: project,
+      questionnaire
     });
   } catch (error) {
     console.error('Save draft error:', error);
@@ -341,6 +380,74 @@ const getSavedProjectContent = async (req, res) => {
   }
 };
 
+// @desc    Store one chapter the student already wrote
+// @route   POST /api/project/:id/chapters
+// @access  Private
+const importProjectChapter = async (req, res) => {
+  try {
+    const chapterNumber = Number(req.body.chapterNumber);
+    const content = String(req.body.content || '').replace(/\u0000/g, '').trim();
+
+    if (![1, 2, 3, 4, 5].includes(chapterNumber)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Choose chapter 1, 2, 3, 4, or 5'
+      });
+    }
+
+    if (content.length < 40) {
+      return res.status(400).json({
+        success: false,
+        message: 'Paste the chapter text first. A chapter needs at least a short paragraph.'
+      });
+    }
+
+    if (content.length > 80000) {
+      return res.status(400).json({
+        success: false,
+        message: 'That chapter is too long to store. Remove extra pages, then try again.'
+      });
+    }
+
+    const project = await Project.findOne({ _id: req.params.id, user: req.user.id });
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    applyChapterToProject(project, chapterNumber, content, {});
+    project.source = 'imported';
+    await project.save();
+
+    let questionnaire = null;
+    if (chapterNumber === 3) {
+      questionnaire = await syncQuestionnaireQuietly(project);
+    }
+
+    const chapter = (project.chapters || []).find((item) => item.chapterNumber === chapterNumber);
+    res.json({
+      success: true,
+      message: `Chapter ${chapterNumber} saved`,
+      data: {
+        chapter,
+        totalWordCount: project.totalWordCount,
+        source: project.source,
+        chapter1Summary: chapterNumber === 1 ? project.chapter1Summary : undefined
+      },
+      questionnaire
+    });
+  } catch (error) {
+    console.error('Import chapter error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to save chapter',
+      error: error.message
+    });
+  }
+};
+
 // TODO: Add export to DOCX functionality
 // TODO: Add export to PDF functionality
 // TODO: Add project sharing functionality
@@ -355,5 +462,6 @@ module.exports = {
   saveDraft,
   saveProjectContent,
   getSavedProjectContent,
-  getAllProjects
+  getAllProjects,
+  importProjectChapter
 };

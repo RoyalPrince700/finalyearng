@@ -4,14 +4,16 @@ import ChatUI from '../components/ChatUI';
 import { conversationAPI, projectAPI, aiAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import { needsEmailConfirmation } from '../utils/profile';
-import { assistantMetadata, mapStoredMessage, toChatMessages, withChapterAction } from '../utils/chapterFlow';
+import { assistantMetadata, mapStoredMessage, noteQuestionnaireFromChapter, toChatMessages, withChapterAction } from '../utils/chapterFlow';
 import { readQuotaError } from '../utils/aiQuota';
+import { titleCaseWords } from '../utils/titleCase';
 
 const Chat = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [projectId, setProjectId] = useState(null);
+  const [projectName, setProjectName] = useState('');
   const location = useLocation();
   const { user } = useAuth();
 
@@ -44,6 +46,7 @@ const Chat = () => {
       const projects = response.data.data || [];
       if (projects.length > 0) {
         setProjectId(projects[0]._id);
+        setProjectName(projects[0].title || projects[0].topic || '');
       }
     } catch (error) {
       console.error('Failed to load default project for chat:', error);
@@ -94,7 +97,7 @@ const Chat = () => {
       // Create a new conversation if none exists yet
       try {
         const response = await conversationAPI.createConversation({
-          title: message.substring(0, 50) + (message.length > 50 ? '...' : ''),
+          title: titleCaseWords(message.substring(0, 50) + (message.length > 50 ? '...' : '')),
           type: 'general',
           initialMessage: {
             role: 'user',
@@ -165,6 +168,7 @@ const Chat = () => {
       const data = response.data?.data;
       const aiMessage = data?.response;
       if (!aiMessage) return undefined;
+      noteQuestionnaireFromChapter(data);
 
       await conversationAPI.addMessage(conversationId, {
         role: 'assistant',
@@ -176,6 +180,7 @@ const Chat = () => {
         role: 'assistant',
         content: aiMessage,
         timestamp: new Date().toISOString(),
+        questionnaire: data?.questionnaire?.questions?.length ? data.questionnaire : undefined,
       }, data);
 
       // Update state with the assistant message. 
@@ -216,6 +221,7 @@ const Chat = () => {
     <div className="h-full">
       <ChatUI
         projectId={projectId}
+        projectName={projectName}
         initialMessages={messages}
         onMessagesChange={handleMessagesChange}
         onSendMessage={handleSendMessage}

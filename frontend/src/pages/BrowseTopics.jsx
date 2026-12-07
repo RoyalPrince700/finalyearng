@@ -319,7 +319,7 @@ const BrowseTopics = () => {
         heading={field ? 'p' : 'h1'}
         tall={Boolean(view.hub && view.page === 1)}
         title="Final year project topics in Nigeria"
-        description="Pick your university, faculty and department, or start from a common course below. A few generated topics are set in a local government near the campus."
+        description="What topics do you need?"
         university={filters.university}
         faculty={filters.faculty}
         department={filters.department}
@@ -332,11 +332,7 @@ const BrowseTopics = () => {
         onSubmit={filters.onSubmit}
         onPreset={filters.onPreset}
         onAnotherSet={filters.onAnotherSet}
-        notice={
-          returning
-            ? 'Pick your university, faculty and department. After the topics open, choose one and it goes back into your project info form.'
-            : ''
-        }
+        notice={returning ? 'Choose a topic and it goes back into your project info form.' : ''}
         onNoticeBack={returning ? backToProjectInfo : undefined}
       />
       <div id="topic-directory" className="sticky top-[4.5rem] z-30 border-b border-neutral-400/40 bg-white/95 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">

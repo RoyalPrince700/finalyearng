@@ -3,6 +3,7 @@ import { LuPenLine, LuCheck, LuX } from 'react-icons/lu';
 import { useAuth } from '../context/AuthContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
 import { projectAPI } from '../api/api';
+import { buildGeoContext } from '../utils/geoContext';
 import { needsEmailConfirmation } from '../utils/profile';
 
 const ProjectTopicBar = ({ className = '' }) => {
@@ -60,14 +61,19 @@ const ProjectTopicBar = ({ className = '' }) => {
     }
 
     try {
+      const geoContext = buildGeoContext(user?.university);
       if (projectId) {
-        await projectAPI.updateProject(projectId, { topic: tempTopic });
+        await projectAPI.updateProject(projectId, {
+          topic: tempTopic,
+          ...(geoContext ? { geoContext } : {}),
+        });
         setProjectTopic(tempTopic);
       } else {
         const response = await projectAPI.createProject({
           title: tempTopic,
           topic: tempTopic,
           department: user.department || 'General',
+          ...(geoContext ? { geoContext } : {}),
         });
         setProjectId(response.data.data._id);
         setProjectTopic(tempTopic);
