@@ -400,7 +400,7 @@ const ProjectEditor = () => {
           ) : (
             <ChatUI
               projectId={id}
-              projectName={project?.title || project?.topic || ''}
+              projectName={project?.topic || project?.title || ''}
               projectContent={getCurrentChapterContent()}
               chapterNumber={currentChapter}
               initialMessages={chatMessagesByChapter[currentChapter]}

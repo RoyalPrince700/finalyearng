@@ -424,7 +424,7 @@ const EditProject = () => {
         <div className="min-h-0 flex-1">
           <ChatUI
             projectId={project?._id}
-            projectName={presentValue(project?.title) || presentValue(project?.topic)}
+            projectName={presentValue(project?.topic) || presentValue(project?.title)}
             chapterNumber={activeChapter}
             initialMessages={messages}
             onMessagesChange={setMessages}

@@ -1,4 +1,11 @@
 const MAX_PROJECT_NAME_LENGTH = 40;
+const GENERIC_PROJECT_NAMES = new Set([
+  'my-final-year-project',
+  'finalyearng-response',
+  'finalyearng-content',
+  'untitled',
+  'new-project',
+]);
 
 export const sanitizeFilenamePart = (value) =>
   String(value || '')
@@ -8,6 +15,19 @@ export const sanitizeFilenamePart = (value) =>
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
+
+/** Prefer the research topic; skip empty/generic titles. */
+export const resolveProjectDownloadName = (...candidates) => {
+  for (const candidate of candidates) {
+    const cleaned = String(candidate || '').trim();
+    if (!cleaned) continue;
+    const sanitized = sanitizeFilenamePart(cleaned);
+    if (!sanitized) continue;
+    if (GENERIC_PROJECT_NAMES.has(sanitized.toLowerCase())) continue;
+    return cleaned;
+  }
+  return '';
+};
 
 /**
  * Build a download basename from the project name and chapter.
@@ -21,10 +41,8 @@ export const buildDownloadBasename = ({
   maxProjectLength = MAX_PROJECT_NAME_LENGTH,
 } = {}) => {
   const chapterNum = Number(chapterNumber);
-  const chapterSuffix =
-    Number.isInteger(chapterNum) && chapterNum >= 1 && chapterNum <= 5
-      ? `Chapter-${chapterNum}`
-      : '';
+  const hasChapter = Number.isInteger(chapterNum) && chapterNum >= 1 && chapterNum <= 5;
+  const chapterSuffix = hasChapter ? `Chapter-${chapterNum}` : '';
 
   let projectPart = sanitizeFilenamePart(projectName);
   if (!projectPart) {

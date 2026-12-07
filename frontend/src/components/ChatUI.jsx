@@ -1,11 +1,15 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { aiAPI } from '../api/api';
+import { aiAPI, projectAPI } from '../api/api';
 import SaveContentModal from './SaveContentModal';
 import GenerationProgressCard from './GenerationProgressCard';
 import BackgroundActivityPill from './BackgroundActivityPill';
-import { buildDownloadBasename, handleDownloadDocx, handleDownloadPdf } from '../utils/downloadUtils';
-import { LuArrowUp, LuArrowUpRight, LuPlus } from 'react-icons/lu';
+import {
+  buildDownloadBasename,
+  handleDownloadDocx,
+  resolveProjectDownloadName,
+} from '../utils/downloadUtils';
+import { LuArrowUp, LuArrowUpRight, LuPlus, LuTriangleAlert } from 'react-icons/lu';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
 import { BrandMark } from './brand/Logo';
@@ -50,11 +54,48 @@ const ChatUI = ({
   const [quotaBanner, setQuotaBanner] = useState(null);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [contentToSave, setContentToSave] = useState('');
+  const [resolvedProjectName, setResolvedProjectName] = useState('');
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const sendingRef = useRef(false);
   const navigate = useNavigate();
   const isHero = variant === 'hero';
+
+  const loadProjectDownloadName = useCallback(async (id) => {
+    if (!id) {
+      setResolvedProjectName('');
+      return '';
+    }
+    try {
+      const response = await projectAPI.getProject(id);
+      const project = response.data?.data;
+      const name =
+        resolveProjectDownloadName(project?.topic, project?.title) ||
+        String(project?.topic || project?.title || '').trim();
+      setResolvedProjectName(name);
+      return name;
+    } catch (error) {
+      console.error('Failed to load project name for download:', error);
+      return '';
+    }
+  }, []);
+
+  useEffect(() => {
+    const fromProp =
+      resolveProjectDownloadName(projectName) || String(projectName || '').trim();
+    if (fromProp) {
+      setResolvedProjectName(fromProp);
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      const name = await loadProjectDownloadName(projectId);
+      if (!cancelled && !name) setResolvedProjectName('');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, projectName, loadProjectDownloadName]);
 
   const applyQuotaError = (errorOrInfo) => {
     const quota = errorOrInfo?.message && errorOrInfo?.code
@@ -295,22 +336,49 @@ const ChatUI = ({
   const actionChipClass =
     'rounded-full border border-neutral-400/50 bg-white px-2.5 py-1 text-xs text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white';
 
-  const downloadBasenameFor = (message) =>
-    buildDownloadBasename({
-      projectName,
-      chapterNumber: message?.chapterNumber || chapterNumber,
+  const chapterFromMessage = (message) => {
+    const fromMeta = Number(message?.chapterNumber || chapterNumber);
+    if (Number.isInteger(fromMeta) && fromMeta >= 1 && fromMeta <= 5) return fromMeta;
+    const match = String(message?.content || '').match(/\bChapter\s*([1-5])\b/i);
+    return match ? Number(match[1]) : 0;
+  };
+
+  const downloadBasenameFor = async (message) => {
+    let name =
+      resolveProjectDownloadName(projectName, resolvedProjectName) ||
+      String(projectName || resolvedProjectName || '').trim();
+    if (!name && projectId) {
+      name = await loadProjectDownloadName(projectId);
+    }
+    // Last resort: first non-empty line of the content (often the topic/heading).
+    if (!name) {
+      const firstLine = String(message?.content || '')
+        .split('\n')
+        .map((line) => line.trim())
+        .find(Boolean);
+      name = resolveProjectDownloadName(firstLine);
+    }
+    return buildDownloadBasename({
+      projectName: name,
+      chapterNumber: chapterFromMessage(message),
       fallback: 'finalyearng-response',
     });
+  };
 
   const renderExportActions = (message, chipClass) => (
     <>
       <button
         type="button"
         className={chipClass}
-        onClick={() => handleDownloadDocx(message.content, downloadBasenameFor(message))}
+        title="Download this content as a Word (.docx) document"
+        onClick={async () => {
+          const basename = await downloadBasenameFor(message);
+          handleDownloadDocx(message.content, basename);
+        }}
       >
         DOCX
       </button>
+      {/* PDF export temporarily disabled
       <button
         type="button"
         className={chipClass}
@@ -318,13 +386,33 @@ const ChatUI = ({
       >
         PDF
       </button>
+      */}
       <button
         type="button"
         className={chipClass}
+        title="Save this content to a chapter or section in your project"
         onClick={() => handleOpenSaveModal(message.content)}
       >
         Save
       </button>
+      <span className="group relative inline-flex items-center">
+        <button
+          type="button"
+          className="inline-flex items-center justify-center rounded-full p-0.5 text-amber-600 transition-colors hover:text-amber-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 dark:text-amber-400 dark:hover:text-amber-300"
+          aria-label="What these buttons do"
+        >
+          <LuTriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-left text-[11px] leading-snug text-neutral-700 opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+        >
+          <span className="block font-medium text-neutral-900 dark:text-neutral-100">DOCX</span>
+          Downloads this response as a Word document.
+          <span className="mt-1.5 block font-medium text-neutral-900 dark:text-neutral-100">Save</span>
+          Opens a dialog to store this content under a chapter or section in your saved project content.
+        </span>
+      </span>
     </>
   );
 

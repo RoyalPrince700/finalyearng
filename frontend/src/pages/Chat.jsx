@@ -46,7 +46,7 @@ const Chat = () => {
       const projects = response.data.data || [];
       if (projects.length > 0) {
         setProjectId(projects[0]._id);
-        setProjectName(projects[0].title || projects[0].topic || '');
+        setProjectName(projects[0].topic || projects[0].title || '');
       }
     } catch (error) {
       console.error('Failed to load default project for chat:', error);
