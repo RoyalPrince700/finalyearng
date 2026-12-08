@@ -11,6 +11,7 @@ import {
   LuChevronRight,
   LuGraduationCap,
   LuActivity,
+  LuBot,
 } from 'react-icons/lu';
 
 const NAV_ITEMS = [
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { id: 'projects', label: 'Projects', icon: LuBookOpen },
   { id: 'faculties', label: 'Faculties', icon: LuGraduationCap },
   { id: 'usage', label: 'Usage', icon: LuActivity },
+  { id: 'help', label: 'FYN help', icon: LuBot },
 ];
 
 const AdminSidebar = ({ collapsed = false, onToggle, activeTab, setActiveTab }) => {

@@ -3,6 +3,8 @@ const {
   generateSurvey,
   importSurveyFromChapter,
   getProjectSurvey,
+  createSurvey,
+  deleteSurvey,
   updateSurvey,
   publishSurvey,
   unpublishSurvey,
@@ -25,9 +27,11 @@ router.use(requireVerifiedEmail);
 router.post('/generate/:projectId', generateSurvey);
 router.post('/from-chapter/:projectId', importSurveyFromChapter);
 router.get('/project/:projectId', getProjectSurvey);
+router.post('/project/:projectId', createSurvey);
 router.patch('/:surveyId/publish', publishSurvey);
 router.patch('/:surveyId/unpublish', unpublishSurvey);
 router.get('/:surveyId/results', getSurveyResults);
 router.patch('/:surveyId', updateSurvey);
+router.delete('/:surveyId', deleteSurvey);
 
 module.exports = router;

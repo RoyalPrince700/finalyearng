@@ -1,4 +1,4 @@
-const { generateTopics, generateChapter, generatePreliminaryPages, chatReview, generateWithFallback, supplementGapTopics, buildChapterBrief, reviseImportedChapter } = require('../services/aiService');
+const { generateTopics, generateChapter, generatePreliminaryPage, chatReview, supplementGapTopics, buildChapterBrief, reviseImportedChapter } = require('../services/aiService');
 const {
   resolveChapterIntent,
   selectChapter,
@@ -27,6 +27,27 @@ const {
 } = require('../services/topicAlignment');
 const { respondIfQuotaError } = require('../services/aiQuota');
 const { buildProjectOutline, formatOutlineChatReply } = require('../services/outlineCache');
+const {
+  PRELIMINARY_PAGES,
+  pageLabel,
+  isPreliminaryKey,
+  resolvePageKey,
+  resolvePreliminaryIntent,
+  savedPreliminaryKeys,
+  preliminaryStatus,
+  firstUnsavedPage,
+  nextPreliminaryFor,
+  buildDeterministicPage,
+  buildPreliminaryPrompt,
+  preliminaryNote,
+  alreadySavedPreliminaryNote,
+  allPreliminaryDoneMessage,
+  applyPreliminaryPageToProject,
+  storedPreliminaryContent,
+  tidyPreliminaryContent,
+  savedChapters,
+  captionCount
+} = require('../services/preliminaryFlow');
 const { formatGeoContextForPrompt } = require('../utils/geoContext');
 const {
   aggregateSurveyResults,
@@ -40,6 +61,41 @@ const Project = require('../models/Project');
 const Survey = require('../models/Survey');
 const SurveyResponse = require('../models/SurveyResponse');
 const AiRequestLog = require('../models/AiRequestLog');
+const {
+  syncChapterSavedContent,
+  syncPreliminarySavedContent
+} = require('../services/savedContentSync');
+
+// Generated work is mirrored into Saved content so the editor and the Saved
+// Content screen always agree. A failure here never fails the AI response.
+const syncChapterQuietly = async (project, chapterNumber, content) => {
+  if (!project?._id || !project?.user) return null;
+  try {
+    return await syncChapterSavedContent({
+      userId: project.user,
+      projectId: project._id,
+      chapterNumber,
+      content
+    });
+  } catch (error) {
+    console.error('Saved-content chapter sync failed:', error.message);
+    return null;
+  }
+};
+
+const syncPreliminaryQuietly = async (project) => {
+  if (!project?._id || !project?.user) return null;
+  try {
+    return await syncPreliminarySavedContent({
+      userId: project.user,
+      projectId: project._id,
+      project
+    });
+  } catch (error) {
+    console.error('Saved-content preliminary sync failed:', error.message);
+    return null;
+  }
+};
 
 const resolveDepartment = (project, user, fallback = '') =>
   String(project?.department || user?.department || fallback || '').trim();
@@ -47,11 +103,18 @@ const resolveDepartment = (project, user, fallback = '') =>
 const loadSurveyResultsSummary = async (project) => {
   if (!project?._id) return '';
   try {
-    const survey = await Survey.findOne({ project: project._id, user: project.user });
-    if (!survey) return '';
-    const responses = await SurveyResponse.find({ survey: survey._id }).select('answers');
-    if (!responses.length) return '';
-    return formatSurveyResultsForPrompt(aggregateSurveyResults(survey, responses));
+    const surveys = await Survey.find({ project: project._id, user: project.user })
+      .sort({ createdAt: 1 });
+    if (!surveys.length) return '';
+
+    const blocks = [];
+    for (const survey of surveys) {
+      // eslint-disable-next-line no-await-in-loop
+      const responses = await SurveyResponse.find({ survey: survey._id }).select('answers');
+      if (!responses.length) continue;
+      blocks.push(formatSurveyResultsForPrompt(aggregateSurveyResults(survey, responses)));
+    }
+    return blocks.filter(Boolean).join('\n\n');
   } catch (error) {
     console.error('Failed to load survey results for chapter prompt:', error.message);
     return '';
@@ -231,6 +294,7 @@ const generateProjectChapter = async (req, res) => {
       try {
         applyChapterToProject(savedProject, chapterNum, chapterContent, brief);
         await savedProject.save();
+        await syncChapterQuietly(savedProject, chapterNum, chapterContent);
       } catch (saveError) {
         console.error('Failed to store generated chapter:', saveError);
       }
@@ -277,44 +341,307 @@ const generateProjectChapter = async (req, res) => {
   }
 };
 
-// @desc    Generate preliminary pages
+/**
+ * Render exactly one preliminary page.
+ * Built pages (title, certification, declaration, contents, lists) are composed
+ * from the student's own record; only dedication, acknowledgements, and the
+ * abstract reach the model.
+ */
+const renderPreliminaryPage = async ({ key, project, user, overrides = {} }) => {
+  const built = buildDeterministicPage({ key, project, user, overrides });
+  if (built) return tidyPreliminaryContent(built);
+
+  const prompt = buildPreliminaryPrompt({ key, project, user, overrides });
+  const content = await generatePreliminaryPage(prompt);
+  return tidyPreliminaryContent(content);
+};
+
+const preliminaryCaution = ({ key, project }) => {
+  if (key === 'abstract') {
+    if (savedChapters(project).length) return '';
+    return 'Your chapters are not saved yet, so this abstract uses the topic and outline only. Regenerate it after Chapter 4 so the findings match your data.';
+  }
+  if (key === 'table-of-contents' && !savedChapters(project).length) {
+    return 'Your chapters are not saved yet, so this table of contents lists only the chapter titles. Regenerate it after you save your chapters.';
+  }
+  if (key === 'list-of-tables' && !captionCount(project, 'Table')) {
+    return 'No tables were found in your saved chapters yet. Add your tables in Chapter 4, then regenerate this page.';
+  }
+  if (key === 'list-of-figures' && !captionCount(project, 'Figure')) {
+    return 'No figures were found in your saved chapters yet. Add your figures, then regenerate this page.';
+  }
+  return '';
+};
+
+const preliminaryPayload = ({ key, next, project }) => {
+  const status = preliminaryStatus(project);
+  return {
+    preliminaryPage: key,
+    preliminaryLabel: pageLabel(key),
+    nextPreliminary: next.nextKey || null,
+    nextPreliminaryLabel: next.nextLabel || null,
+    continuationLabel: next.nextKey ? `Proceed to ${next.nextLabel}` : null,
+    preliminaryCompleted: !next.nextKey,
+    preliminaryProgress: {
+      done: status.filter((page) => page.saved).length,
+      total: status.length,
+      pages: status
+    }
+  };
+};
+
+/**
+ * One preliminary page per chat turn, in the Nigerian order, with the same
+ * "Proceed to ..." continuation the chapters use.
+ */
+const runPreliminaryTurn = async ({ project, intent, lastUserMessage, user }) => {
+  const timestamp = new Date();
+  const userText = String(lastUserMessage?.content || '').trim();
+
+  if (!project || !String(project.topic || '').trim()) {
+    return {
+      success: true,
+      message: 'Preliminary pages need a project topic',
+      data: {
+        response: missingTopicMessage(),
+        timestamp
+      }
+    };
+  }
+
+  const remember = async (responseText, pageKey, next) => {
+    try {
+      project.chatHistory.push({
+        role: 'user',
+        content: userText,
+        chapterNumber: 0,
+        timestamp,
+        kind: 'preliminary'
+      });
+      const assistantEntry = {
+        role: 'assistant',
+        content: responseText,
+        chapterNumber: 0,
+        timestamp,
+        kind: 'preliminary',
+        preliminaryPage: pageKey || ''
+      };
+      if (next?.nextKey) {
+        assistantEntry.nextPreliminary = next.nextKey;
+        assistantEntry.continuationLabel = `Proceed to ${next.nextLabel}`;
+      }
+      project.chatHistory.push(assistantEntry);
+      await project.save();
+      // A generated preliminary page is saved content too.
+      await syncPreliminaryQuietly(project);
+    } catch (error) {
+      console.error('Failed to save preliminary page step:', error);
+    }
+  };
+
+  // A matriculation number typed in chat belongs on the title page.
+  if (intent.mode === 'matric') {
+    project.preliminarySettings = {
+      ...(project.preliminarySettings || {}),
+      matricNumber: intent.value
+    };
+    const content = await renderPreliminaryPage({ key: 'title-page', project, user });
+    applyPreliminaryPageToProject(project, 'title-page', content);
+    const next = nextPreliminaryFor('title-page', project);
+    const lead = `Matriculation number ${intent.value} is now on your title page.`;
+    const note = next.nextKey
+      ? `${lead} Reply or click 'Proceed to ${next.nextLabel}' to continue.`
+      : `${lead} That completes the preliminary pages.`;
+    const responseText = `${content}\n\n${note}`;
+    await remember(responseText, 'title-page', next);
+
+    return {
+      success: true,
+      message: 'Title page updated',
+      data: {
+        response: responseText,
+        timestamp,
+        ...preliminaryPayload({ key: 'title-page', next, project })
+      }
+    };
+  }
+
+  const saved = savedPreliminaryKeys(project);
+  let targetKey = '';
+  let restarting = false;
+
+  if (intent.mode === 'restart') {
+    targetKey = PRELIMINARY_PAGES[0].key;
+    restarting = true;
+  } else if (intent.mode === 'start' || intent.mode === 'next') {
+    targetKey = firstUnsavedPage(project);
+  } else if (intent.mode === 'page' || intent.mode === 'regenerate') {
+    targetKey = intent.page || firstUnsavedPage(project);
+  } else if (intent.mode === 'proceed') {
+    targetKey = intent.page || firstUnsavedPage(project);
+  }
+
+  if (!targetKey) {
+    return {
+      success: true,
+      message: 'All preliminary pages are saved',
+      data: {
+        response: allPreliminaryDoneMessage(),
+        timestamp,
+        preliminaryCompleted: true,
+        preliminaryProgress: {
+          done: saved.size,
+          total: PRELIMINARY_PAGES.length,
+          pages: preliminaryStatus(project)
+        }
+      }
+    };
+  }
+
+  // A stale "Proceed to ..." click must not spend a new turn on a saved page.
+  if (intent.mode === 'proceed' && saved.has(targetKey)) {
+    const content = storedPreliminaryContent(project, targetKey);
+    if (content) {
+      const next = nextPreliminaryFor(targetKey, project);
+      const responseText = `${content}\n\n${alreadySavedPreliminaryNote({ key: targetKey, nextLabel: next.nextLabel })}`;
+      await remember(responseText, targetKey, next);
+      return {
+        success: true,
+        message: 'Preliminary page already saved',
+        data: {
+          response: responseText,
+          timestamp,
+          alreadySaved: true,
+          ...preliminaryPayload({ key: targetKey, next, project })
+        }
+      };
+    }
+  }
+
+  console.log(`Writing preliminary page: ${targetKey} (${intent.mode})`);
+  // Render before clearing so a failed generation never wipes saved pages.
+  const content = await renderPreliminaryPage({ key: targetKey, project, user });
+  if (restarting && project.preliminaryPages?.length) {
+    project.preliminaryPages = [];
+  }
+  applyPreliminaryPageToProject(project, targetKey, content);
+
+  const next = nextPreliminaryFor(targetKey, project);
+  const caution = [
+    restarting ? 'Preliminary pages restarted from the title page.' : '',
+    preliminaryCaution({ key: targetKey, project })
+  ].filter(Boolean).join(' ');
+  const note = preliminaryNote({
+    key: targetKey,
+    nextLabel: next.nextLabel,
+    status: preliminaryStatus(project),
+    caution
+  });
+  const responseText = `${content}\n\n${note}`;
+  await remember(responseText, targetKey, next);
+
+  return {
+    success: true,
+    message: 'Preliminary page generated successfully',
+    data: {
+      response: responseText,
+      timestamp,
+      ...preliminaryPayload({ key: targetKey, next, project })
+    }
+  };
+};
+
+// @desc    Generate one preliminary page (title, certification, abstract, ...)
 // @route   POST /api/ai/preliminary
 // @access  Private
 const generateProjectPreliminaryPages = async (req, res) => {
   try {
-    const { topic } = req.body;
+    const {
+      projectId,
+      topic,
+      page,
+      restart = false,
+      degree,
+      matricNumber,
+      supervisorName,
+      submissionMonthYear,
+      name
+    } = req.body || {};
     const user = req.user;
 
-    // Validation
-    if (!topic) {
+    let project = null;
+    try {
+      if (projectId) {
+        project = await Project.findOne({ _id: projectId, user: user.id });
+      }
+      if (!project && String(topic || '').trim()) {
+        project = await Project.findOne({ user: user.id, topic: String(topic).trim() }).sort({ updatedAt: -1 });
+      }
+      if (!project) {
+        project = await Project.findOne({ user: user.id }).sort({ updatedAt: -1 });
+      }
+    } catch (lookupError) {
+      console.error('Preliminary page project lookup failed:', lookupError.message);
+    }
+
+    const requestedTopic = String(topic || project?.topic || project?.title || '').trim();
+    if (!requestedTopic) {
       return res.status(400).json({
         success: false,
-        message: 'Project topic is required'
+        message: 'Add your project topic under Current Project Topic before generating preliminary pages.'
       });
     }
 
-    const content = await generatePreliminaryPages({
-      topic,
-      name: user.name,
-      department: user.department,
-      faculty: user.faculty,
-      university: user.university,
-      degree: 'Bachelor of Science' // TODO: Add degree to user profile or request body
-    });
+    const pageValue = String(page || '').trim();
+    const requestedKey = restart
+      ? PRELIMINARY_PAGES[0].key
+      : (isPreliminaryKey(pageValue) ? pageValue : resolvePageKey(pageValue))
+        || firstUnsavedPage(project)
+        || PRELIMINARY_PAGES[0].key;
 
+    const overrides = {
+      topic: requestedTopic,
+      degree,
+      matricNumber,
+      supervisorName,
+      monthYear: submissionMonthYear,
+      name
+    };
+
+    const content = await renderPreliminaryPage({ key: requestedKey, project, user, overrides });
+
+    if (project) {
+      const settings = project.preliminarySettings || {};
+      const nextSettings = {
+        degree: String(degree || settings.degree || '').trim(),
+        matricNumber: String(matricNumber || settings.matricNumber || '').trim(),
+        supervisorName: String(supervisorName || settings.supervisorName || '').trim(),
+        submissionMonthYear: String(submissionMonthYear || settings.submissionMonthYear || '').trim()
+      };
+      project.preliminarySettings = nextSettings;
+      applyPreliminaryPageToProject(project, requestedKey, content);
+      await project.save();
+      await syncPreliminaryQuietly(project);
+    }
+
+    const next = nextPreliminaryFor(requestedKey, project);
     res.json({
       success: true,
-      message: 'Preliminary pages generated successfully',
+      message: `${pageLabel(requestedKey)} generated successfully`,
       data: {
-        content
+        pageKey: requestedKey,
+        pageLabel: pageLabel(requestedKey),
+        content,
+        saved: Boolean(project),
+        ...preliminaryPayload({ key: requestedKey, next, project })
       }
     });
   } catch (error) {
-    console.error('Generate preliminary pages error:', error);
+    console.error('Generate preliminary page error:', error);
     if (respondIfQuotaError(res, error)) return;
     res.status(500).json({
       success: false,
-      message: 'Failed to generate preliminary pages',
+      message: 'Failed to generate preliminary page',
       error: error.message
     });
   }
@@ -480,6 +807,7 @@ const runSingleChapterTurn = async ({ project, intent, lastUserMessage, user }) 
   applyChapterToProject(project, chapterNumber, chapterContent, brief);
   try {
     await project.save();
+    await syncChapterQuietly(project, chapterNumber, chapterContent);
   } catch (error) {
     console.error('Failed to store generated chapter:', error);
   }
@@ -590,12 +918,31 @@ const aiChatReview = async (req, res) => {
     }
 
     const lastUserMessage = [...messages].reverse().find((message) => message.role === 'user');
+    const awaitingAlignment = project?.studySettingAlignment?.status === 'awaiting';
+    const alignmentReply = Boolean(
+      awaitingAlignment && lastUserMessage && parseAlignmentReply(lastUserMessage.content)
+    );
+
+    // Preliminary pages are written one page per turn, title first, then each
+    // "Proceed to ..." reply. Check before chapter and outline intents.
+    const preliminaryIntent = lastUserMessage && !alignmentReply
+      ? resolvePreliminaryIntent(lastUserMessage.content)
+      : null;
+    if (preliminaryIntent) {
+      const preliminaryTurn = await runPreliminaryTurn({
+        project,
+        intent: preliminaryIntent,
+        lastUserMessage,
+        user: req.user
+      });
+      return res.json(preliminaryTurn);
+    }
+
     let intent = lastUserMessage ? resolveChapterIntent(lastUserMessage.content, messages) : null;
 
     // After a mismatch prompt, "follow topic" / "use department" / a custom site
     // is not a chapter command, but it should unlock Chapter 1 without a new AI ask.
-    const awaitingAlignment = project?.studySettingAlignment?.status === 'awaiting';
-    if (!intent && awaitingAlignment && lastUserMessage && parseAlignmentReply(lastUserMessage.content)) {
+    if (!intent && alignmentReply) {
       intent = { type: 'single', chapter: 1 };
     }
 
@@ -936,8 +1283,29 @@ const aiReviseChapter = async (req, res) => {
       });
     }
 
-    const chapterNumber = resolveEditChapter(message, hintedChapter);
+    // The Edit project page gives every chapter its own URL and pins the request
+    // to the chapter open on that page, so an edit can never land on another
+    // chapter by accident.
+    const strictChapter = Boolean(req.body.strictChapter);
+    const hinted = Number(hintedChapter);
+    const pinnedChapter = Number.isInteger(hinted) && hinted >= 1 && hinted <= 5 ? hinted : null;
+    const chapterNumber = strictChapter && pinnedChapter
+      ? pinnedChapter
+      : resolveEditChapter(message, hintedChapter);
     const timestamp = new Date();
+
+    if (strictChapter && pinnedChapter) {
+      const explicit = listedChapterNumbers(message);
+      if (explicit.length && explicit[0] !== pinnedChapter) {
+        const target = explicit[0];
+        const response = `This page edits only Chapter ${pinnedChapter}. Open Chapter ${target} to change that one. Chapter ${pinnedChapter} was left untouched.`;
+        return res.json({
+          success: true,
+          message: 'Different chapter requested',
+          data: { response, timestamp, updated: false, chapterNumber: target }
+        });
+      }
+    }
 
     if (!chapterNumber) {
       const response = 'Tell me which chapter to edit. For example: In Chapter 2, tighten the empirical review. You can also open a chapter on the left and I will edit that one.';
@@ -1048,6 +1416,7 @@ const aiReviseChapter = async (req, res) => {
       timestamp
     });
     await project.save();
+    await syncChapterQuietly(project, chapterNumber, result.content);
 
     let questionnaire = null;
     if (chapterNumber === 3) {
@@ -1142,5 +1511,7 @@ module.exports = {
   aiChatTopicGeneration,
   logTopicBankServe,
   supplementProjectTopics,
-  getAIModels
+  getAIModels,
+  // Exported for the preliminary-pages checks.
+  runPreliminaryTurn
 };

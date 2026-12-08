@@ -5426,6 +5426,9 @@ export const UNIVERSITY_DATA = {
   }
 };
 
+// Official name for the former Ogun State University (same faculty tree).
+UNIVERSITY_DATA['Olabisi Onabanjo University'] = UNIVERSITY_DATA['Ogun State University'];
+
 // Helper functions for working with university data
 export const getUniversities = () => Object.keys(UNIVERSITY_DATA);
 

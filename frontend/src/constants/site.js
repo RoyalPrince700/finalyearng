@@ -1,4 +1,4 @@
-export const SITE_URL = 'https://finalyearng.com';
+export const SITE_URL = 'https://www.finalyearng.com';
 
 export const SITE_NAME = 'FinalYearNG';
 

@@ -11,9 +11,10 @@ import {
   LuSave,
   LuInfo,
   LuClipboardList,
-  LuFileText
+  LuFileText,
+  LuBot
 } from 'react-icons/lu';
-import { conversationAPI, projectAPI, surveyAPI } from '../api/api';
+import { conversationAPI } from '../api/api';
 import { BrandLogo, BrandMark } from './brand/Logo';
 import SocialMediaLinks from './SocialMediaLinks';
 import ProjectInfoModal from './ProjectInfoModal';
@@ -25,6 +26,7 @@ import {
   readProjectInfoReturn,
 } from '../utils/projectInfoReturn';
 import { titleCaseWords } from '../utils/titleCase';
+import { openFyn } from '../utils/fyn';
 
 const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) => {
   const { user, logout } = useAuth();
@@ -34,9 +36,6 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [activeConversationMenuId, setActiveConversationMenuId] = useState(null);
   const [projectInfoOpen, setProjectInfoOpen] = useState(false);
-  const [surveySummary, setSurveySummary] = useState(null);
-  const [surveyBusy, setSurveyBusy] = useState(false);
-  const [surveyMessage, setSurveyMessage] = useState('');
   const handleLogout = (e) => {
     e.stopPropagation();
     logout();
@@ -87,126 +86,6 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
     }
   };
 
-  const loadSurveySummary = async () => {
-    if (!user || needsEmailConfirmation(user)) {
-      setSurveySummary(null);
-      return;
-    }
-    try {
-      const projectsResponse = await projectAPI.getProjects();
-      const project = projectsResponse.data?.data?.[0];
-      if (!project?._id) {
-        setSurveySummary(null);
-        return;
-      }
-      const surveyResponse = await surveyAPI.getByProject(project._id);
-      const payload = surveyResponse.data?.data;
-      if (!payload?.survey) {
-        setSurveySummary({
-          projectId: project._id,
-          survey: null,
-          responseCount: 0,
-          publicUrl: '',
-        });
-        return;
-      }
-      setSurveySummary({
-        projectId: project._id,
-        survey: payload.survey,
-        responseCount: payload.responseCount || 0,
-        publicUrl: payload.survey.isPublished
-          ? `${window.location.origin}/s/${payload.survey.slug}`
-          : '',
-      });
-    } catch (error) {
-      console.error('Failed to load questionnaire in sidebar:', error);
-    }
-  };
-
-  const handlePublishSurvey = async (event) => {
-    event.stopPropagation();
-    if (!surveySummary?.survey?._id || surveyBusy) return;
-    setSurveyBusy(true);
-    setSurveyMessage('');
-    try {
-      const response = await surveyAPI.publish(surveySummary.survey._id);
-      const nextSurvey = { ...(response.data?.data?.survey || surveySummary.survey), isPublished: true };
-      const publicUrl = nextSurvey.slug
-        ? `${window.location.origin}/s/${nextSurvey.slug}`
-        : '';
-      setSurveySummary((current) => ({
-        ...current,
-        survey: nextSurvey,
-        publicUrl,
-      }));
-      setSurveyMessage('Published');
-      window.dispatchEvent(new CustomEvent('surveyStatusRefresh'));
-    } catch (error) {
-      setSurveyMessage(error.response?.data?.message || 'Publish failed');
-    } finally {
-      setSurveyBusy(false);
-    }
-  };
-
-  const handleUnpublishSurvey = async (event) => {
-    event.stopPropagation();
-    if (!surveySummary?.survey?._id || surveyBusy) return;
-    setSurveyBusy(true);
-    setSurveyMessage('');
-    try {
-      const response = await surveyAPI.unpublish(surveySummary.survey._id);
-      const nextSurvey = { ...(response.data?.data?.survey || surveySummary.survey), isPublished: false };
-      setSurveySummary((current) => ({
-        ...current,
-        survey: nextSurvey,
-        publicUrl: '',
-      }));
-      setSurveyMessage('Unpublished');
-      window.dispatchEvent(new CustomEvent('surveyStatusRefresh'));
-    } catch (error) {
-      setSurveyMessage(error.response?.data?.message || 'Unpublish failed');
-    } finally {
-      setSurveyBusy(false);
-    }
-  };
-
-  const handleAnswerSurvey = (event) => {
-    event.stopPropagation();
-    const slug = surveySummary?.survey?.slug;
-    if (!slug) return;
-    if (!surveySummary.survey.isPublished) {
-      setSurveyMessage('Publish first to answer');
-      return;
-    }
-    closeMobileMenu();
-    window.open(`/s/${slug}`, '_blank', 'noopener,noreferrer');
-  };
-
-  const handleCopySurveyLink = async (event) => {
-    event.stopPropagation();
-    const slug = surveySummary?.survey?.slug;
-    if (!slug || !surveySummary.survey.isPublished) {
-      setSurveyMessage('Publish first to copy the link');
-      return;
-    }
-    const url = `${window.location.origin}/s/${slug}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setSurveyMessage('Link copied');
-    } catch {
-      setSurveyMessage(url);
-    }
-  };
-
-  const handleOpenQuestionnaire = () => {
-    closeMobileMenu();
-    if (!user) {
-      openSignIn();
-      return;
-    }
-    navigate('/questionnaire');
-  };
-
   const closeProjectInfo = () => {
     acknowledgeProjectInfoReturn();
     if (needsProfileSetup(user)) dismissProjectInfoPrompt();
@@ -227,26 +106,19 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
     if (!user || needsEmailConfirmation(user)) {
       setConversations([]);
       setLoadingConversations(false);
-      setSurveySummary(null);
       return;
     }
 
     loadConversations();
-    loadSurveySummary();
 
     const handleRefresh = () => {
       loadConversations();
     };
-    const handleSurveyRefresh = () => {
-      loadSurveySummary();
-    };
 
     window.addEventListener('conversationListRefresh', handleRefresh);
-    window.addEventListener('surveyStatusRefresh', handleSurveyRefresh);
 
     return () => {
       window.removeEventListener('conversationListRefresh', handleRefresh);
-      window.removeEventListener('surveyStatusRefresh', handleSurveyRefresh);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -431,6 +303,19 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           {!collapsed && <span>Project info</span>}
         </button>
 
+        <button
+          type="button"
+          onClick={() => {
+            closeMobileMenu();
+            openFyn();
+          }}
+          title="Ask FYN — platform guide"
+          className={`${baseNavItemClasses} ${navLayoutClasses} text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white`}
+        >
+          <LuBot className="w-4 h-4" />
+          {!collapsed && <span>Ask FYN</span>}
+        </button>
+
         <NavLink
           to="/questionnaire"
           onClick={handleGuardedNav}
@@ -446,66 +331,6 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           <LuClipboardList className="w-4 h-4" />
           {!collapsed && <span>Questionnaire</span>}
         </NavLink>
-
-        {!collapsed && surveySummary?.survey && (
-          <div className="mx-1 mb-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-900/50">
-            <p className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
-              {surveySummary.survey.title}
-            </p>
-            <p className="mt-1 text-[11px] text-neutral-500">
-              {surveySummary.survey.isPublished ? 'Published' : 'Draft'}
-              {' · '}
-              {surveySummary.responseCount} answer{surveySummary.responseCount === 1 ? '' : 's'}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={handleOpenQuestionnaire}
-                className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-800 ring-1 ring-neutral-200 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-neutral-700"
-              >
-                Open
-              </button>
-              {surveySummary.survey.isPublished ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleCopySurveyLink}
-                    className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-800 ring-1 ring-neutral-200 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-neutral-700"
-                  >
-                    Copy link
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleAnswerSurvey}
-                    className="rounded-full bg-neutral-950 px-2.5 py-1 text-[11px] font-medium text-white dark:bg-white dark:text-neutral-950"
-                  >
-                    Answer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleUnpublishSurvey}
-                    disabled={surveyBusy}
-                    className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-800 ring-1 ring-neutral-200 disabled:opacity-60 dark:bg-neutral-950 dark:text-neutral-100 dark:ring-neutral-700"
-                  >
-                    Unpublish
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handlePublishSurvey}
-                  disabled={surveyBusy || !surveySummary.survey.questions?.length}
-                  className="rounded-full bg-neutral-950 px-2.5 py-1 text-[11px] font-medium text-white disabled:opacity-60 dark:bg-white dark:text-neutral-950"
-                >
-                  Publish
-                </button>
-              )}
-            </div>
-            {surveyMessage && (
-              <p className="mt-2 text-[11px] text-neutral-500">{surveyMessage}</p>
-            )}
-          </div>
-        )}
 
         {/* Conversations list directly in main sidebar */}
         {!collapsed && (

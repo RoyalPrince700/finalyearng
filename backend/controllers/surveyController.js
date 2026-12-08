@@ -79,7 +79,7 @@ const alignQuestionsToChapter1Objectives = (questions, summary) => {
   });
 };
 
-const syncSurveyFromChapterThree = async (project) => {
+const syncSurveyFromChapterThree = async (project, { surveyId } = {}) => {
   if (!project?._id || !project.user) {
     return { synced: false, reason: 'no_project' };
   }
@@ -115,17 +115,27 @@ const syncSurveyFromChapterThree = async (project) => {
   if (questions.length < 3) return { synced: false, reason: 'too_short' };
 
   const ownerId = project.user._id || project.user;
-  let survey = await Survey.findOne({ project: project._id, user: ownerId });
+  let survey = surveyId
+    ? await Survey.findOne({ _id: surveyId, project: project._id, user: ownerId })
+    : await Survey.findOne({ project: project._id, user: ownerId }).sort({ createdAt: 1 });
+  if (surveyId && !survey) return { synced: false, reason: 'not_found' };
   if (survey) {
     const responseCount = await SurveyResponse.countDocuments({ survey: survey._id });
     if (responseCount > 0) {
-      return {
-        synced: false,
-        reason: 'has_responses',
-        questionCount: survey.questions?.length || 0,
-        responseCount
-      };
+      if (surveyId) {
+        return {
+          synced: false,
+          reason: 'has_responses',
+          questionCount: survey.questions?.length || 0,
+          responseCount
+        };
+      }
+      // Chapter 3 changed but this questionnaire already has answers; keep it
+      // and add the fresh chapter items as a new questionnaire instead.
+      survey = null;
     }
+  }
+  if (survey) {
     if (questionSignature(survey.questions) === questionSignature(questions)) {
       return {
         synced: true,
@@ -144,7 +154,7 @@ const syncSurveyFromChapterThree = async (project) => {
   survey = await Survey.create({
     project: project._id,
     user: ownerId,
-    slug: await ensureUniqueSlug(),
+    slug: await ensureUniqueSlug(project.topic || extracted.title),
     title: extracted.title,
     description: extracted.description,
     isPublished: false,
@@ -173,14 +183,32 @@ const questionnaireCard = (result) => {
   };
 };
 
-const ensureUniqueSlug = async () => {
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const slug = createSurveySlug();
+const ensureUniqueSlug = async (source = '') => {
+  const base = createSurveySlug(source);
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    const slug = attempt === 0 ? base : `${base}-${attempt + 1}`;
     // eslint-disable-next-line no-await-in-loop
     const existing = await Survey.exists({ slug });
     if (!existing) return slug;
   }
   throw new Error('Could not allocate a unique survey link');
+};
+
+// Old links used 10 random hex characters. Rewrite them to a topic-based slug
+// while nobody has answered yet, so shared links stay meaningful.
+const LEGACY_SLUG_PATTERN = /^[0-9a-f]{10}$/;
+
+const upgradeLegacySlug = async (survey, topic = '') => {
+  if (!survey || !LEGACY_SLUG_PATTERN.test(String(survey.slug || ''))) return survey;
+  const responseCount = await SurveyResponse.countDocuments({ survey: survey._id });
+  if (responseCount > 0) return survey;
+  try {
+    survey.slug = await ensureUniqueSlug(survey.title || topic);
+    await survey.save();
+  } catch (error) {
+    console.error('Failed to upgrade survey slug:', error.message);
+  }
+  return survey;
 };
 
 // @desc    Generate or refresh objective-mapped questionnaire for a project
@@ -201,7 +229,22 @@ const generateSurvey = async (req, res) => {
       });
     }
 
-    let survey = await Survey.findOne({ project: project._id, user: req.user.id });
+    let survey = null;
+    if (req.body?.surveyId) {
+      survey = await Survey.findOne({
+        _id: req.body.surveyId,
+        project: project._id,
+        user: req.user.id
+      });
+      if (!survey) {
+        return res.status(404).json({
+          success: false,
+          message: 'Questionnaire not found'
+        });
+      }
+    } else {
+      survey = await Survey.findOne({ project: project._id, user: req.user.id }).sort({ createdAt: 1 });
+    }
     if (survey) {
       const responseCount = await SurveyResponse.countDocuments({ survey: survey._id });
       if (responseCount > 0) {
@@ -226,7 +269,7 @@ const generateSurvey = async (req, res) => {
       survey = await Survey.create({
         project: project._id,
         user: req.user.id,
-        slug: await ensureUniqueSlug(),
+        slug: await ensureUniqueSlug(project.topic || generated.title),
         title: generated.title,
         description: generated.description,
         isPublished: false,
@@ -265,7 +308,7 @@ const generateSurvey = async (req, res) => {
 const importSurveyFromChapter = async (req, res) => {
   try {
     const project = await loadOwnedProject(req.params.projectId, req.user.id);
-    const result = await syncSurveyFromChapterThree(project);
+    const result = await syncSurveyFromChapterThree(project, { surveyId: req.body?.surveyId });
 
     if (result.synced) {
       return res.json({
@@ -278,6 +321,14 @@ const importSurveyFromChapter = async (req, res) => {
           questionCount: result.questionCount,
           publicPath: `/s/${result.survey.slug}`
         },
+        questionnaire: summarizeSurveySync(result)
+      });
+    }
+
+    if (result.reason === 'not_found') {
+      return res.status(404).json({
+        success: false,
+        message: 'Questionnaire not found.',
         questionnaire: summarizeSurveySync(result)
       });
     }
@@ -328,24 +379,52 @@ const importSurveyFromChapter = async (req, res) => {
   }
 };
 
-// @desc    Get survey for a project
+// @desc    Get all questionnaires for a project
 // @route   GET /api/surveys/project/:projectId
 // @access  Private
 const getProjectSurvey = async (req, res) => {
   try {
-    await loadOwnedProject(req.params.projectId, req.user.id);
-    const survey = await Survey.findOne({ project: req.params.projectId, user: req.user.id });
-    if (!survey) {
-      return res.json({ success: true, data: null });
+    const project = await loadOwnedProject(req.params.projectId, req.user.id);
+    const surveys = await Survey.find({
+      project: req.params.projectId,
+      user: req.user.id
+    }).sort({ createdAt: 1 });
+
+    const counts = surveys.length
+      ? await SurveyResponse.aggregate([
+        { $match: { survey: { $in: surveys.map((survey) => survey._id) } } },
+        { $group: { _id: '$survey', count: { $sum: 1 } } }
+      ])
+      : [];
+    const countBySurvey = new Map(counts.map((item) => [String(item._id), item.count]));
+
+    // Rename old random slugs to topic-based ones while there are no answers.
+    for (const survey of surveys) {
+      if (!LEGACY_SLUG_PATTERN.test(String(survey.slug || ''))) continue;
+      if ((countBySurvey.get(String(survey._id)) || 0) > 0) continue;
+      // eslint-disable-next-line no-await-in-loop
+      await upgradeLegacySlug(survey, project.topic);
     }
-    const responseCount = await SurveyResponse.countDocuments({ survey: survey._id });
-    res.json({
-      success: true,
-      data: {
+
+    const list = surveys.map((survey) => {
+      const responseCount = countBySurvey.get(String(survey._id)) || 0;
+      return {
         survey,
         responseCount,
         publicPath: `/s/${survey.slug}`,
         publicUrl: survey.isPublished ? buildPublicSurveyUrl(survey.slug) : null
+      };
+    });
+
+    const first = list[0] || null;
+    res.json({
+      success: true,
+      data: {
+        surveys: list,
+        survey: first?.survey || null,
+        responseCount: first?.responseCount || 0,
+        publicPath: first?.publicPath || null,
+        publicUrl: first?.publicUrl || null
       }
     });
   } catch (error) {
@@ -353,6 +432,95 @@ const getProjectSurvey = async (req, res) => {
     res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || 'Failed to load survey'
+    });
+  }
+};
+
+const DEFAULT_QUESTIONNAIRE_QUESTIONS = [
+  {
+    id: 'q_a_1',
+    section: 'A',
+    objectiveRef: 'demographics',
+    text: 'Which age group do you fall into?',
+    type: 'single_choice',
+    options: ['Under 18', '18–24', '25–34', '35–44', '45 and above'],
+    required: true
+  },
+  {
+    id: 'q_a_2',
+    section: 'A',
+    objectiveRef: 'demographics',
+    text: 'What is your gender?',
+    type: 'single_choice',
+    options: ['Male', 'Female', 'Prefer not to say'],
+    required: true
+  },
+  {
+    id: 'q_b_1',
+    section: 'B',
+    objectiveRef: '',
+    text: 'How satisfied are you with the current situation?',
+    type: 'likert',
+    options: ['Strongly Disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly Agree'],
+    required: true
+  }
+];
+
+// @desc    Create a new blank questionnaire for a project
+// @route   POST /api/surveys/project/:projectId
+// @access  Private
+const createSurvey = async (req, res) => {
+  try {
+    const project = await loadOwnedProject(req.params.projectId, req.user.id);
+    const title = String(req.body?.title || '').trim().slice(0, 200)
+      || `Questionnaire ${await Survey.countDocuments({ project: project._id, user: req.user.id }) + 1}`;
+
+    const survey = await Survey.create({
+      project: project._id,
+      user: req.user.id,
+      slug: await ensureUniqueSlug(project.topic || title),
+      title,
+      description: '',
+      isPublished: false,
+      questions: DEFAULT_QUESTIONNAIRE_QUESTIONS
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Questionnaire created',
+      data: {
+        survey,
+        responseCount: 0,
+        publicPath: `/s/${survey.slug}`,
+        publicUrl: null
+      }
+    });
+  } catch (error) {
+    console.error('Create survey error:', error);
+    res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Failed to create questionnaire'
+    });
+  }
+};
+
+// @desc    Delete a questionnaire and its responses
+// @route   DELETE /api/surveys/:surveyId
+// @access  Private
+const deleteSurvey = async (req, res) => {
+  try {
+    const survey = await loadOwnedSurvey(req.params.surveyId, req.user.id);
+    await SurveyResponse.deleteMany({ survey: survey._id });
+    await survey.deleteOne();
+    res.json({
+      success: true,
+      message: 'Questionnaire deleted'
+    });
+  } catch (error) {
+    console.error('Delete survey error:', error);
+    res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Failed to delete questionnaire'
     });
   }
 };
@@ -585,6 +753,8 @@ module.exports = {
   summarizeSurveySync,
   questionnaireCard,
   getProjectSurvey,
+  createSurvey,
+  deleteSurvey,
   updateSurvey,
   publishSurvey,
   unpublishSurvey,

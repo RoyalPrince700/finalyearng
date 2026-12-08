@@ -1,11 +1,17 @@
 const SavedContent = require('../models/SavedContent');
+const {
+  isSavedCategory,
+  canonicalSavedContents,
+  canonicalSavedContentsForProject,
+  upsertSavedContent
+} = require('../services/savedContentSync');
 
 // @desc    Save content (create or update)
 // @route   POST /api/saved-content
 // @access  Private
 const saveContent = async (req, res) => {
   try {
-    const { category, content, projectId } = req.body;
+    const { category, content, projectId, preliminaryPage } = req.body;
 
     if (!category || !content) {
       return res.status(400).json({
@@ -14,35 +20,33 @@ const saveContent = async (req, res) => {
       });
     }
 
-    // Check if content with this category already exists for this user (and optionally project)
-    // If projectId is provided, we check for user + project + category
-    // If no projectId, we could check for user + category where project is null, OR
-    // just treat it as a "global" save for that category. 
-    // Given the user's request "no need for project", we should probably scope by User + Category.
-    // However, if they DO have a project, they might want separate Chapter 1s for separate projects.
-    
-    let query = { user: req.user.id, category };
-    if (projectId) {
-      query.project = projectId;
-    } else {
-      // If no project specified, look for entries without a project
-      query.project = { $exists: false };
+    if (!isSavedCategory(category)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Choose a valid saved-content section'
+      });
     }
 
-    let savedContent = await SavedContent.findOne(query);
+    // A preliminary page can be saved from a chat reply that knows its page key;
+    // keeping the key lets the editor pull it back into the right page.
+    const pages = preliminaryPage
+      ? [{ key: preliminaryPage, content }]
+      : [];
 
-    if (savedContent) {
-      // Update existing
-      savedContent.content = content;
-      savedContent.lastModified = Date.now();
-      await savedContent.save();
-    } else {
-      // Create new
-      savedContent = await SavedContent.create({
-        user: req.user.id,
-        project: projectId || undefined,
-        category,
-        content
+    const savedContent = await upsertSavedContent({
+      userId: req.user.id,
+      category,
+      content,
+      // Scoping to the project keeps two projects from overwriting each other;
+      // without a project the document is global and shared by every project.
+      projectId: projectId || null,
+      pages
+    });
+
+    if (!savedContent) {
+      return res.status(400).json({
+        success: false,
+        message: 'That section is too short to save. Add a little more text, then try again.'
       });
     }
 
@@ -65,18 +69,14 @@ const saveContent = async (req, res) => {
 // @access  Private
 const getSavedContents = async (req, res) => {
   try {
-    const { projectId } = req.query;
-    
-    let query = { user: req.user.id };
-    
-    // If projectId is explicitly provided in query, filter by it.
-    // If not provided, should we return all? The user wants to see "saved content".
-    // Returning all seems safest for "global" view.
-    if (projectId) {
-      query.project = projectId;
-    }
+    const projectId = String(req.query.projectId || '').trim();
 
-    const contents = await SavedContent.find(query).sort({ category: 1, createdAt: -1 });
+    // With a projectId the section for that project is returned (falling back to
+    // the global copy). Without one, the newest copy of each section is shown,
+    // which is what the Saved Content screen wants.
+    const contents = projectId
+      ? await canonicalSavedContentsForProject(req.user.id, projectId)
+      : await canonicalSavedContents(req.user.id);
 
     res.status(200).json({
       success: true,
@@ -115,11 +115,14 @@ const deleteSavedContent = async (req, res) => {
       });
     }
 
-    await content.deleteOne();
+    // Remove every copy of this section for the user, across projects and the
+    // global fallback, so an old copy cannot reappear on the next save.
+    await SavedContent.deleteMany({ user: req.user.id, category: content.category });
 
     res.status(200).json({
       success: true,
-      message: 'Content deleted successfully'
+      message: 'Content deleted successfully',
+      data: { category: content.category }
     });
   } catch (error) {
     console.error('Delete saved content error:', error);
@@ -136,4 +139,3 @@ module.exports = {
   getSavedContents,
   deleteSavedContent
 };
-

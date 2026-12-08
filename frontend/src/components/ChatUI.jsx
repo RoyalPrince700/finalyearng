@@ -7,6 +7,7 @@ import BackgroundActivityPill from './BackgroundActivityPill';
 import {
   buildDownloadBasename,
   handleDownloadDocx,
+  handleDownloadDocxPages,
   resolveProjectDownloadName,
 } from '../utils/downloadUtils';
 import { LuArrowUp, LuArrowUpRight, LuPlus, LuTriangleAlert } from 'react-icons/lu';
@@ -18,12 +19,15 @@ import { readQuotaError } from '../utils/aiQuota';
 import { resolveGenerationTask } from '../utils/generationProgress';
 import ChapterQuestionnaireReveal from './ChapterQuestionnaireReveal';
 
-const heroChips = [
-  { label: 'Chat with FinalYearNG' },
-  { label: 'Topic ideas', prompt: 'Suggest final year project topic ideas for my department' },
-  { label: 'Chapter drafts', prompt: 'Write Chapter 1 introduction for online library management' },
+// Suggestions under the empty composer for the general chat pages (Chat and
+// Dashboard). Only chat actions belong here: anything that navigates away or
+// just repeats "chat" is not something the user can do from this box.
+const DEFAULT_HERO_CHIPS = [
+  { label: 'Topic ideas', prompt: 'Suggest 5 final year project topics for my department' },
+  { label: 'Chapter drafts', prompt: 'Write Chapter 1 for my project topic' },
+  { label: 'Project outline', prompt: 'Give me an outline for my project chapters' },
+  { label: 'Preliminary pages', prompt: 'Generate preliminary pages for my project' },
   { label: 'Literature review', prompt: 'Outline Chapter 2 literature review for my project' },
-  { label: 'Features', to: '/features' },
 ];
 
 const ChatUI = ({
@@ -35,13 +39,20 @@ const ChatUI = ({
   onMessagesChange,
   onSendMessage,
   customChatHandler,
+  downloadContentForMessage,
+  downloadChapterNumber,
   placeholder = 'Ask anything',
   taskMode = '',
   promptExamples = CHAT_PROMPT_EXAMPLES,
+  heroChips = DEFAULT_HERO_CHIPS,
+  heroTitle = 'What can I help with?',
   variant = 'default',
   showHeader = true,
   headerTitle = "AI Assistant",
   headerSubtitle = null,
+  // Page-scoped chats (e.g. the preliminary editor) name their page here, so a
+  // "Save" click can be tied to that preliminary page.
+  preliminaryPageKey = '',
   resetTrigger = 0
 }) => {
   const [messages, setMessages] = useState(initialMessages || []);
@@ -54,6 +65,9 @@ const ChatUI = ({
   const [quotaBanner, setQuotaBanner] = useState(null);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [contentToSave, setContentToSave] = useState('');
+  // Page key of the saved reply (preliminary chats), so Saved content knows
+  // which preliminary page it belongs to.
+  const [preliminaryPageToSave, setPreliminaryPageToSave] = useState('');
   const [resolvedProjectName, setResolvedProjectName] = useState('');
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -178,11 +192,23 @@ const ChatUI = ({
 
         if (customChatHandler) {
           const aiResponse = await customChatHandler([...messages, userMessage]);
-          aiMessage = {
-            role: 'assistant',
-            content: aiResponse,
-            timestamp: new Date()
-          };
+          if (aiResponse && typeof aiResponse === 'object' && !Array.isArray(aiResponse)) {
+            // Structured reply: the page supplies the text plus optional
+            // follow-up metadata (e.g. "did you mean Chapter 2?" choices).
+            const { content: structuredContent, ...structuredMeta } = aiResponse;
+            aiMessage = {
+              role: 'assistant',
+              content: String(structuredContent ?? ''),
+              timestamp: new Date(),
+              ...structuredMeta
+            };
+          } else {
+            aiMessage = {
+              role: 'assistant',
+              content: String(aiResponse ?? ''),
+              timestamp: new Date()
+            };
+          }
         } else {
           const response = await aiAPI.chat({
             messages: toChatMessages([...messages, userMessage]),
@@ -252,16 +278,28 @@ const ChatUI = ({
     submitText(inputMessage);
   };
 
-  const pendingChapterReply = () => {
+  const pendingStepReply = () => {
     const message = [...messages].reverse().find((item) => item.role === 'assistant' && !item.isError);
     if (!message) return null;
     const action = withChapterAction(message, message);
-    if (!action?.nextChapter) return null;
-    return {
-      message,
-      label: action.continuationLabel || `Proceed with Chapter ${action.nextChapter}`,
-    };
+    if (action?.nextChapter) {
+      return {
+        message,
+        kind: 'chapter',
+        label: action.continuationLabel || `Proceed with Chapter ${action.nextChapter}`,
+      };
+    }
+    if (action?.nextPreliminary) {
+      return {
+        message,
+        kind: 'preliminary',
+        label: action.continuationLabel || 'Proceed to the next preliminary page',
+      };
+    }
+    return null;
   };
+
+  const pendingChapterReply = pendingStepReply;
 
   const pendingAlignmentReply = () => {
     const message = [...messages].reverse().find((item) => item.role === 'assistant' && !item.isError);
@@ -276,6 +314,17 @@ const ChatUI = ({
     };
   };
 
+  // A page-scoped confirmation (e.g. "You are on Chapter 3 but named Chapter 1")
+  // renders its answers as quick replies under the composer.
+  const pendingClarificationReply = () => {
+    const message = [...messages].reverse().find((item) => item.role === 'assistant' && !item.isError);
+    if (!Array.isArray(message?.clarifyOptions) || !message.clarifyOptions.length) return null;
+    return {
+      message,
+      actions: message.clarifyOptions,
+    };
+  };
+
   const clearChat = () => {
     setMessages([]);
     setHasError(false);
@@ -283,6 +332,16 @@ const ChatUI = ({
       onMessagesChange([]);
     }
   };
+
+  // When the page supplies this (e.g. the Edit project page), downloads and
+  // "Save" use the full chapter text from the editor instead of the AI reply.
+  const exportContentFor = useCallback((message) => {
+    if (typeof downloadContentForMessage === 'function') {
+      const override = downloadContentForMessage(message);
+      if (typeof override === 'string' && override.trim()) return override;
+    }
+    return message?.content || '';
+  }, [downloadContentForMessage]);
 
   const isSuggestionMessage = (content) => {
     if (!content) return false;
@@ -311,8 +370,9 @@ const ChatUI = ({
     }
   };
 
-  const handleOpenSaveModal = (content) => {
+  const handleOpenSaveModal = (content, preliminaryPage = '') => {
     setContentToSave(content);
+    setPreliminaryPageToSave(preliminaryPage || '');
     setIsSaveModalOpen(true);
   };
 
@@ -337,6 +397,10 @@ const ChatUI = ({
     'rounded-full border border-neutral-400/50 bg-white px-2.5 py-1 text-xs text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white';
 
   const chapterFromMessage = (message) => {
+    // A page-scoped chat (e.g. a single chapter page) always names files for
+    // that chapter, whatever the reply text happens to mention.
+    const pinned = Number(downloadChapterNumber);
+    if (Number.isInteger(pinned) && pinned >= 1 && pinned <= 5) return pinned;
     const fromMeta = Number(message?.chapterNumber || chapterNumber);
     if (Number.isInteger(fromMeta) && fromMeta >= 1 && fromMeta <= 5) return fromMeta;
     const match = String(message?.content || '').match(/\bChapter\s*([1-5])\b/i);
@@ -358,6 +422,12 @@ const ChatUI = ({
         .find(Boolean);
       name = resolveProjectDownloadName(firstLine);
     }
+    if (message?.preliminaryPage) {
+      return buildDownloadBasename({
+        projectName: `${name || 'finalyearng'}-${message.preliminaryLabel || 'Preliminary'}`,
+        fallback: 'finalyearng-preliminary',
+      });
+    }
     return buildDownloadBasename({
       projectName: name,
       chapterNumber: chapterFromMessage(message),
@@ -365,19 +435,51 @@ const ChatUI = ({
     });
   };
 
-  const renderExportActions = (message, chipClass) => (
+  const downloadAllPreliminary = async () => {
+    if (!projectId) return;
+    try {
+      const response = await projectAPI.getProject(projectId);
+      const loaded = response.data?.data;
+      const pages = [...(loaded?.preliminaryPages || [])]
+        .sort((left, right) => (left.order || 0) - (right.order || 0));
+      if (!pages.length) return;
+      const name = resolveProjectDownloadName(loaded?.topic, loaded?.title, projectName)
+        || 'finalyearng-preliminary-pages';
+      await handleDownloadDocxPages(pages, buildDownloadBasename({ projectName: `${name}-Preliminary-Pages` }));
+    } catch (error) {
+      console.error('Failed to download preliminary pages:', error);
+    }
+  };
+
+  const renderExportActions = (message, chipClass) => {
+    const content = exportContentFor(message);
+    const usesEditorContent = typeof downloadContentForMessage === 'function';
+
+    return (
     <>
       <button
         type="button"
         className={chipClass}
-        title="Download this content as a Word (.docx) document"
+        title={usesEditorContent
+          ? 'Download the full chapter currently in the editor as a Word (.docx) document'
+          : 'Download this content as a Word (.docx) document'}
         onClick={async () => {
           const basename = await downloadBasenameFor(message);
-          handleDownloadDocx(message.content, basename);
+          handleDownloadDocx(content, basename);
         }}
       >
         DOCX
       </button>
+      {message?.preliminaryPage && projectId ? (
+        <button
+          type="button"
+          className={chipClass}
+          title="Download every saved preliminary page as one Word (.docx) document"
+          onClick={downloadAllPreliminary}
+        >
+          All pages
+        </button>
+      ) : null}
       {/* PDF export temporarily disabled
       <button
         type="button"
@@ -391,7 +493,10 @@ const ChatUI = ({
         type="button"
         className={chipClass}
         title="Save this content to a chapter or section in your project"
-        onClick={() => handleOpenSaveModal(message.content)}
+        onClick={() => handleOpenSaveModal(
+          content,
+          message?.preliminaryPage || preliminaryPageKey
+        )}
       >
         Save
       </button>
@@ -408,16 +513,23 @@ const ChatUI = ({
           className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-left text-[11px] leading-snug text-neutral-700 opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
         >
           <span className="block font-medium text-neutral-900 dark:text-neutral-100">DOCX</span>
-          Downloads this response as a Word document.
+          {usesEditorContent
+            ? 'Downloads the full chapter text currently in the editor as a Word document.'
+            : 'Downloads this response as a Word document.'}
           <span className="mt-1.5 block font-medium text-neutral-900 dark:text-neutral-100">Save</span>
-          Opens a dialog to store this content under a chapter or section in your saved project content.
+          {usesEditorContent
+            ? 'Opens a dialog to store the full chapter text currently in the editor under a chapter or section in your saved project content.'
+            : 'Opens a dialog to store this content under a chapter or section in your saved project content.'}
         </span>
       </span>
     </>
-  );
+    );
+  };
 
   const renderMessageActions = (message) => {
     if (message.role !== 'assistant' || message.isError) return null;
+    // A confirmation prompt is not content, so it never gets export actions.
+    if (Array.isArray(message.clarifyOptions) && message.clarifyOptions.length) return null;
     const pendingChapter = pendingChapterReply();
     const pendingAlignment = pendingAlignmentReply();
     if (pendingChapter && message === pendingChapter.message) return null;
@@ -433,6 +545,25 @@ const ChatUI = ({
   const renderComposerQuickReply = () => {
     const proceedClass = 'inline-flex rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200';
     const secondaryClass = 'inline-flex rounded-full border border-neutral-400/50 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:border-neutral-950 hover:text-neutral-950 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white';
+
+    const pendingClarification = pendingClarificationReply();
+    if (pendingClarification) {
+      return (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {pendingClarification.actions.map((action, index) => (
+            <button
+              key={action.value || action.label}
+              type="button"
+              disabled={isLoading}
+              onClick={() => submitText(action.value || action.label)}
+              className={index === 0 ? proceedClass : secondaryClass}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      );
+    }
 
     const pendingAlignment = pendingAlignmentReply();
     if (pendingAlignment) {
@@ -566,7 +697,7 @@ const ChatUI = ({
             </div>
             <div className="relative flex w-full max-w-3xl flex-col items-center text-center">
               <h1 className="text-4xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-[3.25rem]">
-                What can I help with?
+                {heroTitle}
               </h1>
               <div className="mt-8 w-full sm:mt-10">{messageInputForm}</div>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
@@ -754,6 +885,7 @@ const ChatUI = ({
         onClose={() => setIsSaveModalOpen(false)}
         projectId={projectId}
         contentToSave={contentToSave}
+        preliminaryPage={preliminaryPageToSave}
       />
     </div>
   );

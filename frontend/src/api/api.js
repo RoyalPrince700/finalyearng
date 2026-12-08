@@ -73,8 +73,12 @@ export const projectAPI = {
   deleteProject: (id) => api.delete(`/project/${id}`),
   saveDraft: (id, data) => api.post(`/project/${id}/save`, data),
   importChapter: (id, data) => api.post(`/project/${id}/chapters`, data),
+  savePreliminaryPage: (id, key, content) => api.put(`/project/${id}/preliminary/${key}`, { content }),
+  deletePreliminaryPage: (id, key) => api.delete(`/project/${id}/preliminary/${key}`),
   saveContent: (id, data) => api.post(`/project/${id}/saved-content`, data),
   getSavedContent: (id) => api.get(`/project/${id}/saved-content`),
+  // Pull chapters/pages saved from the chat into the project before editing.
+  syncSavedContent: (id) => api.post(`/project/${id}/sync-saved-content`),
 };
 
 export const savedContentAPI = {
@@ -88,6 +92,7 @@ export const aiAPI = {
   supplementTopics: (data) => api.post('/ai/topics/gap', data),
   reportTopicBank: (data) => api.post('/ai/topics/bank', data),
   generateChapter: (data) => api.post('/ai/generate', data),
+  generatePreliminaryPage: (data) => api.post('/ai/preliminary', data),
   chat: (data) => api.post('/ai/chat', data),
   reviseChapter: (data) => api.post('/ai/revise', data),
   chatTopicGeneration: (data) => api.post('/ai/chat/topic-generation', data),
@@ -99,15 +104,27 @@ export const aiAPI = {
 };
 
 export const surveyAPI = {
-  generate: (projectId) => api.post(`/surveys/generate/${projectId}`),
-  importFromChapter: (projectId) => api.post(`/surveys/from-chapter/${projectId}`),
+  generate: (projectId, data) => api.post(`/surveys/generate/${projectId}`, data || {}),
+  importFromChapter: (projectId, data) => api.post(`/surveys/from-chapter/${projectId}`, data || {}),
   getByProject: (projectId) => api.get(`/surveys/project/${projectId}`),
+  create: (projectId, data) => api.post(`/surveys/project/${projectId}`, data || {}),
+  remove: (surveyId) => api.delete(`/surveys/${surveyId}`),
   update: (surveyId, data) => api.patch(`/surveys/${surveyId}`, data),
   publish: (surveyId) => api.patch(`/surveys/${surveyId}/publish`),
   unpublish: (surveyId) => api.patch(`/surveys/${surveyId}/unpublish`),
   results: (surveyId) => api.get(`/surveys/${surveyId}/results`),
   getPublic: (slug) => api.get(`/surveys/public/${slug}`),
   submitPublic: (slug, answers) => api.post(`/surveys/public/${slug}/submit`, { answers }),
+};
+
+export const helpAPI = {
+  getArticles: () => api.get('/help/articles'),
+  getArticle: (slug) => api.get(`/help/articles/${slug}`),
+  getSuggestions: () => api.get('/help/suggestions'),
+  ask: (question) => api.post('/help/ask', { question }),
+  submitFeedback: (questionId, helpful) => api.post('/help/feedback', { questionId, helpful }),
+  getAnalytics: (days = 30) => api.get('/help/analytics', { params: { days } }),
+  getQuestions: (params) => api.get('/help/questions', { params }),
 };
 
 export const conversationAPI = {

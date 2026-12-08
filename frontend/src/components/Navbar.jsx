@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
-import { LuArrowUpRight, LuLayoutDashboard, LuMenu } from 'react-icons/lu';
+import { LuArrowUpRight, LuBot, LuLayoutDashboard, LuMenu } from 'react-icons/lu';
 import ProjectTopicBar from './ProjectTopicBar';
 import ThemeToggle from './ThemeToggle';
+import { openFyn } from '../utils/fyn';
 
 const Navbar = ({ onMenuClick }) => {
   const { user } = useAuth();
@@ -26,6 +27,16 @@ const Navbar = ({ onMenuClick }) => {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openFyn()}
+              className="nav-hit w-11 rounded-full text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white sm:w-auto sm:gap-2 sm:px-3"
+              aria-label="Ask FYN, the platform guide"
+              title="Ask FYN"
+            >
+              <LuBot className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden />
+              <span className="hidden text-sm font-medium lg:inline">FYN</span>
+            </button>
             <ThemeToggle className="!h-11 !w-11 !justify-center !rounded-full !p-0" />
             {user ? (
               user.role === 'admin' && (

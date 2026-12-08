@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { LuChevronDown } from 'react-icons/lu';
+import { LuBot, LuChevronDown } from 'react-icons/lu';
 import JsonLd from '../components/JsonLd';
 import MarketingPageShell from '../components/MarketingPageShell';
 import { ClosingCta, PageHero, PrimaryButton, SecondaryButton, useOpenChat } from '../components/MarketingCta';
 import { FAQ_PAGE_ITEMS, faqPageSchema } from '../constants/faqPage';
+import { openFyn } from '../utils/fyn';
 
 const faqs = FAQ_PAGE_ITEMS;
 
@@ -34,6 +35,14 @@ const Faq = () => {
             <p className="mt-5 text-base leading-7 text-neutral-600 dark:text-neutral-300">
               These answers cover the product. Your department’s rules are the ones that decide a submission.
             </p>
+            <button
+              type="button"
+              onClick={() => openFyn()}
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-neutral-950 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+            >
+              <LuBot className="h-4 w-4" aria-hidden />
+              Ask FYN instead
+            </button>
           </div>
           <div className="divide-y divide-neutral-400/50 border-y border-neutral-400/50 dark:divide-neutral-800 dark:border-neutral-800">
             {faqs.map((faq, index) => {

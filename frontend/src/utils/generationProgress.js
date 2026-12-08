@@ -52,10 +52,29 @@ const EDIT_STEPS = [
   'Saving the updated chapter',
 ];
 
+const PRELIMINARY_STEPS = [
+  'Reading your project details',
+  'Drafting the page',
+  'Checking name, department and university',
+  'Saving the preliminary page',
+];
+
+const PRELIMINARY_MENTION = /\b(?:preliminary\s*pages?|preliminaries|front\s*matter|title\s*page|cover\s*page|certification|declaration|dedication|acknowledg(?:e)?ments?|abstract|table\s+of\s+contents|list\s+of\s+(?:tables|figures))\b/i;
+
 export function resolveGenerationTask(prompt, chapterNumber = 0, taskMode = '') {
   const text = String(prompt || '').trim();
   const lowered = text.toLowerCase();
   const editing = taskMode === 'edit';
+
+  const proceedingPreliminary = /^\s*proceed\s+to\s+/i.test(text);
+  if (!editing && (proceedingPreliminary || PRELIMINARY_MENTION.test(text))) {
+    return {
+      id: 'preliminary',
+      title: 'Generating preliminary pages',
+      shortLabel: 'Preliminary page',
+      steps: PRELIMINARY_STEPS,
+    };
+  }
 
   const proceedMatch = lowered.match(/proceed with chapter\s*([1-5])\b/);
   const chapterMatch = lowered.match(/\bchapter\s*([1-5])\b/);

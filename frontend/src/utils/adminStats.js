@@ -216,6 +216,14 @@ export function facultyDirectory(users = []) {
   return countBy(users, (user) => user.faculty);
 }
 
+export function universityDirectory(users = [], knownNames = []) {
+  const known = new Set((knownNames || []).map((name) => String(name).trim().toLowerCase()).filter(Boolean));
+  return countBy(users, (user) => user.university).map((row) => ({
+    ...row,
+    custom: row.name !== 'Not set' && !known.has(row.name.toLowerCase()),
+  }));
+}
+
 export function departmentDirectory(users = [], projects = []) {
   return groupedDirectory(
     countBy(users, (user) => user.department),

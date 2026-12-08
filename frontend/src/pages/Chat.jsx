@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { needsEmailConfirmation } from '../utils/profile';
 import { assistantMetadata, mapStoredMessage, noteQuestionnaireFromChapter, toChatMessages, withChapterAction } from '../utils/chapterFlow';
 import { readQuotaError } from '../utils/aiQuota';
-import { titleCaseWords } from '../utils/titleCase';
+import { buildConversationTitle, isLegacyAutoTitle } from '../utils/conversationTitle';
 
 const Chat = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
@@ -77,6 +77,22 @@ const Chat = () => {
       setLoading(true);
       const response = await conversationAPI.getConversation(conversationId);
       const conversation = response.data.data;
+      const firstUserMessage = (conversation.messages || []).find((msg) => msg.role === 'user');
+
+      // Repair titles saved as a raw first message (e.g. "draft chapter 1").
+      if (firstUserMessage && isLegacyAutoTitle(conversation.title, firstUserMessage.content)) {
+        const nextTitle = buildConversationTitle({
+          message: firstUserMessage.content,
+          topic: conversation.project?.topic || conversation.project?.title || projectName,
+        });
+        if (nextTitle && nextTitle !== conversation.title) {
+          conversation.title = nextTitle;
+          conversationAPI
+            .updateConversation(conversation._id, { title: nextTitle })
+            .then(() => window.dispatchEvent(new CustomEvent('conversationListRefresh')))
+            .catch((error) => console.error('Failed to update conversation title:', error));
+        }
+      }
 
       setCurrentConversation(conversation);
       setMessages((conversation.messages || []).map(mapStoredMessage));
@@ -97,7 +113,7 @@ const Chat = () => {
       // Create a new conversation if none exists yet
       try {
         const response = await conversationAPI.createConversation({
-          title: titleCaseWords(message.substring(0, 50) + (message.length > 50 ? '...' : '')),
+          title: buildConversationTitle({ message, topic: projectName }),
           type: 'general',
           initialMessage: {
             role: 'user',

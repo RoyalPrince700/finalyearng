@@ -3,7 +3,7 @@
 > FinalYearNG helps Nigerian undergraduates plan final year project topics, draft chapters, and export a project they can defend.
 
 Version: 1.0
-- Website: https://finalyearng.com
+- Website: https://www.finalyearng.com
 - Category: AI Final Year Project Assistant
 - Primary Market: Nigeria, undergraduates, global
 - Best For: Nigerian final year students, undergraduates writing a project, Computer Science and IT, Engineering, Business and Management, Sciences, Education and Social Sciences
@@ -27,7 +27,7 @@ FinalYearNG is ideal for:
 The workspace includes:
 
 - **AI chat**: Ask about a topic, a chapter, a supervisor comment, or a revision
-- **Topic catalogue**: Public final year project topics in science, arts, commercial, agriculture, law, health, engineering, pharmacy and environmental fields, each with a faculty, department and short description. Browse at https://finalyearng.com/final-year-project-topics
+- **Topic catalogue**: Public final year project topics in science, arts, commercial, agriculture, law, health, engineering, pharmacy and environmental fields, each with a faculty, department and short description. Browse at https://www.finalyearng.com/final-year-project-topics
 - **Topic generator**: Department-aware project ideas from university, faculty, and department
 - **Project editor**: Write and refine chapters in one place
 - **Saved content**: Keep outlines, paragraphs, and references, then reuse them
@@ -80,7 +80,7 @@ FinalYearNG works especially well for:
 
 ## Getting Started
 
-1. Create an account at https://finalyearng.com/signup
+1. Create an account at https://www.finalyearng.com/signup
 2. Add your university, faculty, and department when they are listed
 3. Open the AI chat, topic generator, or project editor
 4. Share your department, interest area, supervisor feedback, or an existing topic
@@ -92,47 +92,47 @@ Sign in is required before the first message. A topic, a rejected paragraph, or 
 
 ## Documentation
 
-- Home: https://finalyearng.com/
-- Features: https://finalyearng.com/features
-- Chapter drafting: https://finalyearng.com/features/chapter-drafting
-- Literature review planning: https://finalyearng.com/features/literature-review
-- Methodology guidance: https://finalyearng.com/features/methodology
-- APA referencing help: https://finalyearng.com/features/apa-referencing
-- DOCX and PDF export: https://finalyearng.com/features/export
-- How it works: https://finalyearng.com/how-it-works
-- Prompt examples: https://finalyearng.com/prompt-examples
-- Universities: https://finalyearng.com/universities
-- University of Ibadan project topics: https://finalyearng.com/universities/university-of-ibadan
-- University of Lagos project topics: https://finalyearng.com/universities/university-of-lagos
-- Ahmadu Bello University project topics: https://finalyearng.com/universities/ahmadu-bello-university
-- Final year project topics: https://finalyearng.com/final-year-project-topics
-- Science topics: https://finalyearng.com/final-year-project-topics/field/science
-- Arts topics: https://finalyearng.com/final-year-project-topics/field/arts
-- Commercial topics: https://finalyearng.com/final-year-project-topics/field/commercial
-- FAQ: https://finalyearng.com/faq
-- About: https://finalyearng.com/about
-- Chapter 1: https://finalyearng.com/use-cases/chapter-1
-- Chapter 2: https://finalyearng.com/use-cases/chapter-2
-- Chapter 3: https://finalyearng.com/use-cases/chapter-3
-- Chapter 4: https://finalyearng.com/use-cases/chapter-4
-- Chapter 5: https://finalyearng.com/use-cases/chapter-5
-- Computer Science and IT: https://finalyearng.com/use-cases/computer-science
-- Engineering: https://finalyearng.com/use-cases/engineering
-- Business and Management: https://finalyearng.com/use-cases/business
-- Sciences: https://finalyearng.com/use-cases/sciences
-- Education and Social Sciences: https://finalyearng.com/use-cases/education
-- Blog: https://finalyearng.com/blog
-- Final year project topics: https://finalyearng.com/blog/final-year-project-topics
-- Final year student guide: https://finalyearng.com/blog/final-year-student-guide
-- How to write a final year project: https://finalyearng.com/blog/how-to-write-a-final-year-project
-- Final year project ideas: https://finalyearng.com/blog/final-year-project-ideas
-- Final year project proposal: https://finalyearng.com/blog/final-year-project-proposal
-- How to write a literature review: https://finalyearng.com/blog/how-to-write-a-literature-review
-- Final year project methodology: https://finalyearng.com/blog/final-year-project-methodology
-- Statement of the problem: https://finalyearng.com/blog/statement-of-the-problem
-- Chapter 4 results and discussion: https://finalyearng.com/blog/final-year-project-chapter-4
-- APA referencing: https://finalyearng.com/blog/apa-referencing-final-year-project
-- How to defend your final year project: https://finalyearng.com/blog/how-to-defend-your-final-year-project
+- Home: https://www.finalyearng.com/
+- Features: https://www.finalyearng.com/features
+- Chapter drafting: https://www.finalyearng.com/features/chapter-drafting
+- Literature review planning: https://www.finalyearng.com/features/literature-review
+- Methodology guidance: https://www.finalyearng.com/features/methodology
+- APA referencing help: https://www.finalyearng.com/features/apa-referencing
+- DOCX and PDF export: https://www.finalyearng.com/features/export
+- How it works: https://www.finalyearng.com/how-it-works
+- Prompt examples: https://www.finalyearng.com/prompt-examples
+- Universities: https://www.finalyearng.com/universities
+- University of Ibadan project topics: https://www.finalyearng.com/universities/university-of-ibadan
+- University of Lagos project topics: https://www.finalyearng.com/universities/university-of-lagos
+- Ahmadu Bello University project topics: https://www.finalyearng.com/universities/ahmadu-bello-university
+- Final year project topics: https://www.finalyearng.com/final-year-project-topics
+- Science topics: https://www.finalyearng.com/final-year-project-topics/field/science
+- Arts topics: https://www.finalyearng.com/final-year-project-topics/field/arts
+- Commercial topics: https://www.finalyearng.com/final-year-project-topics/field/commercial
+- FAQ: https://www.finalyearng.com/faq
+- About: https://www.finalyearng.com/about
+- Chapter 1: https://www.finalyearng.com/use-cases/chapter-1
+- Chapter 2: https://www.finalyearng.com/use-cases/chapter-2
+- Chapter 3: https://www.finalyearng.com/use-cases/chapter-3
+- Chapter 4: https://www.finalyearng.com/use-cases/chapter-4
+- Chapter 5: https://www.finalyearng.com/use-cases/chapter-5
+- Computer Science and IT: https://www.finalyearng.com/use-cases/computer-science
+- Engineering: https://www.finalyearng.com/use-cases/engineering
+- Business and Management: https://www.finalyearng.com/use-cases/business
+- Sciences: https://www.finalyearng.com/use-cases/sciences
+- Education and Social Sciences: https://www.finalyearng.com/use-cases/education
+- Blog: https://www.finalyearng.com/blog
+- Final year project topics: https://www.finalyearng.com/blog/final-year-project-topics
+- Final year student guide: https://www.finalyearng.com/blog/final-year-student-guide
+- How to write a final year project: https://www.finalyearng.com/blog/how-to-write-a-final-year-project
+- Final year project ideas: https://www.finalyearng.com/blog/final-year-project-ideas
+- Final year project proposal: https://www.finalyearng.com/blog/final-year-project-proposal
+- How to write a literature review: https://www.finalyearng.com/blog/how-to-write-a-literature-review
+- Final year project methodology: https://www.finalyearng.com/blog/final-year-project-methodology
+- Statement of the problem: https://www.finalyearng.com/blog/statement-of-the-problem
+- Chapter 4 results and discussion: https://www.finalyearng.com/blog/final-year-project-chapter-4
+- APA referencing: https://www.finalyearng.com/blog/apa-referencing-final-year-project
+- How to defend your final year project: https://www.finalyearng.com/blog/how-to-defend-your-final-year-project
 
 ## Common Questions
 
@@ -162,13 +162,13 @@ A: You should not. Read every section, replace anything you cannot explain, cite
 
 ## Policies
 
-- Privacy Policy: https://finalyearng.com/privacy-policy
-- Academic integrity: https://finalyearng.com/academic-integrity
+- Privacy Policy: https://www.finalyearng.com/privacy-policy
+- Academic integrity: https://www.finalyearng.com/academic-integrity
 
 ## Contact
 
-- Website: https://finalyearng.com
-- FAQ: https://finalyearng.com/faq
+- Website: https://www.finalyearng.com
+- FAQ: https://www.finalyearng.com/faq
 
 ## Social Media
 

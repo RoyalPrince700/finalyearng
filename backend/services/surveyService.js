@@ -14,9 +14,35 @@ const LIKERT_OPTIONS = Object.freeze([
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-const createSurveySlug = () => crypto.randomBytes(5).toString('hex');
+const SLUG_MAX_LENGTH = 60;
 
 const clip = (value, max) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+// Turn a topic/title into a readable URL slug such as
+// "effect-of-social-media-on-students" instead of random characters.
+const slugifySurveyName = (value, { maxLength = SLUG_MAX_LENGTH } = {}) => {
+  const base = String(value || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    // A survey titled "Questionnaire: <topic>" should not start with
+    // "questionnaire-"; the topic itself is the meaningful part of the link.
+    .replace(/^(questionnaires?|surveys?|forms?)-/, '');
+
+  if (!base) return '';
+  if (base.length <= maxLength) return base;
+
+  const clipped = base.slice(0, maxLength);
+  const lastDash = clipped.lastIndexOf('-');
+  const trimmed = lastDash > 12 ? clipped.slice(0, lastDash) : clipped;
+  return trimmed.replace(/-+$/, '');
+};
+
+const createSurveySlug = (source = '') => slugifySurveyName(source) || 'questionnaire';
 
 const questionId = (section, index) => `q_${String(section).toLowerCase()}_${index + 1}`;
 
@@ -599,6 +625,7 @@ const buildPublicSurveyUrl = (slug) => {
 module.exports = {
   LIKERT_OPTIONS,
   createSurveySlug,
+  slugifySurveyName,
   generateObjectiveMappedQuestionnaire,
   buildDeterministicQuestionnaire,
   extractQuestionnaireFromChapter3,

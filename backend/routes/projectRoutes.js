@@ -9,7 +9,10 @@ const {
   saveProjectContent,
   getSavedProjectContent,
   getAllProjects,
-  importProjectChapter
+  importProjectChapter,
+  saveProjectPreliminaryPage,
+  deleteProjectPreliminaryPage,
+  syncProjectSavedContent
 } = require('../controllers/projectController');
 const { protect, authorize, requireVerifiedEmail } = require('../middleware/auth');
 
@@ -35,6 +38,10 @@ router.route('/:id')
 // Special routes
 router.post('/:id/save', saveDraft);
 router.post('/:id/chapters', importProjectChapter);
+router.post('/:id/sync-saved-content', syncProjectSavedContent);
+router.route('/:id/preliminary/:key')
+  .put(saveProjectPreliminaryPage)
+  .delete(deleteProjectPreliminaryPage);
 
 router.route('/:id/saved-content')
   .get(getSavedProjectContent)

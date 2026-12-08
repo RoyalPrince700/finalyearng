@@ -28,13 +28,25 @@ const messageSchema = new mongoose.Schema({
     },
     messageType: {
       type: String,
-      enum: ['general', 'project_topic', 'chapter_help', 'review_edit', 'topic_generation'],
+      enum: ['general', 'project_topic', 'chapter_help', 'preliminary_help', 'review_edit', 'topic_generation'],
       default: 'general'
     },
     nextChapter: {
       type: Number,
       min: 1,
       max: 5
+    },
+    // Preliminary page flow: key of the generated page and the next one.
+    preliminaryPage: {
+      type: String,
+      trim: true
+    },
+    nextPreliminary: {
+      type: String,
+      trim: true
+    },
+    preliminaryProgress: {
+      type: mongoose.Schema.Types.Mixed
     },
     continuationLabel: {
       type: String,

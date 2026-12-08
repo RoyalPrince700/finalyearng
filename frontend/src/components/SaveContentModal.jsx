@@ -1,23 +1,18 @@
 import { useState, useEffect } from 'react';
-import { savedContentAPI, projectAPI } from '../api/api';
+import { savedContentAPI } from '../api/api';
 import { LuX, LuInfo, LuCheck } from 'react-icons/lu';
+import {
+  SAVED_CATEGORIES,
+  REFERENCE_CATEGORY,
+  PRELIMINARY_CATEGORY,
+} from '../constants/savedContent';
 
-const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
+const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave, preliminaryPage = '' }) => {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [existingContents, setExistingContents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showOverwriteWarning, setShowOverwriteWarning] = useState(false);
-
-  const categories = [
-    'Preliminary',
-    'Chapter 1',
-    'Chapter 2',
-    'Chapter 3',
-    'Chapter 4',
-    'Chapter 5',
-    'Reference'
-  ];
 
   useEffect(() => {
     if (isOpen) {
@@ -30,8 +25,8 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
   const loadSavedContents = async () => {
     try {
       setLoading(true);
-      // Use the new general savedContentAPI instead of project-specific
-      // We can pass projectId if it exists to filter, or get all user content
+      // Pass the project when there is one so "Existing" reflects that project's
+      // copy rather than an unrelated project's section.
       const response = await savedContentAPI.getSavedContents({ projectId });
       setExistingContents(response.data.data || []);
     } catch (error) {
@@ -55,8 +50,13 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
       await savedContentAPI.saveContent({
         category: selectedCategory,
         content: contentToSave,
-        projectId // Optional: undefined/null is fine now
+        projectId, // Optional: undefined/null is fine now
+        // Tells the backend which preliminary page this text belongs to, so the
+        // editor can pull it into the matching page.
+        preliminaryPage: selectedCategory === PRELIMINARY_CATEGORY ? preliminaryPage : undefined
       });
+      // Let an editor that is already open pull the new section in immediately.
+      window.dispatchEvent(new CustomEvent('savedContentChanged'));
       onClose();
       alert('Content saved successfully!');
     } catch (error) {
@@ -74,7 +74,7 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
       <div className="modal-content w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh] shadow-xl">
         <div className="flex items-center justify-between p-4 border-b border-neutral-100 dark:border-neutral-800 flex-shrink-0">
           <h3 className="font-semibold text-lg text-neutral-900 dark:text-neutral-100">Save Content</h3>
-          <button 
+          <button
             onClick={onClose}
             className="text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 p-1 rounded-full transition-colors"
           >
@@ -93,7 +93,7 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
             </div>
           ) : (
             <div className="space-y-2">
-              {categories.map((category) => {
+              {SAVED_CATEGORIES.map((category) => {
                 const exists = existingContents.some(item => item.category === category);
                 return (
                   <button
@@ -118,6 +118,12 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
               })}
             </div>
           )}
+
+          {selectedCategory === REFERENCE_CATEGORY ? (
+            <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+              References are stored here only; they are not part of a chapter in the editor.
+            </p>
+          ) : null}
 
           {showOverwriteWarning && (
             <div className="mt-4 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl flex items-start gap-2 text-amber-800 dark:text-amber-200 text-xs">
@@ -151,4 +157,3 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave }) => {
 };
 
 export default SaveContentModal;
-

@@ -59,7 +59,7 @@ const surveySchema = new mongoose.Schema({
     required: true,
     unique: true,
     trim: true,
-    maxlength: 24,
+    maxlength: 80,
     index: true
   },
   title: {
@@ -87,6 +87,6 @@ const surveySchema = new mongoose.Schema({
   timestamps: true
 });
 
-surveySchema.index({ project: 1, user: 1 }, { unique: true });
+surveySchema.index({ project: 1, user: 1, createdAt: 1 });
 
 module.exports = mongoose.model('Survey', surveySchema);

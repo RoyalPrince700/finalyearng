@@ -69,8 +69,7 @@ const Questionnaire = () => {
       <div>
         <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Questionnaire</h1>
         <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-          Questions for <span className="font-medium text-neutral-800 dark:text-neutral-200">{project.topic}</span> come from Chapter 3 when that chapter uses a questionnaire.
-          Publish the form, copy the link, and share it so respondents can fill it in.
+          Questions for <span className="font-medium text-neutral-800 dark:text-neutral-200">{project.topic}</span>
         </p>
         {project._id && (
           <Link

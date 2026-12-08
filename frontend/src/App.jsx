@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import AppShell from './components/AppShell';
 import Seo from './components/Seo';
 import ConfirmEmailModal from './components/ConfirmEmailModal';
+import FynHelper from './components/FynHelper';
 
 const AuthenticatedLayout = lazy(() => import('./components/AuthenticatedLayout'));
 const Login = lazy(() => import('./pages/Login'));
@@ -88,6 +89,7 @@ function App() {
       <Router>
         <Seo />
         <ConfirmEmailModal />
+        <FynHelper />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/signin" element={<Login />} />
@@ -172,6 +174,38 @@ function App() {
             />
             <Route
               path="/edit-project"
+              element={
+                <ProtectedRoute>
+                  <EditProject />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/edit-project/chapter"
+              element={
+                <ProtectedRoute>
+                  <EditProject />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/edit-project/chapter/:chapterNumber"
+              element={
+                <ProtectedRoute>
+                  <EditProject />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/edit-project/preliminary"
+              element={
+                <ProtectedRoute>
+                  <EditProject />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/edit-project/preliminary/:pageKey"
               element={
                 <ProtectedRoute>
                   <EditProject />

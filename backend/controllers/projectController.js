@@ -2,9 +2,28 @@ const Project = require('../models/Project');
 const { sanitizeGeoContext } = require('../utils/geoContext');
 const { applyChapter1SummaryToProject, applyChapterToProject } = require('../services/chapterFlow');
 const {
+  isPreliminaryKey,
+  pageLabel,
+  pageIndex,
+  applyPreliminaryPageToProject
+} = require('../services/preliminaryFlow');
+const {
   syncSurveyFromChapterThree,
   summarizeSurveySync
 } = require('./surveyController');
+const {
+  syncChapterSavedContent,
+  syncChangedChaptersSavedContent,
+  syncPreliminarySavedContent,
+  removeSavedPreliminaryPage,
+  pullSavedContentIntoProject
+} = require('../services/savedContentSync');
+const {
+  MIN_CHAPTER_CHARS,
+  MAX_CHAPTER_CHARS,
+  MIN_PAGE_CHARS,
+  MAX_PAGE_CHARS
+} = require('../constants/savedContent');
 
 const syncQuestionnaireQuietly = async (project) => {
   try {
@@ -19,6 +38,52 @@ const syncChapter1SummaryFromChapters = (project) => {
   const chapterOne = (project?.chapters || []).find((chapter) => Number(chapter?.chapterNumber) === 1);
   if (!chapterOne || !String(chapterOne.content || '').trim()) return;
   applyChapter1SummaryToProject(project, chapterOne.content);
+};
+
+// Saved content must never drift from the project, so every chapter and
+// preliminary page write is mirrored into it. A sync failure is logged but
+// never fails the save the student asked for.
+const syncChapterContentQuietly = async (project, chapterNumber, content) => {
+  try {
+    return await syncChapterSavedContent({
+      userId: project.user,
+      projectId: project._id,
+      chapterNumber,
+      content
+    });
+  } catch (error) {
+    console.error('Saved-content chapter sync failed:', error.message);
+    return null;
+  }
+};
+
+// Only the chapters whose text actually changed are mirrored, so an autosave
+// does not re-write all five sections on every keystroke pause.
+const syncChaptersContentQuietly = async (project, chapters, previous) => {
+  try {
+    return await syncChangedChaptersSavedContent({
+      userId: project.user,
+      projectId: project._id,
+      chapters,
+      previous
+    });
+  } catch (error) {
+    console.error('Saved-content chapter sync failed:', error.message);
+    return null;
+  }
+};
+
+const syncPreliminaryContentQuietly = async (project) => {
+  try {
+    return await syncPreliminarySavedContent({
+      userId: project.user,
+      projectId: project._id,
+      project
+    });
+  } catch (error) {
+    console.error('Saved-content preliminary sync failed:', error.message);
+    return null;
+  }
 };
 
 // @desc    Get all projects for logged in user
@@ -187,6 +252,15 @@ const updateProject = async (req, res) => {
       updateFields.geoContext = geoContext;
     }
 
+    // Snapshot the stored chapters so only the ones that changed are mirrored
+    // into Saved content.
+    const previousChapters = updateFields.chapters
+      ? (project.chapters || []).map((chapter) => ({
+        chapterNumber: chapter.chapterNumber,
+        content: chapter.content
+      }))
+      : null;
+
     project = await Project.findByIdAndUpdate(
       req.params.id,
       updateFields,
@@ -199,6 +273,7 @@ const updateProject = async (req, res) => {
       project.calculateTotalWordCount();
       syncChapter1SummaryFromChapters(project);
       await project.save();
+      await syncChaptersContentQuietly(project, updateFields.chapters, previousChapters);
       questionnaire = await syncQuestionnaireQuietly(project);
     }
 
@@ -280,6 +355,15 @@ const saveDraft = async (req, res) => {
       });
     }
 
+    // Snapshot the stored chapters before they are replaced, so the sync below
+    // only touches chapters that actually changed.
+    const previousChapters = chapters !== undefined
+      ? (project.chapters || []).map((chapter) => ({
+        chapterNumber: chapter.chapterNumber,
+        content: chapter.content
+      }))
+      : null;
+
     // Update chapters and chat history
     if (chapters !== undefined) {
       project.chapters = chapters;
@@ -292,6 +376,12 @@ const saveDraft = async (req, res) => {
 
     project.calculateTotalWordCount();
     await project.save();
+
+    // Keep Saved content in step with the draft that was just written.
+    if (chapters !== undefined) {
+      await syncChaptersContentQuietly(project, project.chapters, previousChapters);
+    }
+
     const questionnaire = chapters !== undefined
       ? await syncQuestionnaireQuietly(project)
       : null;
@@ -380,6 +470,42 @@ const getSavedProjectContent = async (req, res) => {
   }
 };
 
+// @desc    Pull saved content into the project and return the synced project
+// @route   POST /api/project/:id/sync-saved-content
+// @access  Private
+const syncProjectSavedContent = async (req, res) => {
+  try {
+    const project = await Project.findOne({ _id: req.params.id, user: req.user.id });
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    // Chapters saved from the chat fill the editor; empty preliminary pages are
+    // filled too. Existing editor work is never overwritten by older saves.
+    const pulled = await pullSavedContentIntoProject(project);
+
+    res.json({
+      success: true,
+      message: pulled.chapters.length || pulled.preliminaryPages.length
+        ? 'Saved content pulled into your project'
+        : 'Your project is already in sync with saved content',
+      data: project,
+      pulled
+    });
+  } catch (error) {
+    console.error('Sync saved content error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to sync saved content',
+      error: error.message
+    });
+  }
+};
+
 // @desc    Store one chapter the student already wrote
 // @route   POST /api/project/:id/chapters
 // @access  Private
@@ -395,14 +521,14 @@ const importProjectChapter = async (req, res) => {
       });
     }
 
-    if (content.length < 40) {
+    if (content.length < MIN_CHAPTER_CHARS) {
       return res.status(400).json({
         success: false,
         message: 'Paste the chapter text first. A chapter needs at least a short paragraph.'
       });
     }
 
-    if (content.length > 80000) {
+    if (content.length > MAX_CHAPTER_CHARS) {
       return res.status(400).json({
         success: false,
         message: 'That chapter is too long to store. Remove extra pages, then try again.'
@@ -420,6 +546,10 @@ const importProjectChapter = async (req, res) => {
     applyChapterToProject(project, chapterNumber, content, {});
     project.source = 'imported';
     await project.save();
+
+    // Uploading or replacing a chapter also updates Saved content, so the text
+    // cannot be lost if the editor is closed before anything else is saved.
+    await syncChapterContentQuietly(project, chapterNumber, content);
 
     let questionnaire = null;
     if (chapterNumber === 3) {
@@ -448,6 +578,119 @@ const importProjectChapter = async (req, res) => {
   }
 };
 
+// @desc    Save an edited preliminary page (title, certification, abstract, ...)
+// @route   PUT /api/project/:id/preliminary/:key
+// @access  Private
+const saveProjectPreliminaryPage = async (req, res) => {
+  try {
+    const key = String(req.params.key || '').trim();
+    const content = String(req.body?.content || '').replace(/\u0000/g, '').trim();
+
+    if (!isPreliminaryKey(key)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Choose a preliminary page: title-page, certification, declaration, dedication, acknowledgements, abstract, table-of-contents, list-of-tables, or list-of-figures.'
+      });
+    }
+
+    if (content.length < MIN_PAGE_CHARS) {
+      return res.status(400).json({
+        success: false,
+        message: 'Paste the page text first. A preliminary page needs at least a short paragraph.'
+      });
+    }
+
+    if (content.length > MAX_PAGE_CHARS) {
+      return res.status(400).json({
+        success: false,
+        message: 'That page is too long to store. Remove the extra text, then try again.'
+      });
+    }
+
+    const project = await Project.findOne({ _id: req.params.id, user: req.user.id });
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    applyPreliminaryPageToProject(project, key, content);
+    await project.save();
+
+    // Mirror the saved page into Saved content (as one Preliminary document).
+    await syncPreliminaryContentQuietly(project);
+
+    res.json({
+      success: true,
+      message: `${pageLabel(key)} saved`,
+      data: {
+        page: (project.preliminaryPages || []).find((page) => page.key === key),
+        preliminaryPages: [...(project.preliminaryPages || [])].sort((left, right) => pageIndex(left.key) - pageIndex(right.key))
+      }
+    });
+  } catch (error) {
+    console.error('Save preliminary page error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to save preliminary page',
+      error: error.message
+    });
+  }
+};
+
+// @desc    Remove one preliminary page so it can be regenerated
+// @route   DELETE /api/project/:id/preliminary/:key
+// @access  Private
+const deleteProjectPreliminaryPage = async (req, res) => {
+  try {
+    const key = String(req.params.key || '').trim();
+    if (!isPreliminaryKey(key)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Unknown preliminary page'
+      });
+    }
+
+    const project = await Project.findOne({ _id: req.params.id, user: req.user.id });
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    project.preliminaryPages = (project.preliminaryPages || []).filter((page) => page.key !== key);
+    await project.save();
+
+    // Only this page is removed from Saved content; other saved pages stay.
+    try {
+      await removeSavedPreliminaryPage({
+        userId: project.user,
+        projectId: project._id,
+        key
+      });
+    } catch (syncError) {
+      console.error('Saved-content preliminary delete failed:', syncError.message);
+    }
+
+    res.json({
+      success: true,
+      message: `${pageLabel(key)} removed`,
+      data: {
+        preliminaryPages: project.preliminaryPages
+      }
+    });
+  } catch (error) {
+    console.error('Delete preliminary page error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to remove preliminary page',
+      error: error.message
+    });
+  }
+};
+
 // TODO: Add export to DOCX functionality
 // TODO: Add export to PDF functionality
 // TODO: Add project sharing functionality
@@ -463,5 +706,8 @@ module.exports = {
   saveProjectContent,
   getSavedProjectContent,
   getAllProjects,
-  importProjectChapter
+  importProjectChapter,
+  saveProjectPreliminaryPage,
+  deleteProjectPreliminaryPage,
+  syncProjectSavedContent
 };

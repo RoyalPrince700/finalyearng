@@ -4,15 +4,24 @@ import { useAuth } from '../context/AuthContext';
 import AdminSidebar from '../components/AdminSidebar';
 import { AdminDirectoryCharts, AdminOverviewCharts } from '../components/admin/AdminCharts';
 import { AdminUsageCharts, formatCompact, formatUsd } from '../components/admin/AdminUsageCharts';
-import { adminAPI } from '../api/api';
-import { departmentDirectory, facultyDirectory } from '../utils/adminStats';
-import { LuSearch, LuBookOpen, LuGraduationCap, LuTrash2, LuCircleCheck, LuCircleAlert } from 'react-icons/lu';
+import { adminAPI, helpAPI } from '../api/api';
+import { knownInstitutionNames } from '../constants/topicBank/institutions';
+import { departmentDirectory, facultyDirectory, universityDirectory } from '../utils/adminStats';
+import { LuSearch, LuBookOpen, LuBuilding2, LuGraduationCap, LuTrash2, LuCircleCheck, LuCircleAlert, LuBot, LuThumbsUp, LuThumbsDown } from 'react-icons/lu';
 
 const USAGE_RANGES = [
   { id: 1, label: 'Today' },
   { id: 7, label: '7 days' },
   { id: 30, label: '30 days' },
   { id: 90, label: '90 days' },
+];
+
+const HELP_RANGES = [
+  { id: 1, label: 'Today' },
+  { id: 7, label: '7 days' },
+  { id: 30, label: '30 days' },
+  { id: 90, label: '90 days' },
+  { id: 0, label: 'All time' },
 ];
 
 const AdminDashboard = () => {
@@ -32,6 +41,13 @@ const AdminDashboard = () => {
   const [deletingUserId, setDeletingUserId] = useState(null);
   const [userQuery, setUserQuery] = useState('');
 
+  // FYN help analytics
+  const [helpStats, setHelpStats] = useState(null);
+  const [helpDays, setHelpDays] = useState(30);
+  const [helpFilter, setHelpFilter] = useState('all');
+  const [isLoadingHelp, setIsLoadingHelp] = useState(false);
+  const [helpError, setHelpError] = useState('');
+
   useEffect(() => {
     if (!loading && !isAuthenticated) {
       navigate('/signin');
@@ -45,6 +61,10 @@ const AdminDashboard = () => {
       loadUsage(usageDays);
       return;
     }
+    if (activeTab === 'help') {
+      loadHelp(helpDays);
+      return;
+    }
     loadData();
   }, [activeTab]);
 
@@ -52,6 +72,11 @@ const AdminDashboard = () => {
     if (activeTab !== 'usage') return;
     loadUsage(usageDays);
   }, [usageDays]);
+
+  useEffect(() => {
+    if (activeTab !== 'help') return;
+    loadHelp(helpDays);
+  }, [helpDays]);
 
   const loadData = async () => {
     setIsLoadingData(true);
@@ -80,6 +105,20 @@ const AdminDashboard = () => {
       setUsageError(error.response?.data?.message || 'Failed to load AI usage stats');
     } finally {
       setIsLoadingUsage(false);
+    }
+  };
+
+  const loadHelp = async (days) => {
+    setIsLoadingHelp(true);
+    setHelpError('');
+    try {
+      const response = await helpAPI.getAnalytics(days);
+      setHelpStats(response.data.data || null);
+    } catch (error) {
+      console.error('Failed to load FYN analytics:', error);
+      setHelpError(error.response?.data?.message || 'Failed to load FYN analytics');
+    } finally {
+      setIsLoadingHelp(false);
     }
   };
 
@@ -119,6 +158,8 @@ const AdminDashboard = () => {
 
   // Derived Data
   const facultyRows = facultyDirectory(users);
+  const universityRows = universityDirectory(users, knownInstitutionNames());
+  const customUniversityCount = universityRows.filter((row) => row.custom).length;
   const departmentRows = departmentDirectory(users, projects);
   const normalizedUserQuery = userQuery.trim().toLowerCase();
   const projectsByUserId = projects.reduce((map, project) => {
@@ -384,10 +425,41 @@ const AdminDashboard = () => {
         <p className="admin-eyebrow">Directory</p>
         <h1 className="admin-page-title mt-1">Faculties & departments</h1>
         <p className="admin-page-subtitle">
-          Counts come from account profiles. Project counts use the department saved on each project.
+          Counts come from account profiles. Universities students add manually are marked Custom.
         </p>
       </header>
       <AdminDirectoryCharts users={users} projects={projects} />
+      <div className="admin-surface p-5">
+        <h3 className="text-[15px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white">
+          Universities on accounts
+          <span className="ml-2 text-[13px] font-medium text-[#6e6e73]">{universityRows.length}</span>
+          {customUniversityCount > 0 ? (
+            <span className="ml-2 text-[13px] font-medium text-[#6e6e73]">
+              · {customUniversityCount} added by students
+            </span>
+          ) : null}
+        </h3>
+        {universityRows.length === 0 ? (
+          <p className="mt-4 text-[13px] text-[#6e6e73]">No universities on accounts yet.</p>
+        ) : (
+          <ul className="mt-3 space-y-0.5">
+            {universityRows.map((row) => (
+              <li key={row.name} className="flex items-center justify-between gap-3 rounded-[10px] px-2 py-2 hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
+                <span className="flex min-w-0 items-center gap-2.5 text-[13px]">
+                  <LuBuilding2 className="h-4 w-4 shrink-0 text-[#86868b]" />
+                  <span className="truncate font-medium text-[#1d1d1f] dark:text-white">{row.name}</span>
+                  {row.custom ? (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+                      Custom
+                    </span>
+                  ) : null}
+                </span>
+                <span className="text-[13px] tabular-nums text-[#6e6e73]">{row.value}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="admin-surface p-5">
           <h3 className="text-[15px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white">
@@ -599,6 +671,389 @@ const AdminDashboard = () => {
     );
   };
 
+  const renderHelp = () => {
+    const totals = helpStats?.totals || {};
+    const topQuestions = helpStats?.topQuestions || [];
+    const topArticles = helpStats?.topArticles || [];
+    const daily = (helpStats?.daily || []).slice(-60);
+    const recent = (helpStats?.recent || []).filter((row) => (
+      helpFilter === 'unanswered' ? !row.matched : true
+    ));
+    const unmatchedRecent = helpStats?.unmatchedRecent || [];
+
+    const maxDaily = Math.max(1, ...daily.map((day) => day.count));
+    const peakAsk = Math.max(1, ...topQuestions.map((row) => row.count));
+    const peakGuide = Math.max(1, ...topArticles.map((row) => row.count));
+
+    const metrics = [
+      ['Questions asked', totals.asked ?? 0],
+      ['Answer rate', `${totals.answerRate ?? 0}%`],
+      ['Not answered', totals.unmatched ?? 0],
+      ['Helpful yes', totals.helpful ?? 0],
+      ['Helpful no', totals.notHelpful ?? 0],
+      ['Helpful rate', `${totals.helpfulRate ?? 0}%`],
+    ];
+
+    return (
+      <div className="space-y-10">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <header className="max-w-2xl">
+            <p className="admin-eyebrow">FYN</p>
+            <h1 className="admin-page-title mt-1">Help analytics</h1>
+            <p className="admin-page-subtitle">
+              What students ask FYN, which guides answer them, and whether the answer helped.
+              {totals.votes ? ` Helpful rate is based on ${totals.votes} vote${totals.votes === 1 ? '' : 's'}.` : ''}
+            </p>
+          </header>
+          <div className="admin-seg" role="group" aria-label="Help range">
+            {HELP_RANGES.map((range) => (
+              <button
+                key={range.id}
+                type="button"
+                aria-pressed={helpDays === range.id}
+                onClick={() => setHelpDays(range.id)}
+                className={`admin-seg-btn ${helpDays === range.id ? 'admin-seg-btn-active' : ''}`}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {helpError ? (
+          <div className="rounded-[14px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            {helpError}
+          </div>
+        ) : null}
+
+        {isLoadingHelp && !helpStats ? (
+          <div className="py-16 text-center text-[15px] text-[#6e6e73]">Loading FYN analytics…</div>
+        ) : (
+          <>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {metrics.map(([label, value]) => (
+                <div key={label} className="admin-metric">
+                  <dt className="admin-metric-label">{label}</dt>
+                  <dd className="admin-metric-value !text-[28px]">{value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {daily.length ? (
+              <section className="admin-surface p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-[15px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white">
+                    Questions per day
+                  </h3>
+                  <p className="text-[12px] text-[#6e6e73] dark:text-neutral-400">
+                    Peak day: {maxDaily} question{maxDaily === 1 ? '' : 's'}
+                  </p>
+                </div>
+                <div className="mt-4 flex h-28 items-end gap-[3px]">
+                  {daily.map((day) => (
+                    <div
+                      key={day.date}
+                      className="group relative flex h-full flex-1 flex-col justify-end"
+                      title={`${day.date} · ${day.count} asked · ${day.helpful} yes · ${day.notHelpful} no`}
+                    >
+                      <div
+                        className={`w-full rounded-t-[3px] transition-colors ${
+                          day.count
+                            ? 'bg-[#1d1d1f] group-hover:bg-[#3a3a3c] dark:bg-white dark:group-hover:bg-neutral-300'
+                            : 'bg-black/[0.08] dark:bg-white/10'
+                        }`}
+                        style={{ height: day.count ? `${Math.max(6, (day.count / maxDaily) * 100)}%` : '2px' }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex justify-between text-[11px] text-[#86868b]">
+                  <span>{daily[0]?.date}</span>
+                  <span>{daily[daily.length - 1]?.date}</span>
+                </div>
+              </section>
+            ) : null}
+
+            <section className="space-y-4">
+              <div className="border-b border-black/[0.06] pb-4 dark:border-white/[0.08]">
+                <p className="admin-eyebrow">Demand</p>
+                <h3 className="admin-section-title mt-1">Most asked questions</h3>
+                <p className="mt-1.5 text-[14px] text-[#6e6e73] dark:text-neutral-400">
+                  Grouped by wording. These are the questions students type into FYN.
+                </p>
+              </div>
+
+              <div className="admin-surface-flush">
+                <div className="overflow-x-auto">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Question</th>
+                        <th>Asked</th>
+                        <th>Answered</th>
+                        <th>Guide</th>
+                        <th className="text-center">Yes</th>
+                        <th className="text-center">No</th>
+                        <th>Helpful rate</th>
+                        <th>Last asked</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topQuestions.length === 0 ? (
+                        <tr>
+                          <td colSpan={9} className="!py-12 text-center text-[#6e6e73]">
+                            No questions in this range yet. Ask FYN something to see it here.
+                          </td>
+                        </tr>
+                      ) : (
+                        topQuestions.map((row, index) => (
+                          <tr key={row._id || row.sample}>
+                            <td>
+                              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-black/[0.04] text-[12px] font-semibold tabular-nums text-[#1d1d1f] dark:bg-white/[0.08] dark:text-white">
+                                {index + 1}
+                              </span>
+                            </td>
+                            <td className="max-w-[22rem]">
+                              <span className="block truncate font-medium" title={row.sample}>
+                                {row.sample}
+                              </span>
+                            </td>
+                            <td className="min-w-[7rem]">
+                              <div className="flex items-center gap-2">
+                                <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+                                  <div
+                                    className="h-full rounded-full bg-[#1d1d1f] dark:bg-white"
+                                    style={{ width: `${Math.round((row.count / peakAsk) * 100)}%` }}
+                                  />
+                                </div>
+                                <span className="w-6 text-right text-[12px] font-semibold tabular-nums">{row.count}</span>
+                              </div>
+                            </td>
+                            <td className="tabular-nums text-[#6e6e73] dark:text-neutral-300">
+                              {row.matched}
+                              <span className="ml-1 text-[11px] text-[#86868b]">
+                                / {row.count}
+                              </span>
+                            </td>
+                            <td className="max-w-[12rem]">
+                              {row.matchedSlug ? (
+                                <span className="admin-chip" title={row.matchedSlug}>{row.matchedSlug}</span>
+                              ) : (
+                                <span className="admin-chip-warn">No guide</span>
+                              )}
+                            </td>
+                            <td className="text-center tabular-nums text-[#6e6e73] dark:text-neutral-300">{row.helpful || '—'}</td>
+                            <td className="text-center tabular-nums text-[#6e6e73] dark:text-neutral-300">{row.notHelpful || '—'}</td>
+                            <td className="tabular-nums">
+                              {row.votes ? `${row.helpfulRate}%` : '—'}
+                            </td>
+                            <td className="whitespace-nowrap text-[#6e6e73]">
+                              {row.lastAsked ? new Date(row.lastAsked).toLocaleDateString() : '—'}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <section className="space-y-4">
+              <div className="border-b border-black/[0.06] pb-4 dark:border-white/[0.08]">
+                <p className="admin-eyebrow">Coverage</p>
+                <h3 className="admin-section-title mt-1">Which guides answer students</h3>
+                <p className="mt-1.5 text-[14px] text-[#6e6e73] dark:text-neutral-400">
+                  Guides with a low helpful rate or many “No” votes need rewriting.
+                </p>
+              </div>
+
+              <div className="admin-surface-flush">
+                <div className="overflow-x-auto">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Guide</th>
+                        <th>Category</th>
+                        <th>Asked</th>
+                        <th className="text-center">Yes</th>
+                        <th className="text-center">No</th>
+                        <th>Helpful rate</th>
+                        <th>Last asked</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topArticles.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} className="!py-12 text-center text-[#6e6e73]">
+                            No guides have been matched in this range yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        topArticles.map((row, index) => (
+                          <tr key={row.slug}>
+                            <td>
+                              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-black/[0.04] text-[12px] font-semibold tabular-nums text-[#1d1d1f] dark:bg-white/[0.08] dark:text-white">
+                                {index + 1}
+                              </span>
+                            </td>
+                            <td className="max-w-[18rem]">
+                              <span className="block truncate font-medium" title={row.title}>{row.title}</span>
+                            </td>
+                            <td className="text-[#6e6e73] dark:text-neutral-400">{row.category}</td>
+                            <td className="min-w-[7rem]">
+                              <div className="flex items-center gap-2">
+                                <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+                                  <div
+                                    className="h-full rounded-full bg-[#1d1d1f] dark:bg-white"
+                                    style={{ width: `${Math.round((row.count / peakGuide) * 100)}%` }}
+                                  />
+                                </div>
+                                <span className="w-6 text-right text-[12px] font-semibold tabular-nums">{row.count}</span>
+                              </div>
+                            </td>
+                            <td className="text-center tabular-nums text-[#6e6e73] dark:text-neutral-300">{row.helpful || '—'}</td>
+                            <td className="text-center tabular-nums text-[#6e6e73] dark:text-neutral-300">{row.notHelpful || '—'}</td>
+                            <td className="tabular-nums">{row.votes ? `${row.helpfulRate}%` : '—'}</td>
+                            <td className="whitespace-nowrap text-[#6e6e73]">
+                              {row.lastAsked ? new Date(row.lastAsked).toLocaleDateString() : '—'}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            {unmatchedRecent.length ? (
+              <section className="rounded-[16px] border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900/60 dark:bg-amber-950/30">
+                <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-amber-900 dark:text-amber-200">
+                  <LuBot className="h-4 w-4" aria-hidden />
+                  FYN could not answer these
+                </h3>
+                <p className="mt-1 text-[13px] text-amber-800/80 dark:text-amber-200/70">
+                  Add a guide for these phrasings to close the gap in the knowledge base.
+                </p>
+                <ul className="mt-3 space-y-1.5">
+                  {unmatchedRecent.map((row) => (
+                    <li
+                      key={row._id}
+                      className="flex items-center justify-between gap-3 rounded-[10px] bg-white/70 px-3 py-2 text-[13px] dark:bg-black/20"
+                    >
+                      <span className="min-w-0 truncate text-amber-950 dark:text-amber-100">{row.question}</span>
+                      <span className="shrink-0 text-[11px] tabular-nums text-amber-800/70 dark:text-amber-200/60">
+                        {new Date(row.createdAt).toLocaleDateString()}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            <section className="space-y-4">
+              <div className="flex flex-col gap-3 border-b border-black/[0.06] pb-4 sm:flex-row sm:items-end sm:justify-between dark:border-white/[0.08]">
+                <div>
+                  <p className="admin-eyebrow">Log</p>
+                  <h3 className="admin-section-title mt-1">Recent questions</h3>
+                  <p className="mt-1.5 text-[14px] text-[#6e6e73] dark:text-neutral-400">
+                    Latest questions with the registered “Was this helpful?” vote.
+                  </p>
+                </div>
+                <div className="admin-seg" role="group" aria-label="Recent questions filter">
+                  <button
+                    type="button"
+                    aria-pressed={helpFilter === 'all'}
+                    onClick={() => setHelpFilter('all')}
+                    className={`admin-seg-btn ${helpFilter === 'all' ? 'admin-seg-btn-active' : ''}`}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={helpFilter === 'unanswered'}
+                    onClick={() => setHelpFilter('unanswered')}
+                    className={`admin-seg-btn ${helpFilter === 'unanswered' ? 'admin-seg-btn-active' : ''}`}
+                  >
+                    Unanswered
+                  </button>
+                </div>
+              </div>
+
+              <div className="admin-surface-flush">
+                <div className="overflow-x-auto">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Question</th>
+                        <th>Match</th>
+                        <th>Vote</th>
+                        <th>Asked</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recent.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="!py-12 text-center text-[#6e6e73]">
+                            {helpFilter === 'unanswered'
+                              ? 'Every question in this range found an answer.'
+                              : 'No questions in this range yet.'}
+                          </td>
+                        </tr>
+                      ) : (
+                        recent.map((row) => (
+                          <tr key={row._id}>
+                            <td className="max-w-md">
+                              <span className="block truncate font-medium" title={row.question}>{row.question}</span>
+                            </td>
+                            <td>
+                              {row.matched ? (
+                                <span className="admin-chip-accent">
+                                  <LuCircleCheck className="h-3.5 w-3.5" aria-hidden />
+                                  Answered
+                                </span>
+                              ) : (
+                                <span className="admin-chip-warn">
+                                  <LuCircleAlert className="h-3.5 w-3.5" aria-hidden />
+                                  No guide
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              {row.helpful === true ? (
+                                <span className="admin-chip-accent">
+                                  <LuThumbsUp className="h-3.5 w-3.5" aria-hidden />
+                                  Yes
+                                </span>
+                              ) : row.helpful === false ? (
+                                <span className="admin-chip-warn">
+                                  <LuThumbsDown className="h-3.5 w-3.5" aria-hidden />
+                                  No
+                                </span>
+                              ) : (
+                                <span className="text-[12px] text-[#86868b]">—</span>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap text-[#6e6e73]">
+                              {new Date(row.createdAt).toLocaleString()}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
+      </div>
+    );
+  };
+
   const showDirectoryLoading =
     activeTab !== 'usage' && isLoadingData && users.length === 0 && projects.length === 0;
 
@@ -622,6 +1077,7 @@ const AdminDashboard = () => {
               {activeTab === 'projects' && renderProjects()}
               {activeTab === 'faculties' && renderFaculties()}
               {activeTab === 'usage' && renderUsage()}
+              {activeTab === 'help' && renderHelp()}
             </>
           )}
         </div>

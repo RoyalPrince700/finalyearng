@@ -6,11 +6,11 @@ import { useAuth } from '../context/AuthContext';
 import { projectAPI } from '../api/api';
 import { generatedTopicPath } from '../constants/generatedTopicPages';
 import { TOPIC_INDEX_PATH } from '../constants/projectTopics';
-import { getDepartments, getFaculties, getUniversities } from '../constants/universities';
+import { departmentsFor, facultiesFor, INSTITUTIONS } from '../constants/topicBank/institutions';
 import { buildGeoContext } from '../utils/geoContext';
 import { clearProjectInfoReturn, readProjectInfoReturn, stashProjectInfoDraft } from '../utils/projectInfoReturn';
 import { isPlaceholderProfileValue, needsProfileSetup } from '../utils/profile';
-import { AuthError, AuthField, AuthInput, AuthSelect, AuthSubmit, AuthTextarea } from './AuthPage';
+import { AuthCombobox, AuthError, AuthField, AuthInput, AuthSubmit, AuthTextarea } from './AuthPage';
 
 const present = (value) => {
   const text = String(value || '').trim();
@@ -22,6 +22,8 @@ const withCurrent = (options, current) => {
   if (current && !options.includes(current)) return [current, ...options];
   return options;
 };
+
+const INSTITUTION_NAMES = INSTITUTIONS.map((item) => item.name);
 
 const emptyForm = {
   projectTopic: '',
@@ -44,13 +46,13 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
   const [error, setError] = useState('');
   const [broughtBack, setBroughtBack] = useState(false);
 
-  const universities = useMemo(() => withCurrent(getUniversities(), form.university), [form.university]);
+  const universities = useMemo(() => withCurrent(INSTITUTION_NAMES, form.university), [form.university]);
   const faculties = useMemo(
-    () => withCurrent(getFaculties(form.university), form.faculty),
+    () => withCurrent(facultiesFor(form.university), form.faculty),
     [form.university, form.faculty]
   );
   const departments = useMemo(
-    () => withCurrent(getDepartments(form.university, form.faculty), form.department),
+    () => withCurrent(departmentsFor(form.university, form.faculty), form.department),
     [form.university, form.faculty, form.department]
   );
 
@@ -124,9 +126,9 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
 
   const handleUniversity = (value) => {
     setForm((prev) => {
-      const nextFaculties = getFaculties(value);
+      const nextFaculties = facultiesFor(value);
       const faculty = nextFaculties.includes(prev.faculty) ? prev.faculty : '';
-      const nextDepartments = getDepartments(value, faculty);
+      const nextDepartments = departmentsFor(value, faculty);
       const department = nextDepartments.includes(prev.department) ? prev.department : '';
       return { ...prev, university: value, faculty, department };
     });
@@ -134,7 +136,7 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
 
   const handleFaculty = (value) => {
     setForm((prev) => {
-      const nextDepartments = getDepartments(prev.university, value);
+      const nextDepartments = departmentsFor(prev.university, value);
       const department = nextDepartments.includes(prev.department) ? prev.department : '';
       return { ...prev, faculty: value, department };
     });
@@ -316,55 +318,50 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
               />
             </AuthField>
 
-            <AuthField id="project-info-university" label="University">
-              <AuthSelect
+            <AuthField
+              id="project-info-university"
+              label="University"
+              hint="Search the list, or type a name and choose Add if yours is missing."
+            >
+              <AuthCombobox
                 id="project-info-university"
                 value={form.university}
-                onChange={(event) => handleUniversity(event.target.value)}
+                options={universities}
+                onChange={handleUniversity}
+                placeholder="Search or add your university"
                 disabled={saving}
                 required
-              >
-                <option value="">Select your university</option>
-                {universities.map((university) => (
-                  <option key={university} value={university}>
-                    {university}
-                  </option>
-                ))}
-              </AuthSelect>
+                allowCustom
+                customLabel="Add university"
+              />
             </AuthField>
 
             <AuthField id="project-info-faculty" label="Faculty">
-              <AuthSelect
+              <AuthCombobox
                 id="project-info-faculty"
                 value={form.faculty}
-                onChange={(event) => handleFaculty(event.target.value)}
+                options={faculties}
+                onChange={handleFaculty}
+                placeholder={form.university ? 'Search or add your faculty' : 'Select university first'}
                 disabled={saving || !form.university}
                 required
-              >
-                <option value="">{form.university ? 'Select your faculty' : 'Select university first'}</option>
-                {faculties.map((faculty) => (
-                  <option key={faculty} value={faculty}>
-                    {faculty}
-                  </option>
-                ))}
-              </AuthSelect>
+                allowCustom
+                customLabel="Add faculty"
+              />
             </AuthField>
 
             <AuthField id="project-info-department" label="Department">
-              <AuthSelect
+              <AuthCombobox
                 id="project-info-department"
                 value={form.department}
-                onChange={(event) => updateField('department', event.target.value)}
+                options={departments}
+                onChange={(next) => updateField('department', next)}
+                placeholder={form.faculty ? 'Search or add your department' : 'Select faculty first'}
                 disabled={saving || !form.faculty}
                 required
-              >
-                <option value="">{form.faculty ? 'Select your department' : 'Select faculty first'}</option>
-                {departments.map((department) => (
-                  <option key={department} value={department}>
-                    {department}
-                  </option>
-                ))}
-              </AuthSelect>
+                allowCustom
+                customLabel="Add department"
+              />
             </AuthField>
 
             <AuthError>{error}</AuthError>

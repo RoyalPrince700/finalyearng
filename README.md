@@ -7,6 +7,7 @@ A comprehensive MERN stack platform for Nigerian university students to generate
 - **AI-Powered Topic Generation**: Generate project topics based on department, domain, and keywords
 - **Chapter Generation**: AI-assisted writing for all 5 project chapters
 - **Interactive AI Chat**: Get real-time help with editing, reviews, and improvements
+- **FYN Platform Guide**: An in-app helper robot that answers "how do I..." questions from a searchable help database
 - **Rich Text Editor**: Professional editing experience with formatting tools
 - **Project Management**: Save drafts, track progress, and manage multiple projects
 - **Export Support**: Export projects to DOCX and PDF formats (placeholder)
@@ -175,6 +176,37 @@ finalyearng/
 - `POST /api/ai/generate` - Generate chapter content (protected)
 - `POST /api/ai/chat` - AI chat for reviews/edits (protected)
 - `GET /api/ai/models` - Get available AI models (protected)
+
+### FYN Platform Guide
+- `GET /api/help/articles` - List every help guide, grouped by category
+- `GET /api/help/articles/:slug` - One guide with related links
+- `GET /api/help/suggestions` - Starter questions and categories for the popup
+- `POST /api/help/ask` - Ask a platform question; returns the best matching guide plus a `questionId`
+- `POST /api/help/feedback` - Save the "Was this helpful?" vote (`{ questionId, helpful: true|false }`)
+- `GET /api/help/analytics` - Most asked questions, helpful votes and guide coverage (admin only)
+- `GET /api/help/questions` - Raw questions students asked FYN (admin only)
+
+## 🤖 FYN Help Database
+
+The FYN helper is not an LLM. It retrieves answers from MongoDB so it is free,
+instant and works when the AI provider is down.
+
+1. Guides live in `backend/data/helpArticles.js` (one entry per user goal).
+2. On boot the server upserts every guide into the `HelpArticle` collection.
+3. To push content edits immediately, run `npm run help:seed` from `backend/`.
+4. Students' questions are logged in `HelpQuestion`; unanswered ones are the
+   backlog for new guides and can be reviewed by an admin.
+
+### Feedback and admin analytics
+
+- Every FYN answer renders a **Was this helpful? Yes / No** pair. The vote is
+  stored on the logged `HelpQuestion` (`helpful`, `feedbackAt`), so a vote can be
+  changed later and is attributed to the exact answer it scored.
+- `/admin` → **FYN help** tab shows questions asked, answer rate, helpful votes,
+  the most asked questions (grouped by wording), which guides get requested,
+  a daily volume chart, recent votes, and a list of questions FYN could not
+  answer so new guides can be written for them.
+
 
 ## 🤖 AI Integration
 

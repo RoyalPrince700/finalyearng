@@ -66,7 +66,7 @@ const PublicSurvey = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-neutral-50 px-4 py-10 dark:bg-neutral-950">
+      <div className="h-full overflow-y-auto bg-neutral-50 px-4 py-10 dark:bg-neutral-950">
         <div className="mx-auto max-w-xl text-center text-neutral-600 dark:text-neutral-400">
           Loading questionnaire…
         </div>
@@ -76,7 +76,7 @@ const PublicSurvey = () => {
 
   if (!survey) {
     return (
-      <div className="min-h-screen bg-neutral-50 px-4 py-10 dark:bg-neutral-950">
+      <div className="h-full overflow-y-auto bg-neutral-50 px-4 py-10 dark:bg-neutral-950">
         <div className="mx-auto max-w-xl rounded-[2rem] border border-neutral-200 bg-white p-6 text-center dark:border-neutral-800 dark:bg-neutral-900">
           <p className="text-neutral-800 dark:text-neutral-100">{error || 'Questionnaire not found'}</p>
           <Link to="/" className="mt-4 inline-block text-sm font-medium text-primary-700 dark:text-primary-300">
@@ -89,7 +89,7 @@ const PublicSurvey = () => {
 
   if (done) {
     return (
-      <div className="min-h-screen bg-neutral-50 px-4 py-10 dark:bg-neutral-950">
+      <div className="h-full overflow-y-auto bg-neutral-50 px-4 py-10 dark:bg-neutral-950">
         <div className="mx-auto max-w-xl rounded-[2rem] border border-neutral-200 bg-white p-6 text-center dark:border-neutral-800 dark:bg-neutral-900">
           <div className="mb-4 flex justify-center">
             <BrandLogo size={32} />
@@ -104,7 +104,7 @@ const PublicSurvey = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-teal-50 via-neutral-50 to-neutral-100 px-4 py-8 dark:from-neutral-950 dark:via-neutral-950 dark:to-neutral-900">
+    <div className="h-full overflow-y-auto bg-gradient-to-b from-teal-50 via-neutral-50 to-neutral-100 px-4 py-8 dark:from-neutral-950 dark:via-neutral-950 dark:to-neutral-900">
       <form
         onSubmit={handleSubmit}
         className="mx-auto w-full max-w-xl space-y-5 rounded-[2rem] border border-neutral-200/80 bg-white/95 p-5 shadow-sm backdrop-blur sm:p-7 dark:border-neutral-800 dark:bg-neutral-900/95"

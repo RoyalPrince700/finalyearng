@@ -51,6 +51,7 @@ export const CAMPUSES = {
   'Nnamdi Azikiwe University': { state: 'Anambra', town: 'Awka' },
   'Obafemi Awolowo University': { state: 'Osun', town: 'Ile-Ife' },
   'Ogun State University': { state: 'Ogun', town: 'Ago-Iwoye' },
+  'Olabisi Onabanjo University': { state: 'Ogun', town: 'Ago-Iwoye' },
   'Ondo State University of Science and Technology': { state: 'Ondo', town: 'Okitipupa' },
   'Osun State University': { state: 'Osun', town: 'Osogbo' },
   'Plateau State University': { state: 'Plateau', town: 'Bokkos' },

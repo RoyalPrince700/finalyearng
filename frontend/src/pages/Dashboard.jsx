@@ -8,7 +8,7 @@ import { useSignInPrompt } from '../context/SignInPromptContext';
 import { clearChatStarter, readChatStarter, saveChatStarter } from '../utils/chatStarter';
 import { needsEmailConfirmation } from '../utils/profile';
 import { readQuotaError } from '../utils/aiQuota';
-import { titleCaseWords } from '../utils/titleCase';
+import { buildConversationTitle, isLegacyAutoTitle } from '../utils/conversationTitle';
 
 const starterJobs = new Map();
 let pendingStarter = '';
@@ -18,8 +18,19 @@ const runStarterChat = (message) => {
   if (existing) return existing;
 
   const job = (async () => {
+    let projectId;
+    let projectTopic = '';
+    try {
+      const projects = await projectAPI.getProjects();
+      const project = projects.data?.data?.[0];
+      projectId = project?._id;
+      projectTopic = project?.topic || project?.title || '';
+    } catch (error) {
+      console.error('Failed to load project for starter chat:', error);
+    }
+
     const response = await conversationAPI.createConversation({
-      title: titleCaseWords(message.substring(0, 50) + (message.length > 50 ? '...' : '')),
+      title: buildConversationTitle({ message, topic: projectTopic }),
       type: 'general',
       initialMessage: { role: 'user', content: message },
     });
@@ -31,13 +42,6 @@ const runStarterChat = (message) => {
     let aiText = 'Sorry, I encountered an error. Please try again.';
     let isError = true;
     let chapterData;
-    let projectId;
-    try {
-      const projects = await projectAPI.getProjects();
-      projectId = projects.data?.data?.[0]?._id;
-    } catch (error) {
-      console.error('Failed to load project for starter chat:', error);
-    }
     try {
       const aiResponse = await aiAPI.chat({
         messages: [{ role: 'user', content: message }],
@@ -83,6 +87,7 @@ const Dashboard = () => {
   const [currentConversation, setCurrentConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [projectId, setProjectId] = useState(null);
+  const [projectTopic, setProjectTopic] = useState('');
   const location = useLocation();
   const { isAuthenticated, user, loading: authLoading } = useAuth();
   const { openSignIn } = useSignInPrompt();
@@ -97,6 +102,7 @@ const Dashboard = () => {
         if (ignore) return;
         const projects = response.data?.data || [];
         if (projects[0]?._id) setProjectId(projects[0]._id);
+        setProjectTopic(projects[0]?.topic || projects[0]?.title || '');
       })
       .catch((error) => console.error('Failed to load project for chat:', error));
     return () => {
@@ -184,6 +190,22 @@ const Dashboard = () => {
           const latest = conversations[0];
           const convoResponse = await conversationAPI.getConversation(latest._id);
           const conversation = convoResponse.data.data;
+          const firstUserMessage = (conversation.messages || []).find((msg) => msg.role === 'user');
+
+          // Repair titles saved as a raw first message (e.g. "draft chapter 1").
+          if (firstUserMessage && isLegacyAutoTitle(conversation.title, firstUserMessage.content)) {
+            const nextTitle = buildConversationTitle({
+              message: firstUserMessage.content,
+              topic: conversation.project?.topic || conversation.project?.title || '',
+            });
+            if (nextTitle && nextTitle !== conversation.title) {
+              conversation.title = nextTitle;
+              conversationAPI
+                .updateConversation(conversation._id, { title: nextTitle })
+                .then(() => window.dispatchEvent(new CustomEvent('conversationListRefresh')))
+                .catch((error) => console.error('Failed to update conversation title:', error));
+            }
+          }
 
           setCurrentConversation(conversation);
           setMessages((conversation.messages || []).map(mapStoredMessage));
@@ -214,7 +236,7 @@ const Dashboard = () => {
       // Create a new conversation if none exists yet
       try {
         const response = await conversationAPI.createConversation({
-          title: titleCaseWords(message.substring(0, 50) + (message.length > 50 ? '...' : '')),
+          title: buildConversationTitle({ message, topic: projectTopic }),
           type: 'general',
           initialMessage: {
             role: 'user',

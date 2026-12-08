@@ -2,12 +2,22 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/database');
+const { ensureHelpContent } = require('./services/helpSeed');
+const { ensureSavedContentIntegrity } = require('./services/savedContentSync');
 
 // Load environment variables
 dotenv.config();
 
-// Connect to MongoDB
-connectDB();
+// Connect to MongoDB, then make sure FYN's help database exists and saved
+// content has no duplicates blocking its unique index.
+connectDB().then(async () => {
+  try {
+    await ensureSavedContentIntegrity();
+  } catch (error) {
+    console.error('[saved-content] Integrity check failed at startup:', error.message);
+  }
+  return ensureHelpContent();
+});
 
 const app = express();
 
@@ -36,6 +46,7 @@ app.use('/api/ai', require('./routes/aiRoutes'));
 app.use('/api/conversations', require('./routes/conversationRoutes'));
 app.use('/api/saved-content', require('./routes/savedContentRoutes'));
 app.use('/api/contact', require('./routes/contactRoutes'));
+app.use('/api/help', require('./routes/helpRoutes'));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

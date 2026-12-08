@@ -1,3 +1,4 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import MarketingPageShell from './MarketingPageShell';
 
@@ -61,6 +62,131 @@ export const AuthTextarea = ({ className = '', ...props }) => (
 export const AuthSelect = ({ className = '', ...props }) => (
   <select {...props} className={`${fieldClass} ${className}`} />
 );
+
+export const AuthCombobox = ({
+  id,
+  value,
+  options,
+  onChange,
+  placeholder = 'Search...',
+  disabled = false,
+  required = false,
+  allowCustom = false,
+  customLabel = 'Add',
+  className = '',
+}) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const wrapRef = useRef(null);
+  const listId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointer = (event) => {
+      if (!wrapRef.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [open]);
+
+  const trimmedQuery = query.trim();
+  const shown = useMemo(() => {
+    const q = trimmedQuery.toLowerCase();
+    return q ? options.filter((option) => option.toLowerCase().includes(q)) : options;
+  }, [options, trimmedQuery]);
+
+  const exactMatch = useMemo(
+    () => options.some((option) => option.toLowerCase() === trimmedQuery.toLowerCase()),
+    [options, trimmedQuery]
+  );
+  const canAddCustom = allowCustom && trimmedQuery.length >= 2 && !exactMatch;
+
+  const pick = (next) => {
+    onChange(next);
+    setOpen(false);
+    setQuery('');
+  };
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <input
+        id={id}
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        disabled={disabled}
+        required={required && !value}
+        value={open ? query : value}
+        placeholder={placeholder}
+        onFocus={() => {
+          if (disabled) return;
+          setQuery('');
+          setOpen(true);
+        }}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setOpen(false);
+          if (event.key === 'Enter' && canAddCustom && shown.length === 0) {
+            event.preventDefault();
+            pick(trimmedQuery);
+          }
+        }}
+        className={`${fieldClass} ${className}`}
+        autoComplete="off"
+      />
+      {open && !disabled && (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-2xl border border-neutral-400/50 bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-950"
+        >
+          {canAddCustom && (
+            <li>
+              <button
+                type="button"
+                role="option"
+                aria-selected={false}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pick(trimmedQuery)}
+                className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-neutral-950 hover:bg-neutral-100 dark:text-white dark:hover:bg-neutral-900"
+              >
+                {customLabel} “{trimmedQuery}”
+              </button>
+            </li>
+          )}
+          {shown.length === 0 && !canAddCustom && (
+            <li className="px-3 py-2 text-sm text-neutral-500 dark:text-neutral-400">No match</li>
+          )}
+          {shown.map((option) => {
+            const selected = option === value;
+            return (
+              <li key={option}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => pick(option)}
+                  className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${
+                    selected
+                      ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
+                      : 'text-neutral-800 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-900'
+                  }`}
+                >
+                  {option}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 export const AuthSubmit = ({ loading, disabled = false, children, loadingLabel }) => (
   <button

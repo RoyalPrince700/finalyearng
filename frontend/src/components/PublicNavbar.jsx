@@ -243,9 +243,7 @@ const PublicNavbar = () => {
   const activeMenu = NAV_MENUS.find((menu) => menu.id === openMenu && menu.columns);
   const elevated = Boolean(activeMenu) || mobileOpen;
 
-  const primaryCta = isAuthenticated
-    ? { to: '/chat', label: 'Chat' }
-    : { to: '/chat', label: 'Try FinalYearNG' };
+  const primaryCta = { to: '/chat', label: 'Chat' };
 
   return (
     <>
@@ -372,7 +370,7 @@ const PublicNavbar = () => {
               to={primaryCta.to}
               className="nav-hit gap-1 rounded-full bg-neutral-950 px-4 text-sm font-medium leading-5 text-white dark:bg-white dark:text-neutral-950"
             >
-              {isAuthenticated ? 'Chat' : 'Try'}
+              {primaryCta.label}
               <LuArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />
             </Link>
           </div>

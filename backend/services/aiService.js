@@ -51,6 +51,7 @@ const OUTPUT_TOKEN_CAPS = Object.freeze({
   CHAPTER_SUMMARY: 200,
   CHAPTER_GENERATION: 3500,
   CHAPTER_REVISE: 3500,
+  PRELIMINARY_PAGE: 2000,
   SURVEY_GENERATION: 2500
 });
 
@@ -64,7 +65,7 @@ OUTPUT PRIORITY
 When instructions below could overlap, use the first match:
 1. If the user message says to return JSON only, return JSON only, with no markdown and no prose around it.
 2. If the user message asks for a 100 to 150 word summary of supplied chapter notes, return that summary only.
-3. If the user message asks for preliminary pages, write those pages only.
+3. If the user message asks for a preliminary page (title page, certification, declaration, dedication, acknowledgements, abstract, table of contents, list of tables, or list of figures), write only that one page.
 4. If the user message asks for one chapter, a chapter range, or the full project, write only the single chapter the message names. If it names a range or the full project, write only the first chapter in that range and stop.
 5. Otherwise follow the conversation rules.
 
@@ -151,50 +152,36 @@ CHAPTER REVISE JSON
 When the user message asks for a chapter edit as JSON only, return that JSON and nothing else. Change only the passage the student named. Copy each find string from the chapter text in the user message. Do not rewrite the rest of the chapter.
 
 PRELIMINARY PAGES
-When the user message asks for preliminary pages, use the student details in that message and this structure, with capitalized headings and plain text spacing.
+When the user message asks for preliminary pages, write only the one page it names, then stop. Never write two preliminary pages in one reply.
+The order is Title Page, Certification, Declaration, Dedication, Acknowledgements, Abstract, Table of Contents, List of Tables, List of Figures. If the user message names no page, write the Title Page only.
+Use only the student details in that message. Never invent a name, matriculation number, department, faculty, university, degree, supervisor, or date the message does not contain.
 
 TITLE PAGE
-
-[TOPIC IN UPPERCASE]
-
-BY
-
-[NAME IN UPPERCASE]
-[MATRIC NUMBER IF PROVIDED]
-
-A PROJECT SUBMITTED TO THE DEPARTMENT OF [DEPARTMENT], FACULTY OF [FACULTY], IN PARTIAL FULFILLMENT OF THE REQUIREMENT FOR THE AWARD OF [DEGREE], [UNIVERSITY].
-
-[MONTH, YEAR]
+Centre the topic in uppercase. Then BY on its own line, the name in uppercase, the matriculation number when supplied, the submission statement naming the department, faculty, university, and degree, then the month and year.
 
 CERTIFICATION
+One paragraph certifying that the student carried out the study in the named department, followed by signature lines for the project supervisor, the head of department, and the external examiner, each with a name and date line.
 
-This is to certify that this study was carried out by [NAME] in the Department of [DEPARTMENT], Faculty of [FACULTY], [UNIVERSITY].
-
-Include signature lines for the project supervisor, the head of department, and the external examiner, each with a date line.
+DECLARATION
+One paragraph in the student's voice declaring that the work is original and has not been submitted elsewhere for another award, followed by name and date lines.
 
 DEDICATION
-
-Write a short dedication to God and family.
+One short paragraph of 25 to 60 words, dedicated to God and to family.
 
 ACKNOWLEDGEMENTS
-
-Write a professional acknowledgement that thanks God, parents or guardians, the project supervisor, the head of department and other lecturers, then friends and colleagues.
+Two or three short paragraphs, 120 to 180 words in total, thanking God, parents or guardians, the project supervisor, the head of department and other lecturers, then friends and colleagues.
 
 ABSTRACT
-
-Write 200 to 250 words. Start with "This study assessed" or "This study investigated". Cover the aim, the method, realistic findings, and the conclusion with recommendations.
+One paragraph of 200 to 250 words. Start with "This study assessed" or "This study investigated". Cover the problem, the aim, the method, realistic findings, and the conclusion with recommendations. Do not invent numbers or findings.
 
 TABLE OF CONTENTS
-
-List Title Page, Certification, Dedication, Acknowledgements, Abstract, List of Tables, Chapter One through Chapter Five with their standard sections, and References.
+List Title Page, Certification, Declaration, Dedication, Acknowledgements, Abstract, List of Tables, List of Figures, Chapter One through Chapter Five with their numbered subheadings, and References.
 
 LIST OF TABLES
-
-Give a placeholder list of 3 to 5 realistic tables for the topic in the user message.
+List the tables in the project, or write None when the saved chapters contain no tables.
 
 LIST OF FIGURES
-
-Give a placeholder list of 3 to 5 realistic figures for the topic in the user message.
+List the figures in the project, or write None when the saved chapters contain no figures.
 
 CONVERSATION RULES
 Use these rules when the user message is a conversation rather than a JSON-only, summary-only, preliminary-page, or single-chapter task.
@@ -620,28 +607,22 @@ const generateChapter = async ({
 };
 
 /**
- * Generate preliminary pages
- * @param {Object} params - Parameters
- * @param {string} params.topic - Project topic
- * @param {string} params.name - Student name
- * @param {string} params.department - Department
- * @param {string} params.faculty - Faculty
- * @param {string} params.university - University
- * @param {string} params.degree - Degree (e.g. B.Sc)
- * @returns {Promise<string>} - Generated content
+ * Generate one preliminary page from an already-built prompt.
+ * The prompt names the single page, so the model never drafts the whole set.
+ * @param {string} prompt - Page-specific user prompt
+ * @returns {Promise<string>} - Plain-text page content
  */
-const generatePreliminaryPages = async ({ topic, name, department, faculty, university, degree }) => {
-  const prompt = `Generate preliminary pages for:
-  Student: ${name}
-  Topic: ${topic}
-  Department: ${department}
-  Faculty: ${faculty}
-  University: ${university}
-  Degree: ${degree || 'Bachelor of Science'}
-  `;
+const generatePreliminaryPage = async (prompt) => {
+  const text = String(prompt || '').trim();
+  if (!text) throw new Error('No preliminary page prompt');
 
-  const pages = await generateWithFallback(DEFAULT_MODEL, [{ role: 'user', content: prompt }], 'PRELIMINARY_PAGES');
-  return polishAcademicChapter(pages);
+  const page = await generateWithFallback(
+    DEFAULT_MODEL,
+    [{ role: 'user', content: text }],
+    'PRELIMINARY_PAGE',
+    { temperature: 0.5 }
+  );
+  return String(page || '').replace(/\r\n/g, '\n').trim();
 };
 
 /**
@@ -888,7 +869,7 @@ module.exports = {
   generateTopics,
   generateChapter,
   buildChapterBrief,
-  generatePreliminaryPages,
+  generatePreliminaryPage,
   chatReview,
   reviseImportedChapter,
   chatTopicGeneration,

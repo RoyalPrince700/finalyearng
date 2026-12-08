@@ -77,15 +77,20 @@ export const campusFor = (name) => {
 export const facultiesFor = (name) => {
   if (UNIVERSITY_DATA[name]) return getFaculties(name);
   const institution = byName.get(name);
-  if (!institution) return [];
-  return Object.keys(FACULTY_CATALOGUES[catalogueKey(institution)] || {});
+  const catalogue = FACULTY_CATALOGUES[institution ? catalogueKey(institution) : 'university']
+    || FACULTY_CATALOGUES.university;
+  return Object.keys(catalogue || {});
 };
 
 export const departmentsFor = (name, faculty) => {
   if (UNIVERSITY_DATA[name]?.faculties?.[faculty]) return getDepartments(name, faculty);
   const institution = byName.get(name);
-  if (!institution) return [];
-  return FACULTY_CATALOGUES[catalogueKey(institution)]?.[faculty] || [];
+  const catalogue = FACULTY_CATALOGUES[institution ? catalogueKey(institution) : 'university']
+    || FACULTY_CATALOGUES.university;
+  return catalogue?.[faculty] || [];
 };
+
+/** Known school names used for profile dropdowns and admin custom-university checks. */
+export const knownInstitutionNames = () => INSTITUTIONS.map((item) => item.name);
 
 export const institutionCount = () => INSTITUTIONS.length;
