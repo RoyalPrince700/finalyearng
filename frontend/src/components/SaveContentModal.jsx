@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { savedContentAPI } from '../api/api';
+import { useNotify } from '../context/NotificationContext';
 import { LuX, LuInfo, LuCheck } from 'react-icons/lu';
 import {
   SAVED_CATEGORIES,
@@ -13,6 +14,7 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave, prelimina
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showOverwriteWarning, setShowOverwriteWarning] = useState(false);
+  const notify = useNotify();
 
   useEffect(() => {
     if (isOpen) {
@@ -58,10 +60,10 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave, prelimina
       // Let an editor that is already open pull the new section in immediately.
       window.dispatchEvent(new CustomEvent('savedContentChanged'));
       onClose();
-      alert('Content saved successfully!');
+      notify.success('Content saved successfully!');
     } catch (error) {
       console.error('Failed to save content:', error);
-      alert('Failed to save content. Please try again.');
+      notify.error('Failed to save content. Please try again.');
     } finally {
       setSaving(false);
     }

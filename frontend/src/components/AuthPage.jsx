@@ -5,7 +5,7 @@ import MarketingPageShell from './MarketingPageShell';
 const fieldClass =
   'block w-full rounded-2xl border border-neutral-400/50 bg-white px-4 py-3 text-base text-neutral-950 placeholder:text-neutral-500 transition-colors focus:border-neutral-950 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white dark:disabled:bg-neutral-900 dark:disabled:text-neutral-500';
 
-export const AuthPage = ({ eyebrow, title, description, points, children }) => (
+export const AuthPage = ({ eyebrow, title, description, children }) => (
   <MarketingPageShell>
     <section className="relative px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -20,16 +20,6 @@ export const AuthPage = ({ eyebrow, title, description, points, children }) => (
           </h1>
           {description && (
             <p className="mt-5 max-w-md text-base leading-7 text-neutral-600 dark:text-neutral-300 sm:text-lg">{description}</p>
-          )}
-          {points?.length > 0 && (
-            <ul className="mt-10 hidden divide-y divide-neutral-400/50 border-y border-neutral-400/50 dark:divide-neutral-800 dark:border-neutral-800 lg:block">
-              {points.map((point) => (
-                <li key={point.title} className="py-5">
-                  <h2 className="text-base font-medium text-neutral-950 dark:text-white">{point.title}</h2>
-                  <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{point.copy}</p>
-                </li>
-              ))}
-            </ul>
           )}
         </div>
 
@@ -107,6 +97,20 @@ export const AuthCombobox = ({
     setQuery('');
   };
 
+  // Turn whatever is typed into the value when the field loses focus, so a
+  // missing school/faculty/department can just be typed without picking Add.
+  const commitTypedValue = () => {
+    if (!trimmedQuery) return;
+    const match = options.find((option) => option.toLowerCase() === trimmedQuery.toLowerCase());
+    if (match) {
+      onChange(match);
+      return;
+    }
+    if (allowCustom && trimmedQuery.length >= 2) {
+      onChange(trimmedQuery);
+    }
+  };
+
   return (
     <div ref={wrapRef} className="relative">
       <input
@@ -124,15 +128,32 @@ export const AuthCombobox = ({
           setQuery('');
           setOpen(true);
         }}
+        onBlur={() => {
+          if (!open) return;
+          commitTypedValue();
+          setOpen(false);
+          setQuery('');
+        }}
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') setOpen(false);
-          if (event.key === 'Enter' && canAddCustom && shown.length === 0) {
-            event.preventDefault();
-            pick(trimmedQuery);
+          if (event.key === 'Escape') {
+            setQuery('');
+            setOpen(false);
+          }
+          if (event.key === 'Enter' && trimmedQuery) {
+            const match = options.find(
+              (option) => option.toLowerCase() === trimmedQuery.toLowerCase()
+            );
+            if (match) {
+              event.preventDefault();
+              pick(match);
+            } else if (canAddCustom) {
+              event.preventDefault();
+              pick(trimmedQuery);
+            }
           }
         }}
         className={`${fieldClass} ${className}`}

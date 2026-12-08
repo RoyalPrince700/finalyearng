@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { projectAPI } from '../api/api';
-import { getUniversities, getFaculties, getDepartments } from '../constants/universities';
+import { INSTITUTIONS, facultiesFor, departmentsFor } from '../constants/topicBank/institutions';
 import { buildGeoContext } from '../utils/geoContext';
 import { isPlaceholderProfileValue } from '../utils/profile';
-import { AuthError, AuthField, AuthInput, AuthSelect, AuthSubmit } from './AuthPage';
+import { AuthCombobox, AuthError, AuthField, AuthInput, AuthSubmit } from './AuthPage';
 
 const realValue = (value) => (isPlaceholderProfileValue(value) ? '' : value || '');
+const UNIVERSITY_NAMES = INSTITUTIONS.map((institution) => institution.name);
+
+const withCurrent = (options, current) => {
+  if (current && !options.includes(current)) return [current, ...options];
+  return options;
+};
 
 const CompleteProfile = () => {
   const { user, updateProfile } = useAuth();
@@ -17,32 +23,53 @@ const CompleteProfile = () => {
     department: realValue(user?.department),
     projectTopic: '',
   });
-  const [availableFaculties, setAvailableFaculties] = useState([]);
-  const [availableDepartments, setAvailableDepartments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [academicSkipped, setAcademicSkipped] = useState(false);
 
-  useEffect(() => {
-    const faculties = getFaculties(formData.university);
-    setAvailableFaculties(faculties);
-    if (!faculties.includes(formData.faculty)) {
-      setFormData((prev) => ({ ...prev, faculty: '', department: '' }));
-    }
-  }, [formData.university]);
-
-  useEffect(() => {
-    const departments = getDepartments(formData.university, formData.faculty);
-    setAvailableDepartments(departments);
-    if (!departments.includes(formData.department)) {
-      setFormData((prev) => ({ ...prev, department: '' }));
-    }
-  }, [formData.university, formData.faculty]);
+  const universityOptions = useMemo(
+    () => withCurrent(UNIVERSITY_NAMES, formData.university),
+    [formData.university]
+  );
+  const facultyOptions = useMemo(
+    () => withCurrent(facultiesFor(formData.university), formData.faculty),
+    [formData.university, formData.faculty]
+  );
+  const departmentOptions = useMemo(
+    () => withCurrent(departmentsFor(formData.university, formData.faculty), formData.department),
+    [formData.university, formData.faculty, formData.department]
+  );
 
   const handleChange = (event) => {
     setFormData((prev) => ({
       ...prev,
       [event.target.name]: event.target.value,
     }));
+  };
+
+  const handleUniversity = (value) => {
+    setAcademicSkipped(false);
+    setFormData((prev) => {
+      const nextFaculties = facultiesFor(value);
+      const faculty = nextFaculties.includes(prev.faculty) ? prev.faculty : '';
+      const nextDepartments = departmentsFor(value, faculty);
+      const department = nextDepartments.includes(prev.department) ? prev.department : '';
+      return { ...prev, university: value, faculty, department };
+    });
+  };
+
+  const handleFaculty = (value) => {
+    setAcademicSkipped(false);
+    setFormData((prev) => {
+      const nextDepartments = departmentsFor(prev.university, value);
+      const department = nextDepartments.includes(prev.department) ? prev.department : '';
+      return { ...prev, faculty: value, department };
+    });
+  };
+
+  const skipAcademic = () => {
+    setAcademicSkipped(true);
+    setFormData((prev) => ({ ...prev, university: '', faculty: '', department: '' }));
   };
 
   const saveProjectTopic = async (topic, department, university) => {
@@ -52,7 +79,7 @@ const CompleteProfile = () => {
     const payload = {
       title: topic,
       topic,
-      department,
+      department: department || 'Not provided',
       ...(geoContext ? { geoContext } : {}),
     };
 
@@ -73,8 +100,8 @@ const CompleteProfile = () => {
     const name = formData.name.trim();
     const projectTopic = formData.projectTopic.trim();
 
-    if (!name || !formData.university || !formData.faculty || !formData.department) {
-      setError('Name, university, faculty and department are required');
+    if (!name) {
+      setError('Please add your name');
       setLoading(false);
       return;
     }
@@ -115,7 +142,7 @@ const CompleteProfile = () => {
           Finish your account details.
         </h1>
         <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300 sm:text-base">
-          Google created the account. Add the same details as the signup form so topics and drafts match your university, faculty and department.
+          Google created the account. Add your name, and your university, faculty and department if you have them — you can search, type your own, or skip and add them later.
         </p>
 
         <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
@@ -143,58 +170,73 @@ const CompleteProfile = () => {
             />
           </AuthField>
 
-          <AuthField id="complete-university" label="University">
-            <AuthSelect
+          <AuthField
+            id="complete-university"
+            label="University (optional)"
+            hint="Search the list or type your school name if it is missing."
+          >
+            <AuthCombobox
               id="complete-university"
-              name="university"
-              required
               value={formData.university}
-              onChange={handleChange}
-            >
-              <option value="">Select your university</option>
-              {getUniversities().map((university) => (
-                <option key={university} value={university}>
-                  {university}
-                </option>
-              ))}
-            </AuthSelect>
+              options={universityOptions}
+              onChange={handleUniversity}
+              placeholder="Search or type your university"
+              allowCustom
+              customLabel="Add university"
+            />
           </AuthField>
 
-          <AuthField id="complete-faculty" label="Faculty">
-            <AuthSelect
+          <AuthField
+            id="complete-faculty"
+            label="Faculty (optional)"
+            hint="Search or type your faculty if it is not listed."
+          >
+            <AuthCombobox
               id="complete-faculty"
-              name="faculty"
-              required
               value={formData.faculty}
-              onChange={handleChange}
+              options={facultyOptions}
+              onChange={handleFaculty}
+              placeholder={formData.university ? 'Search or type your faculty' : 'Select university first'}
               disabled={!formData.university}
-            >
-              <option value="">Select your faculty</option>
-              {availableFaculties.map((faculty) => (
-                <option key={faculty} value={faculty}>
-                  {faculty}
-                </option>
-              ))}
-            </AuthSelect>
+              allowCustom
+              customLabel="Add faculty"
+            />
           </AuthField>
 
-          <AuthField id="complete-department" label="Department">
-            <AuthSelect
+          <AuthField
+            id="complete-department"
+            label="Department (optional)"
+            hint="Search or type your department if it is not listed."
+          >
+            <AuthCombobox
               id="complete-department"
-              name="department"
-              required
               value={formData.department}
-              onChange={handleChange}
+              options={departmentOptions}
+              onChange={(next) => {
+                setAcademicSkipped(false);
+                setFormData((prev) => ({ ...prev, department: next }));
+              }}
+              placeholder={formData.faculty ? 'Search or type your department' : 'Select faculty first'}
               disabled={!formData.faculty}
-            >
-              <option value="">Select your department</option>
-              {availableDepartments.map((department) => (
-                <option key={department} value={department}>
-                  {department}
-                </option>
-              ))}
-            </AuthSelect>
+              allowCustom
+              customLabel="Add department"
+            />
           </AuthField>
+
+          <div className="-mt-1 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              {academicSkipped
+                ? 'Skipped — you can add these later in Project info.'
+                : 'You can skip these and add them later in Project info.'}
+            </p>
+            <button
+              type="button"
+              onClick={skipAcademic}
+              className="rounded-full border border-neutral-400/60 px-3 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-200 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            >
+              Skip for now
+            </button>
+          </div>
 
           <AuthField
             id="complete-topic"

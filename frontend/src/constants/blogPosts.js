@@ -38,7 +38,7 @@ export const BLOG_POSTS = [
     excerpt:
       'A final year project topic is a question you can answer with the time, access and tools you have. Here is how to pick one a supervisor can approve.',
     date: '2026-11-12',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'How to choose a final year project topic a Nigerian department will accept: scope, access, originality and a title you can defend.',
     keywords:
@@ -81,6 +81,49 @@ export const BLOG_POSTS = [
         a('/blog/final-year-project-proposal', 'How to write a final year project proposal'),
         ' is where that wording gets tested.',
       ),
+      h2('Where to find topics that are already close to approval'),
+      p(
+        'You do not have to invent a topic from nothing. The safest starting points are places where a problem has already been noticed by someone other than you.',
+      ),
+      ul([
+        ['Your department’s project archive. Read the titles from the last three years, then change the setting, the population or the method. A different department, city or process can make an old problem new again.'],
+        ['Your industrial attachment or workplace. A queue, a spreadsheet, a manual register or a complaint you watched is a problem with a real setting attached.'],
+        ['Course assignments and laboratory work. A method you have already used is a method you can describe in Chapter 3 without guessing.'],
+        ['Published reports and public data. National Bureau of Statistics releases, ministry reports, WHO and World Bank data can name a problem and give you a baseline.'],
+        ['Everyday processes on campus. Registration, clearance, hostel allocation, result checking, library lending. You already know where the delay is.'],
+      ]),
+      p(
+        'A topic drawn from your own experience is easier to defend, because you can describe the process without notes and you already know who to ask for access.',
+      ),
+      h2('How to tell a topic is too broad'),
+      p(
+        'Broad topics fail in a predictable way. The problem statement becomes a slogan, the objectives multiply, and Chapter 3 promises a sample nobody can reach. These are the warning signs:',
+      ),
+      ul([
+        ['The aim needs the word “and” to hold two projects together.'],
+        ['The population is a state, a country or “Nigerian students” rather than a named group in a named place.'],
+        ['The setting is missing, so the reader cannot tell where the study happens.'],
+        ['You need two designs, two instruments or two systems to answer the objectives.'],
+        ['There are more than five specific objectives, or two objectives say almost the same thing.'],
+        ['You cannot name a single person, office or record that would give you the first piece of data.'],
+      ]),
+      p(
+        'Narrow with one cut at a time: a place, a population, a time period, a process or a single variable. Then write the cut into the scope, so the reader knows what you deliberately left out. ',
+        a('/blog/statement-of-the-problem', 'How to write a statement of the problem'),
+        ' is where that boundary becomes an argument.',
+      ),
+      h2('What to ask your department before you commit'),
+      ul([
+        ['Which research designs the department accepts for your programme, especially for design-and-implementation work.'],
+        ['Whether a proposal template, page limit or seminar format exists, and where to get the current version.'],
+        ['Whether you need an introductory letter or ethics approval before collecting data.'],
+        ['How supervisors are allocated, and whether you may approach a lecturer directly.'],
+        ['Whether a crossover topic with another department is allowed, and who must approve it.'],
+        ['The dates for proposal submission, seminar, first draft and final binding.'],
+      ]),
+      p(
+        'Ask the coordinator once, early, and write the answers down. Most of the confusion that delays a project is administrative information that was available before the first chapter was written.',
+      ),
       h2('Compare three topics, then keep one'),
       p('Before the meeting, put three candidate topics in a table you can talk through. For each one, write:'),
       ul([
@@ -111,7 +154,7 @@ export const BLOG_POSTS = [
     excerpt:
       'The project year is a sequence of decisions, not one document written in March. Here is what a final year student should settle early.',
     date: '2026-11-18',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'A practical guide for every final year student: topic approval, supervisor meetings, chapter order, and how to keep the project moving.',
     keywords:
@@ -173,6 +216,45 @@ export const BLOG_POSTS = [
         'Read the department handbook once, early. Preliminary pages, citation style, font and chapter titles differ. ',
         a('/universities', 'FinalYearNG lists Nigerian universities'),
         ' so your account can store faculty and department, but the handbook from your own department is still the rule for submission.',
+      ),
+      h2('Questions to settle in the first month'),
+      ul([
+        ['What is the final submission date, and what exactly has to be submitted on that date: bound copies, a PDF, a plagiarism check?'],
+        ['Which chapter does the supervisor want to see first, and in what form?'],
+        ['Does the department have a template for the proposal, preliminary pages and chapter headings?'],
+        ['Do I need respondents, a laboratory, a firm’s permission or an introductory letter? How long does each take to arrange?'],
+        ['Which research designs does this department accept for my programme?'],
+        ['What did the previous set get sent back for? That list is a free list of mistakes to avoid.'],
+      ]),
+      p(
+        'Write the answers on one page and keep it beside the timeline. Most of the panic in a project year comes from discovering an administrative requirement in the last month, not from the writing itself.',
+      ),
+      h2('How to work with a supervisor who is hard to reach'),
+      p(
+        'Supervisors are carrying teaching, marking and their own research. The students who get useful feedback are usually the ones who make feedback cheap to give. That means arriving with a decision to make, not a chapter to read.',
+      ),
+      ul([
+        ['Send one page, not the whole chapter. A one-page aim, outline or problem statement gets a reply far more often than forty pages.'],
+        ['State the decision you need in the first line. “Should I keep the survey design or switch to a case study?” is answerable. “Please review” is not.'],
+        ['Number your questions, and keep them to three. A long list gets one answer, usually the easiest question.'],
+        ['Bring the previous comments with the revision, so the supervisor can see what changed without rereading everything.'],
+        ['Keep a dated log of every meeting and message. It protects you when instructions change.'],
+        ['After a meeting, send a two-line summary of what was agreed. It takes a minute and prevents a term of confusion.'],
+      ]),
+      p(
+        'Silence is not approval. If you have not heard back, send the single decision again with a deadline, and copy the coordinator only if the department’s process requires it. Waiting quietly is how weeks disappear.',
+      ),
+      h2('What to keep in one project folder'),
+      ul([
+        ['The approved proposal and any signed approval page.'],
+        ['The department handbook and the current template.'],
+        ['Every source you have opened, saved with the citation details, plus your notes on the finding you will use.'],
+        ['Raw data: questionnaire sheets, the spreadsheet, lab readings, interview notes and test cases.'],
+        ['Supervisor comments, with dates, in one document.'],
+        ['Exported drafts, numbered, so you can return to the version your supervisor approved.'],
+      ]),
+      p(
+        'Back the folder up in two places, and name files with a date and a version rather than “final” and “final2”. When the panel asks for the version that was submitted, you want to find it in seconds.',
       ),
       pitch(
         'FinalYearNG is the place to work between supervisor meetings. A final year student can ask for topic options, an outline, or a revision of one section, save the parts worth keeping, and export a DOCX or PDF when a draft is ready for review. It is free to use for now. ',
@@ -417,7 +499,7 @@ export const BLOG_POSTS = [
     excerpt:
       'Ideas only help if they fit your department and your access. These directions are starting points for a final year project, not titles to copy.',
     date: '2026-11-28',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'Final year project ideas for Nigerian students in computing, engineering, business, sciences, education and the social sciences.',
     keywords:
@@ -465,6 +547,64 @@ export const BLOG_POSTS = [
         a('/blog/final-year-project-methodology', 'How to write the methodology chapter'),
         ' is where you record that procedure. The data still have to be yours.',
       ),
+      h2('How to judge an idea in ten minutes'),
+      p(
+        'Most weak ideas fail for a reason you can find before you write a proposal. Score each candidate on five questions, and be honest about the ones you cannot answer yet.',
+      ),
+      ul([
+        ['Can you name the people, records or site? “Students in Nigeria” is still a field. A department, a firm, a school or a clinic is a setting.'],
+        ['Can you reach them before the deadline? A queue you can observe this week beats an organisation that has not replied to your letter.'],
+        ['Does the method fit your department? A survey in a computing department, or a build in an accounting department, needs a supervisor who has agreed to that crossover.'],
+        ['Can you show a result? A percentage, a theme, a measurement or a test case. If nothing can be shown, Chapter 4 has nothing to present.'],
+        ['Is it one project? If the idea needs two populations, two designs or two systems, it is two projects. Split it or drop half.'],
+      ]),
+      p(
+        'If an idea fails two of those questions, drop it now rather than in Chapter 3. Keeping a weak idea because the title sounds impressive is how students lose a semester.',
+      ),
+      h2('Sort ideas by the evidence you can collect'),
+      p(
+        'A better way to choose is to start from the evidence, not the title. The same field can become a survey, a build, an experiment or a document study, and the method decides how much of the year the project will take.',
+      ),
+      ul([
+        ['Build and test. Attendance, results, booking, inventory, a departmental portal. Needs requirements you gathered, a build you can finish, and test cases that show each objective was met.'],
+        ['Survey. Staff, students, customers or teachers in one named place. Needs a sample you can actually reach and a questionnaire mapped to the research questions.'],
+        ['Experiment or laboratory work. Water, soil, food, materials or a comparison you can measure twice, using equipment your lab already has.'],
+        ['Design and fabrication. A device with named constraints, calculations, and test results that show whether it worked.'],
+        ['Document or case study. Policy, records or a firm’s process, where you have permission to read the documents and quote from them.'],
+      ]),
+      p(
+        'If you have no lab access, an experimental title is a risk. If you cannot code, a design-and-implementation title is a risk. Choose the evidence first, then write the title around it. ',
+        a('/blog/final-year-project-methodology', 'How to write the methodology chapter'),
+        ' is where that choice becomes a procedure a supervisor can approve.',
+      ),
+      h2('Turn an idea into a working title'),
+      p(
+        'A title only has to show the setting, the problem and the action. You do not need a long title to look serious. These patterns cover most undergraduate projects:',
+      ),
+      ul([
+        ['Design and implementation of [a system] for [a named setting].'],
+        ['A study of [a practice or problem] in [a named place or organisation].'],
+        ['Comparative analysis of [A] and [B] in [a defined sample].'],
+        ['Effect of [one variable] on [one outcome] among [a named group] in [a place].'],
+        ['Assessment of [a process or policy] in [a named institution].'],
+      ]),
+      p(
+        'Then check the title against the aim. If the title promises two things, the aim will split. If the title names a place you cannot access, the title is wrong. Keep the wording plain until the proposal is approved, and see ',
+        a('/blog/final-year-project-topics', 'how to choose a final year project topic'),
+        ' for the narrowing step that happens before this.',
+      ),
+      h2('Red flags that sink an idea early'),
+      ul([
+        ['The title says “advanced”, “intelligent” or “AI-powered” but the objectives describe a simple record-keeping system.'],
+        ['The population is “all students” or “Nigerian SMEs”, with no place and no sample.'],
+        ['The data source is unnamed, or depends on a letter the organisation has not signed.'],
+        ['The idea copies a title from the department archive without changing the setting, the population or the method.'],
+        ['The project needs a skill you have not used and cannot learn before the data collection stage.'],
+        ['The topic belongs to another department and no supervisor has agreed to it.'],
+      ]),
+      p(
+        'None of these is fatal at the idea stage. Each one is a decision you can make this week, which is much cheaper than making it after the literature review.',
+      ),
       h2('Turn an idea into a topic you can propose'),
       p(
         'Choose one direction. Name the place. Write the aim. List what you need that you do not have yet, and decide this week whether you can get it. If you cannot, pick the next idea. Three serious options are better than thirty titles. When one survives, write it up as a ',
@@ -489,7 +629,7 @@ export const BLOG_POSTS = [
     excerpt:
       'The proposal is the short argument that your final year project topic is worth doing and possible to finish. This is what to put in it.',
     date: '2026-12-03',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'How to write a final year project proposal: title, problem, objectives, method and the reasons supervisors send topics back.',
     keywords:
@@ -535,6 +675,59 @@ export const BLOG_POSTS = [
       p(
         'If a comment says “narrow this”, do not add adjectives. Cut the second population, the second city, or the feature you will not build. Then send the revised aim only, so the supervisor can see that you heard the comment.',
       ),
+      h2('How long a proposal should be'),
+      p(
+        'Your department sets the length. Most Nigerian undergraduate proposals run between three and eight pages, and a seminar template usually states the limit. Within that limit, the useful target is one page per major decision, not one page per heading.',
+      ),
+      ul([
+        ['Title page and candidate details: one page, copied from the department template.'],
+        ['Background and problem statement: one to two pages. Enough to show the setting and the gap, not a mini literature review.'],
+        ['Aim, objectives and research questions: under one page. Short enough that a reader can compare them at a glance.'],
+        ['Method: one to two pages. Design, population, sample, instrument or build, and analysis.'],
+        ['Scope and expected contribution: half a page each. Scope is what you will not do, and it protects the timeline.'],
+        ['Literature note, timeline and references: only where the template asks for them.'],
+      ]),
+      p(
+        'If the template gives a different order, follow it. A proposal that ignores the department’s headings is read as careless before the argument is considered.',
+      ),
+      h2('A proposal outline you can adapt'),
+      ul([
+        ['Working title. Plain enough that the aim is visible in one reading.'],
+        ['Background. Three paragraphs that narrow from the field to the setting, ending at the problem.'],
+        ['Statement of the problem. The expected state, the actual state, and the consequence, with a named place.'],
+        ['Aim, objectives and research questions. One aim, three to five objectives, questions in the same order.'],
+        ['Method. Design, population, sample and sampling technique, instrument or system requirements, and analysis.'],
+        ['Scope and limitation. What the project will not cover, and why that boundary is reasonable.'],
+        ['Expected contribution. A named audience: a department, a firm, a school, a clinic or a later student.'],
+        ['Timeline and references. Only the sources you have opened, formatted in the style your department requires.'],
+      ]),
+      p(
+        'Each section is one argument, and each argument should still make sense to a supervisor reading only that section. That is why the objectives have to stand alone without the background, and why the method has to name a place rather than a country.',
+      ),
+      h2('Write the problem before you polish the title'),
+      p(
+        'Students often spend a week on the title and a paragraph on the problem, then wonder why the proposal lacks force. Reverse that. Write the problem in plain language with the place, the people and the process. When the problem is specific, the title almost writes itself and the objectives have something to bite into. ',
+        a('/blog/statement-of-the-problem', 'How to write a statement of the problem'),
+        ' sets out the three moves that make this section defensible.',
+      ),
+      h2('How to respond when a supervisor sends it back'),
+      ul([
+        ['Answer the comment, not the whole document. Send the revised aim and the one paragraph that changed.'],
+        ['Do not “narrow” a topic by adding adjectives. Cut a population, a place, a feature or a research question.'],
+        ['Ask one question per meeting. A list of ten questions gets one answer, and usually the easiest one.'],
+        ['Keep a version log with dates. When a later comment contradicts an earlier one, the log is how you show what was agreed.'],
+        ['Rewrite the objectives first, then the method. The other sections can wait until those two are stable.'],
+      ]),
+      p(
+        'A rejected proposal is normal. A proposal that comes back three times with the same problem is a sign that the problem statement was never specific enough to narrow.',
+      ),
+      h2('Proposal, concept note and full project: what changes'),
+      p(
+        'A concept note is the short version, often one or two pages, used to get a supervisor’s interest. The proposal adds the method, the scope, the timeline and the references. The full project repeats the proposal’s sections inside Chapter 1, in more detail and with the work already done. That is why a proposal written in future tense should not be pasted into Chapter 3 as if the method has been carried out.',
+      ),
+      p(
+        'The other difference is evidence. A proposal argues that the problem is worth studying. A project shows what you found when you studied it. Keep the approved proposal beside the chapters, and check the aim against it whenever a chapter starts to drift.',
+      ),
       h2('After approval, start the project you proposed'),
       p(
         'Approval is not a draft of the report. It is permission to proceed. Move into the literature with the objectives in front of you, so Chapter 2 serves the gap you claimed. Lock the method with ',
@@ -566,7 +759,7 @@ export const BLOG_POSTS = [
     excerpt:
       'A literature review shows what is already known and the gap your project answers. Here is a Chapter 2 structure Nigerian departments accept.',
     date: '2026-12-03',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'How to write a literature review for a final year project: themes, a theoretical framework, empirical studies and a research gap you can defend.',
     keywords:
@@ -610,6 +803,44 @@ export const BLOG_POSTS = [
       p(
         'The gap is the last section, and it is the one the seminar will test. It should follow the empirical review. “Few studies have been done in Nigeria” is too wide, and it is often untrue. A usable gap names what the studies you reviewed did not cover: a department, a city, a process, a method, or a group you can actually reach. That gap should be the same gap as the problem in Chapter 1. If they disagree, fix one of them before you continue.',
       ),
+      h2('How many sources a literature review needs'),
+      p(
+        'There is no universal number, and a longer list is not automatically a better review. Undergraduate departments in Nigeria often expect somewhere between fifteen and thirty sources, and some handbooks state a minimum. Ask your supervisor or coordinator for the figure, then treat it as a floor rather than a target.',
+      ),
+      ul([
+        ['Every source in the list should be one you opened, read and can summarise in a sentence.'],
+        ['Mix recent work with the older studies that established the concepts and the theory. A review with only 2019–2025 papers can miss the origin of the idea.'],
+        ['Prefer journals, textbooks, theses and official reports. A blog post is not a substitute for a study.'],
+        ['Include local studies where they exist, because the gap is often about the Nigerian or departmental setting.'],
+        ['Stop adding sources when a new paper repeats themes you already have. More of the same does not strengthen the review.'],
+      ]),
+      h2('How to read a paper for the review'),
+      p(
+        'Reading for a literature review is not the same as reading for a seminar. You are extracting a small number of facts that the chapter needs, in a form you can use later without reopening the paper.',
+      ),
+      ul([
+        ['Read the abstract and conclusion first. If the paper is not relevant to a theme, stop there.'],
+        ['Record the full citation immediately, in the style your department requires. Reconstructing a reference later is where invented details begin.'],
+        ['Write the finding in one sentence, in your own words, before you look away from the page.'],
+        ['Note the setting, the population, the sample and the method. Two studies can agree on a finding for very different reasons.'],
+        ['Note the limitation the authors admit, because it is often the raw material for your gap.'],
+        ['File the note under one theme. A paper that fits no theme is either a new theme or a paper you do not need.'],
+      ]),
+      p(
+        'A source you cannot summarise in one sentence is not ready to cite. Either read it again or leave it out. That rule alone prevents most of the citation problems that surface in a defence.',
+      ),
+      h2('A Chapter 2 outline you can follow'),
+      ul([
+        ['Introduction. Say what the chapter covers and how the sections are ordered.'],
+        ['Conceptual review. One subsection per theme, defining the concepts the way the studies use them.'],
+        ['Theoretical framework. One theory, its author, its main claim, and how it applies to your objectives.'],
+        ['Empirical review. Previous studies grouped by theme, with setting, method and finding, compared rather than listed.'],
+        ['Research gap. What those studies did not cover, in the place, population or method your project can reach.'],
+        ['Summary. Optional, and only where the handbook asks for it.'],
+      ]),
+      p(
+        'Some departments merge the conceptual and empirical review, or place the theory before the concepts. Follow the handbook and your supervisor’s sample. The order can change; the job of each section cannot.',
+      ),
       h2('What gets a literature review sent back'),
       ul([
         ['Every paragraph starts with a new author and never compares one finding with another.'],
@@ -639,7 +870,7 @@ export const BLOG_POSTS = [
     excerpt:
       'Chapter 3 should describe a method you will really carry out. This is how to choose a design, a sample and an analysis a supervisor can accept.',
     date: '2026-12-03',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'How to write Chapter 3 research methodology for a final year project: research design, population, sampling, questionnaire and data analysis.',
     keywords:
@@ -693,6 +924,63 @@ export const BLOG_POSTS = [
         a('/blog/final-year-project-chapter-4', 'how to write Chapter 4 of a final year project'),
         ', and it should use only the data this chapter described.',
       ),
+      h2('Sample size: how to justify the number'),
+      p(
+        'A number without a reason is the fastest way to lose marks in Chapter 3. State the population, then the rule you used to move from the population to the sample. If you cannot name the rule, the number is a guess and the marker will treat it as one.',
+      ),
+      ul([
+        ['Census. For a small population, such as one department’s staff or one class, study everyone and say that you did. It is a defensible choice when the group is small enough.'],
+        ['A published table. Krejcie and Morgan, or the Research Advisors table, gives a sample size for a known population. Cite the table and show the population figure you matched.'],
+        ['A formula. Taro Yamane is common: n = N / (1 + N e²), where N is the population and e is the margin of error, usually 0.05. Write the substitution, not only the answer.'],
+        ['Availability or convenience. When a random sample is impossible, say why, describe how respondents were reached, and report the response rate honestly.'],
+        ['Qualitative saturation. For interviews, the justification is that new themes stopped appearing, not a formula. Say how many interviews that took.'],
+      ]),
+      p(
+        'Whatever rule you use, keep the arithmetic consistent. A sample of 120 in Chapter 3 and 150 respondents in Chapter 4 is the kind of contradiction a panel notices immediately.',
+      ),
+      h2('Validity, reliability and ethics'),
+      p(
+        'Departments use different words for the same checks, so follow the handbook. In most undergraduate projects, three things have to be visible.',
+      ),
+      ul([
+        ['Validity. Show that the instrument measures what the objectives describe. Face and content validity are usually established by giving the draft to your supervisor or two lecturers and recording their corrections.'],
+        ['Reliability. A pilot test on a small group, a test–retest, or a Cronbach alpha figure where your department teaches it. If you did not run a test, say what you did instead rather than inventing a coefficient.'],
+        ['Ethics. Consent, anonymity, the right to withdraw, and permission to collect data in the organisation. Where a department requires an introductory letter, say that it was obtained.'],
+      ]),
+      p(
+        'Ethics is also a data rule. Do not describe interviews you did not conduct, observations you did not make, or a questionnaire return you did not receive. That is the same integrity question covered on the ',
+        a('/academic-integrity', 'academic integrity page'),
+        ', and it is decided in this chapter because this is where the method is promised.',
+      ),
+      h2('A Chapter 3 outline you can follow'),
+      ul([
+        ['Introduction. Restate the aim in two or three sentences and say what the chapter will cover.'],
+        ['Research design. Name the design and give the reason it fits the aim.'],
+        ['Area of study. The school, department, firm, market or site, with a short description.'],
+        ['Population. Who could have been included, with a number where one exists.'],
+        ['Sample and sampling technique. How many, how chosen, and why that rule.'],
+        ['Instrument or requirements. Questionnaire sections, interview guide, observation schedule, or the system requirements for a build.'],
+        ['Validity and reliability. What you did, who checked it, and what changed.'],
+        ['Method of data collection. How the instrument was administered, and over what period.'],
+        ['Method of data analysis. Percentages, mean, themes, or a named test, matched to each objective.'],
+        ['Ethical considerations. Only where the department expects a separate section.'],
+      ]),
+      p(
+        'The order is a guide. If your handbook puts the area of study before the design, follow the handbook. What matters is that every objective has a matching design, instrument and analysis somewhere in the chapter.',
+      ),
+      h2('Mistakes that make Chapter 3 unusable'),
+      ul([
+        ['A design that cannot answer the aim, such as a survey for an objective about testing a built system.'],
+        ['A population of “all students” with a sample of one hundred and no explanation of how they were reached.'],
+        ['Questionnaire items that do not map to any research question, or a research question with no item.'],
+        ['Naming a statistical test you have not been taught and cannot interpret in Chapter 4.'],
+        ['Writing the chapter in the future tense after the data has already been collected.'],
+        ['Describing a system you will not build, or listing tools you will not use.'],
+        ['No plan for a low response rate, so the sample size quietly changes later.'],
+      ]),
+      p(
+        'Read the chapter against the objectives one last time before the meeting. If an objective has no evidence attached after this chapter, the problem is here, not in Chapter 4.',
+      ),
       pitch(
         'You can draft the methodology in FinalYearNG from the aim you have already chosen: design, population, instrument and analysis, one section at a time. Keep the version your supervisor accepts, and do not describe a step you will skip. ',
         a('/signup', 'Sign up'),
@@ -709,7 +997,7 @@ export const BLOG_POSTS = [
     excerpt:
       'The statement of the problem is the gap your project will answer. The aim, objectives and research questions have to follow it.',
     date: '2026-12-03',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'How to write a statement of the problem for a final year project, plus an aim, specific objectives and research questions a supervisor can approve.',
     keywords:
@@ -761,6 +1049,34 @@ export const BLOG_POSTS = [
         a('/blog/final-year-project-methodology', 'How to write the methodology chapter'),
         ' is the next place those objectives should appear.',
       ),
+      h2('A paragraph-by-paragraph structure'),
+      ul([
+        ['Paragraph one: the setting and the expected state. What should be happening in this department, firm, school or clinic.'],
+        ['Paragraph two: the actual state. What you observed, were told, or can point to in a record, a queue, a failure or a missing tool.'],
+        ['Paragraph three: the consequence. Who is affected, how often, and why it matters enough to study.'],
+        ['Paragraph four, optional: what previous attempts or systems did not solve, leading into the gap your project addresses.'],
+      ]),
+      p(
+        'None of those paragraphs should announce the solution. “This project will develop an app” belongs in the aim. A reader who meets the solution before the problem cannot tell whether the problem was real.',
+      ),
+      h2('Weak problem statements and how to repair them'),
+      ul([
+        ['Weak: “Education in Nigeria is poor.” Repair: name the school, the class, the subject, the observed failure and the group it affects.'],
+        ['Weak: “Many students struggle with result checking.” Repair: name the department, the process, the delay in days and who handles the complaints.'],
+        ['Weak: a page of background with the problem in the last line. Repair: cut the history and put the gap in the second paragraph.'],
+        ['Weak: three unrelated problems in one statement. Repair: keep the one your objectives can answer and move the rest to suggestions for further study.'],
+        ['Weak: a claim with no evidence. Repair: point to the record, observation or interview that showed it.'],
+      ]),
+      p(
+        'A useful test is whether a marker can underline the place where the problem happens and the people it affects. If those two things are missing, the statement is still a description of a field.',
+      ),
+      h2('How long should a statement of the problem be'),
+      p(
+        'Most undergraduate statements run two to four paragraphs, somewhere between half a page and one page. Some departments ask for a longer section with citations, and the handbook decides. Length is not the goal: a longer statement usually means the topic was too broad, not that the problem was deeper.',
+      ),
+      p(
+        'The statement is also not the background. The background describes the field and narrows towards your setting. The problem statement names the gap at the end of that narrowing. When the two sections repeat each other, one of them can be cut.',
+      ),
       pitch(
         'FinalYearNG can help you draft a problem statement, an aim and objectives from a topic you have already narrowed, then tighten them after a supervisor comment. You still have to recognise the problem as one you can study. ',
         a('/signup', 'Sign up to draft Chapter 1'),
@@ -777,7 +1093,7 @@ export const BLOG_POSTS = [
     excerpt:
       'Chapter 4 is where the project becomes evidence. Present the results, then discuss them against the objectives and the literature.',
     date: '2026-12-03',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'How to write Chapter 4 of a final year project: data analysis, presentation of results, discussion of findings, and testing for a system you built.',
     keywords:
@@ -828,6 +1144,56 @@ export const BLOG_POSTS = [
         a('/blog/how-to-defend-your-final-year-project', 'how to defend your final year project'),
         '. If you cannot explain a figure without reading it off the slide, take it out before you bind the report.',
       ),
+      h2('Tables and figures that do the work'),
+      p(
+        'A table is not decoration. It should carry one message that the paragraph cannot carry as clearly. If you can replace a table with a sentence, replace it. If a sentence needs the table to be understood, the table is doing its job.',
+      ),
+      ul([
+        ['One message per table. A table that answers three objectives usually answers none of them clearly.'],
+        ['Number and title every table and figure, and refer to them by number in the text before they appear.'],
+        ['Keep decimals and percentage totals consistent. If one table reports one decimal place, the next one should not report three.'],
+        ['Label units, axes and categories. A chart without a labelled axis is a picture, not a result.'],
+        ['Do not paste a screenshot of a spreadsheet grid. Rebuild the table with the report’s font and borders.'],
+        ['Put long raw data in an appendix and keep the summary in the chapter.'],
+      ]),
+      h2('A discussion paragraph you can reuse'),
+      p(
+        'Discussions go wrong when they become a second results section. A useful discussion paragraph does four jobs in order, and each job is one or two sentences.',
+      ),
+      ul([
+        ['State the finding in plain terms, tied to one objective. “Respondents in the department rated the manual process slow” is a finding.'],
+        ['Compare it with a study from Chapter 2. Say whether the result agrees, disagrees, or cannot be compared because the setting or method differs.'],
+        ['Explain the agreement or difference. A slower result in a larger department, a different sample, or a different instrument is an explanation; “it is what it is” is not.'],
+        ['Say what it means for the aim. Do not add a recommendation here; recommendations belong in Chapter 5 unless your department asks otherwise.'],
+      ]),
+      p(
+        'Write one paragraph per major finding, in the same order as the objectives. That structure makes the chapter easy to mark, and it gives you a route through the defence, because each paragraph already links a result to a question.',
+      ),
+      h2('Report statistics without overclaiming'),
+      ul([
+        ['Report the number of respondents and the percentage together, so a reader can see the base behind the figure.'],
+        ['Use “significant” only when you ran a test and report its value. Otherwise write “higher”, “more” or “most”.'],
+        ['Do not write “proves”. A single undergraduate sample supports a finding; it does not prove a general law.'],
+        ['Check that percentages add to 100, or say why they do not, for example where respondents could choose more than one option.'],
+        ['Report missing or invalid responses instead of silently adjusting the sample size.'],
+        ['Round consistently and keep the same figures between the text, the table and the abstract.'],
+      ]),
+      h2('Limitations belong with the findings'),
+      p(
+        'A limitation is not an apology. It is the boundary of what your evidence can support. Name the sample and the setting, the reliance on self-reported answers, the time available, the access you did not get, and any instrument problem you noticed. Then say what a later student could do about it.',
+      ),
+      p(
+        'Some departments put limitations in Chapter 5 as part of the summary. Follow the handbook. Wherever they sit, keep them consistent with the claims in the discussion. A chapter that claims a department-wide conclusion while admitting a sample of forty respondents is arguing against itself.',
+      ),
+      h2('A Chapter 4 checklist before submission'),
+      ul([
+        ['Every objective has a result, and every result points back to an objective.'],
+        ['Every table and figure is numbered, titled and mentioned in the text.'],
+        ['Every number matches your raw sheet, your appendix and Chapter 3’s sample size.'],
+        ['Each major finding has a discussion paragraph that cites at least one Chapter 2 source.'],
+        ['No recommendation appears before Chapter 5.'],
+        ['The limitations match what you actually did.'],
+      ]),
       pitch(
         'You can draft the commentary around results you already have: paste a table or a list of test outcomes and ask for a discussion paragraph tied to one objective. Check every number against your own sheet before you keep the paragraph. ',
         a('/signup', 'Sign up'),
@@ -844,7 +1210,7 @@ export const BLOG_POSTS = [
     excerpt:
       'Most Nigerian departments expect APA for in-text citations and the reference list. Cite what you read, and leave out any source you cannot open.',
     date: '2026-12-03',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'APA referencing for a final year project: in-text citations, reference list entries for journals and books, and how to handle a missing detail.',
     keywords:
@@ -892,6 +1258,49 @@ export const BLOG_POSTS = [
         ['A quotation has no page, or a paraphrase is close enough that it is still the author’s sentences.'],
         ['The list was generated from titles you never downloaded.'],
       ]),
+      h2('Reference formats for the sources you will actually use'),
+      p(
+        'A reference list is not a single format applied to every item. The pattern changes with the source type. These are the forms most undergraduate projects need under APA 7th edition. Check your department sample for small variations before you finalise.',
+      ),
+      ul([
+        ['Journal article: Author, A. A., & Author, B. B. (Year). Title of the article. Journal Name, volume(issue), page range. https://doi.org/xxxx'],
+        ['Book: Author, A. A. (Year). Title of the work (edition). Publisher.'],
+        ['Chapter in an edited book: Author, A. A. (Year). Title of the chapter. In E. Editor (Ed.), Title of the book (pp. xx–xx). Publisher.'],
+        ['Final year project or thesis: Author, A. A. (Year). Title of the project [Unpublished bachelor’s project]. Name of University.'],
+        ['Report: Organisation name. (Year). Title of the report (Report No. xx). URL'],
+        ['Web page: Author, A. A. (Year, Month Day). Title of the page. Site Name. URL'],
+        ['Newspaper article: Author, A. A. (Year, Month Day). Title of the article. Newspaper Name. URL'],
+        ['AI tool, where your department allows it: Tool name. (Year). Response to the prompt “…” [Large language model]. URL'],
+      ]),
+      p(
+        'If a source does not fit any pattern, choose the closest type and keep the same order of information: who wrote it, when, what it is called, where it lives, and how a reader can find it. Consistency matters more than guessing at a format nobody in your department uses.',
+      ),
+      h2('The formatting details markers check'),
+      ul([
+        ['Alphabetical order by the first author’s surname, then by year for the same author.'],
+        ['A hanging indent of half an inch, so the first line starts at the margin and the rest is indented.'],
+        ['Spacing and font that match the rest of the report, usually double spacing unless the handbook says otherwise.'],
+        ['Journal titles and volume numbers in italics, with the article title in plain sentence case.'],
+        ['An ampersand before the final author in the list, even where the in-text citation used “and”.'],
+        ['A DOI written as a full URL starting with https://doi.org/, not as “doi:” followed by a number.'],
+        ['No bullet points, no numbering, and no extra line between entries beyond the spacing the handbook asks for.'],
+      ]),
+      h2('Citing a source you did not read yourself'),
+      p(
+        'Secondary citation is when you quote or paraphrase an author whose work you know only through another author’s report. APA allows it, but sparingly. The in-text form names the original author and the source you read: (Okonkwo, 2019, as cited in Adeyemi, 2021). Only Adeyemi appears in the reference list, because Adeyemi is the document you opened.',
+      ),
+      p(
+        'The honest alternative is to find the original. Search the title, the author and the year, or ask your library for the article. A project that leans on secondary citations is easy to challenge in a defence, because you cannot say what the original study actually measured.',
+      ),
+      h2('A final check before you submit'),
+      ul([
+        ['Every in-text citation has one entry in the list, and every entry is cited at least once.'],
+        ['The spelling of each author’s name and the year match between text and list.'],
+        ['Every direct quotation has quotation marks and a page number.'],
+        ['Every DOI or URL opens, and points to the item you described.'],
+        ['No entry was generated from a title you never downloaded or a paper you only saw cited elsewhere.'],
+        ['Any use of an AI tool is described in the way your department requires.'],
+      ]),
       p(
         'Build the list while you follow ',
         a('/blog/how-to-write-a-literature-review', 'how to write a literature review'),
@@ -913,7 +1322,7 @@ export const BLOG_POSTS = [
     excerpt:
       'The defence is a conversation about work you did. Prepare the slides, the likely questions, and answers that come from your own chapters.',
     date: '2026-12-03',
-    modified: '2026-12-03',
+    modified: '2026-12-08',
     description:
       'How to defend a final year project: oral defence questions, slides, and how to explain your problem, method, results and limitations.',
     keywords:
@@ -966,6 +1375,35 @@ export const BLOG_POSTS = [
       h2('The hour before'),
       p(
         'Reread the problem statement, the objectives and the discussion. Check that the slides use the same sample size as Chapter 3 and Chapter 4. Charge the laptop, and carry the report. Dress the way your department has already told the set to dress. In the room, answer the person who asked, then look back at the panel. When you are corrected on a real mistake, agree and say what you would change. Arguing about a typo costs more than the typo.',
+      ),
+      h2('A practice routine for the last two weeks'),
+      ul([
+        ['Answer five questions aloud from your aim and objectives, and record yourself. Listen for the places where you read rather than explain.'],
+        ['Practise walking from each objective to the table or test that answers it, without narration. The movement is what the panel is checking.'],
+        ['Time a ten-minute presentation three times. Most overruns come from reading slides, not from too much content.'],
+        ['Ask a classmate to interrupt with an unexpected question. Recovering in practice is easier than recovering in the room.'],
+        ['Practise opening the report to the objectives, the sample size and the main table by page number.'],
+        ['Rehearse saying “I do not know, but this is what I did” without apologising for ten seconds.'],
+      ]),
+      p(
+        'Two weeks of short rehearsals is more useful than one long memorisation session. The panel is testing whether you can think about your own work, not whether you can recite it.',
+      ),
+      h2('How to answer a question you cannot answer'),
+      p(
+        'Say what you did, not what you wish you had done. “That test was outside the scope, so I reported frequencies against the objectives” is a complete answer. “I think it was significant” is not, unless you ran the test and can point to it.',
+      ),
+      p(
+        'If the question is about a source, name the theme it sat in and offer to check the reference list. If the question is about a number, say where the number came from and what it covers. If the question challenges your method, agree with the limitation and say what a later student could do. None of that requires inventing anything.',
+      ),
+      h2('What a strong answer sounds like'),
+      ul([
+        ['The first sentence answers the question directly, before any background.'],
+        ['One piece of evidence follows: a finding, a table, a page, a requirement or a test case.'],
+        ['One limitation is named where it applies, without turning the answer into an apology.'],
+        ['Then stop. A short answer leaves room for the next question, and the panel controls the time.'],
+      ]),
+      p(
+        'A strong defence is not a performance of certainty. It is a demonstration that you know what you did, what it shows, and what it does not show.',
       ),
       p(
         'The defence is easier when the chapters agree with each other. A problem, a method and a ',

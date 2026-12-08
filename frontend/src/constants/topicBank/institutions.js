@@ -93,4 +93,24 @@ export const departmentsFor = (name, faculty) => {
 /** Known school names used for profile dropdowns and admin custom-university checks. */
 export const knownInstitutionNames = () => INSTITUTIONS.map((item) => item.name);
 
+/** Every faculty in the catalogue, used to flag student-added entries in admin. */
+export const knownFacultyNames = () => {
+  const names = new Set();
+  INSTITUTIONS.forEach((institution) => {
+    facultiesFor(institution.name).forEach((faculty) => names.add(faculty));
+  });
+  return [...names];
+};
+
+/** Every department in the catalogue, used to flag student-added entries in admin. */
+export const knownDepartmentNames = () => {
+  const names = new Set();
+  INSTITUTIONS.forEach((institution) => {
+    facultiesFor(institution.name).forEach((faculty) => {
+      departmentsFor(institution.name, faculty).forEach((department) => names.add(department));
+    });
+  });
+  return [...names];
+};
+
 export const institutionCount = () => INSTITUTIONS.length;

@@ -102,7 +102,6 @@ const TopicFilterBar = ({
   title,
   description,
   tall = false,
-  batch = 0,
   university,
   faculty,
   department,
@@ -114,7 +113,6 @@ const TopicFilterBar = ({
   onFocus,
   onSubmit,
   onPreset,
-  onAnotherSet,
   notice,
   onNoticeBack,
 }) => {
@@ -204,14 +202,7 @@ const TopicFilterBar = ({
               placeholder="Optional interest, such as maternal health or market prices"
               className="mt-3 block w-full border-0 bg-transparent px-1 py-2 text-base text-neutral-950 placeholder:text-neutral-500 focus:outline-none focus:ring-0 dark:text-white dark:placeholder:text-neutral-400"
             />
-            <div className="flex items-center justify-between px-1 pb-1 pt-1">
-              <button
-                type="button"
-                onClick={() => onAnotherSet(batch)}
-                className="inline-flex items-center rounded-full px-2.5 py-1.5 text-sm text-neutral-600 transition-colors hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
-              >
-                Another set
-              </button>
+            <div className="flex items-center justify-end px-1 pb-1 pt-1">
               <button
                 type="submit"
                 className="grid h-9 w-9 place-items-center rounded-full bg-neutral-950 text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"

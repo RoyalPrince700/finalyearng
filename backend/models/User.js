@@ -3,9 +3,11 @@ const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
   name: {
+    // Signup only asks for email and password, so the name is collected
+    // later in the Project info dialog.
     type: String,
-    required: [true, 'Please add a name'],
     trim: true,
+    default: '',
     maxlength: [120, 'Name cannot be more than 120 characters']
   },
   email: {
@@ -40,18 +42,18 @@ const userSchema = new mongoose.Schema({
   },
   university: {
     type: String,
-    required: [true, 'Please add a university'],
-    trim: true
+    trim: true,
+    default: 'Not provided'
   },
   faculty: {
     type: String,
-    required: [true, 'Please add a faculty'],
-    trim: true
+    trim: true,
+    default: 'Not provided'
   },
   department: {
     type: String,
-    required: [true, 'Please add a department'],
-    trim: true
+    trim: true,
+    default: 'Not provided'
   },
   supervisorName: {
     type: String,

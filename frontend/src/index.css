@@ -189,6 +189,16 @@
     @apply inline-flex h-11 items-center justify-center;
   }
 
+  /* Single-row horizontal rail (mobile filter chips, tab strips) */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .nav-drawer {
     animation: nav-drawer-in 220ms ease-out;
   }

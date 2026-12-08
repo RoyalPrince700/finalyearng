@@ -156,8 +156,8 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
     const supervisorName = form.supervisorName.trim();
     const projectTopic = form.projectTopic.trim();
 
-    if (!name || !university || !faculty || !department) {
-      setError('Add your name, university, faculty and department before saving.');
+    if (!name) {
+      setError('Add your name before saving.');
       return;
     }
 
@@ -189,7 +189,7 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
         const projectPayload = {
           topic: projectTopic,
           title: projectTopic.slice(0, 200),
-          department,
+          department: department || 'Not provided',
           ...(geoContext ? { geoContext } : {}),
         };
         if (projectId) {
@@ -248,7 +248,7 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
               </p>
             ) : setupRequired ? (
               <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                Add your university, faculty and department when you can. Close this if you want to finish it later.
+                Add your name, university, faculty and department so topics and drafts match your course.
               </p>
             ) : null}
           </div>
@@ -320,7 +320,7 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
 
             <AuthField
               id="project-info-university"
-              label="University"
+              label="University (optional)"
               hint="Search the list, or type a name and choose Add if yours is missing."
             >
               <AuthCombobox
@@ -330,13 +330,16 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
                 onChange={handleUniversity}
                 placeholder="Search or add your university"
                 disabled={saving}
-                required
                 allowCustom
                 customLabel="Add university"
               />
             </AuthField>
 
-            <AuthField id="project-info-faculty" label="Faculty">
+            <AuthField
+              id="project-info-faculty"
+              label="Faculty (optional)"
+              hint="Search or type your faculty if it is not listed."
+            >
               <AuthCombobox
                 id="project-info-faculty"
                 value={form.faculty}
@@ -344,13 +347,16 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
                 onChange={handleFaculty}
                 placeholder={form.university ? 'Search or add your faculty' : 'Select university first'}
                 disabled={saving || !form.university}
-                required
                 allowCustom
                 customLabel="Add faculty"
               />
             </AuthField>
 
-            <AuthField id="project-info-department" label="Department">
+            <AuthField
+              id="project-info-department"
+              label="Department (optional)"
+              hint="Search or type your department if it is not listed."
+            >
               <AuthCombobox
                 id="project-info-department"
                 value={form.department}
@@ -358,7 +364,6 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
                 onChange={(next) => updateField('department', next)}
                 placeholder={form.faculty ? 'Search or add your department' : 'Select faculty first'}
                 disabled={saving || !form.faculty}
-                required
                 allowCustom
                 customLabel="Add department"
               />

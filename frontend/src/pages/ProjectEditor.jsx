@@ -6,10 +6,12 @@ import ChatUI from '../components/ChatUI';
 import SurveyQuestionnairePanel from '../components/SurveyQuestionnairePanel';
 import ChapterQuestionnaireReveal from '../components/ChapterQuestionnaireReveal';
 import { readQuotaError } from '../utils/aiQuota';
+import { useNotify } from '../context/NotificationContext';
 
 const ProjectEditor = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const notify = useNotify();
 
   const [project, setProject] = useState(null);
   const [currentChapter, setCurrentChapter] = useState(1);
@@ -133,8 +135,13 @@ const ProjectEditor = () => {
         return;
       }
       if (payload?.code === 'TOPIC_DEPARTMENT_MISMATCH' && chapterNumber === 1) {
-        const followTopic = window.confirm(
-          `${payload.message || 'Your topic and department study settings look different.'}\n\nOK = Follow topic setting\nCancel = Use department setting`
+        const followTopic = await notify.confirm(
+          `${payload.message || 'Your topic and department study settings look different.'}\n\nFollow the topic setting, or keep the department setting?`,
+          {
+            title: 'Topic and department mismatch',
+            confirmText: 'Follow topic',
+            cancelText: 'Use department'
+          }
         );
         try {
           await requestChapterGeneration(chapterNumber, {
@@ -243,7 +250,9 @@ const ProjectEditor = () => {
 
   const handleExport = (format) => {
     // TODO: Implement export functionality (DOCX, PDF)
-    alert(`${format.toUpperCase()} export will be implemented soon!`);
+    notify.info(`${format.toUpperCase()} export will be implemented soon!`, {
+      title: 'Export coming soon'
+    });
   };
 
   if (loading) {

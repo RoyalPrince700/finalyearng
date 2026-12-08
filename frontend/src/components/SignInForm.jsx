@@ -56,7 +56,7 @@ const SignInForm = ({ redirectTo = '/chat', onSuccess }) => {
         disabled={loading}
         onError={setError}
         onSuccess={onSuccess}
-        recommended={localStorage.getItem('lastAuthMethod') === 'google'}
+        lastUsed={localStorage.getItem('lastAuthMethod') === 'google'}
       />
 
       <div className="relative py-1">

@@ -74,7 +74,7 @@ const Contact = () => {
               type="email"
               autoComplete="email"
               required
-              placeholder="you@university.edu.ng"
+              placeholder="Email"
               value={form.email}
               onChange={handleChange}
             />

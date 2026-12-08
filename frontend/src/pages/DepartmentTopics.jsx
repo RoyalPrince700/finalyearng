@@ -116,7 +116,7 @@ const DepartmentTopics = () => {
   return (
     <MarketingPageShell>
       <JsonLd id="finalyearng-department-schema" data={schema} />
-      <article className="px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <article className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="mx-auto max-w-3xl">
           <Breadcrumbs crumbs={breadcrumbsForDepartment(department)} />
           <p className="mt-8 text-sm font-medium text-neutral-500 dark:text-neutral-400">
@@ -137,10 +137,10 @@ const DepartmentTopics = () => {
         </div>
       </article>
 
-      <section className="border-t border-neutral-400/50 px-4 py-12 dark:border-neutral-800 sm:px-6 lg:px-8">
+      <section className="border-t border-neutral-400/50 px-4 py-10 dark:border-neutral-800 sm:px-6 sm:py-12 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <h2 className="text-2xl font-medium tracking-tight text-neutral-950 dark:text-white">{department.name} topics</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-2">
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
             {topics.map((topic) => (
               <li key={topic.slug}>
                 <TopicCard topic={topic} />
@@ -151,7 +151,7 @@ const DepartmentTopics = () => {
       </section>
 
       {related.length > 0 && (
-        <section className="border-t border-neutral-400/50 px-4 py-12 dark:border-neutral-800 sm:px-6 lg:px-8">
+        <section className="border-t border-neutral-400/50 px-4 py-10 dark:border-neutral-800 sm:px-6 sm:py-12 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <h2 className="text-2xl font-medium tracking-tight text-neutral-950 dark:text-white">Other {field?.name.toLowerCase()} departments</h2>
             <DepartmentLinks departments={related} />

@@ -21,6 +21,7 @@ import { scrollToHash } from '../components/SiteLink';
 import { useAuth } from '../context/AuthContext';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
+import { openChatWithPrompt } from '../utils/chatStarter';
 import {
   HOME_CHAPTERS as chapters,
   HOME_DISCIPLINES as disciplines,
@@ -103,9 +104,20 @@ const Home = () => {
     navigate('/signin', { state: { from: '/chat' } });
   };
 
+  // Carries the text into chat so the assistant starts working immediately
+  // instead of the student landing on an empty conversation.
+  const openChatWith = (message) => {
+    const text = String(message || '').trim();
+    if (!text) {
+      openChatEntry();
+      return;
+    }
+    openChatWithPrompt(navigate, text, isAuthenticated);
+  };
+
   const handlePromptSubmit = (event) => {
     event.preventDefault();
-    openChatEntry();
+    openChatWith(prompt);
   };
 
   useEffect(() => {
@@ -179,7 +191,8 @@ const Home = () => {
                   key={chip.label}
                   type="button"
                   onClick={() => {
-                    if (chip.action === 'hash') scrollToHash(chip.to);
+                    if (chip.prompt) openChatWith(chip.prompt);
+                    else if (chip.action === 'hash') scrollToHash(chip.to);
                     else if (chip.action === 'route') navigate(chip.to);
                     else openChatEntry();
                   }}
@@ -267,7 +280,7 @@ const Home = () => {
                 <p className="mt-2 flex-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{chapter.copy}</p>
                 <button
                   type="button"
-                  onClick={openChatEntry}
+                  onClick={() => openChatWith(chapter.prompt)}
                   className="mt-6 inline-flex items-start gap-2 rounded-2xl border border-neutral-400/50 bg-white p-3 text-left text-xs leading-5 text-neutral-700 transition-all duration-300 hover:-translate-y-0.5 hover:border-neutral-950 hover:text-neutral-950 hover:shadow-sm motion-reduce:hover:translate-y-0 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
                 >
                   <LuMessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:scale-110 motion-reduce:group-hover:scale-100" aria-hidden />

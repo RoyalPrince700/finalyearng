@@ -19,6 +19,7 @@ import {
   buildActivitySeries,
   countBy,
   groupedDirectory,
+  isPlaceholderAcademicValue,
   ownershipBreakdown,
   percentDelta,
   projectStageBreakdown,
@@ -230,8 +231,14 @@ export function AdminOverviewCharts({ users = [], projects = [] }) {
   const ownership = useMemo(() => ownershipBreakdown(users, projects), [users, projects]);
   const providers = useMemo(() => providerCounts(users), [users]);
   const verified = verifiedCount(users);
-  const universities = useMemo(() => countBy(users, (user) => user.university), [users]);
-  const faculties = useMemo(() => countBy(users, (user) => user.faculty), [users]);
+  const universities = useMemo(
+    () => countBy(users.filter((user) => !isPlaceholderAcademicValue(user.university)), (user) => user.university),
+    [users]
+  );
+  const faculties = useMemo(
+    () => countBy(users.filter((user) => !isPlaceholderAcademicValue(user.faculty)), (user) => user.faculty),
+    [users]
+  );
   const withProject = ownership.find((row) => row.name === 'Has a project')?.value || 0;
   const activityTotal = activity.reduce((sum, point) => sum + point.users + point.projects, 0);
   const verifiedShare = users.length ? Math.round((verified / users.length) * 100) : 0;
@@ -340,19 +347,22 @@ export function AdminOverviewCharts({ users = [], projects = [] }) {
 
 export function AdminDirectoryCharts({ users = [], projects = [] }) {
   const theme = useChartTheme();
-  const faculties = useMemo(() => countBy(users, (user) => user.faculty), [users]);
+  const faculties = useMemo(
+    () => countBy(users.filter((user) => !isPlaceholderAcademicValue(user.faculty)), (user) => user.faculty),
+    [users]
+  );
   const departmentRows = useMemo(
     () => groupedDirectory(
       countBy(users, (user) => user.department),
       countBy(projects, (project) => project.department),
       12
-    ),
+    ).filter((row) => !isPlaceholderAcademicValue(row.fullName)),
     [users, projects]
   );
   const facultyChart = toChartRows(faculties, 12);
   const departmentTotal = new Set([
-    ...users.map((user) => (user.department || '').trim()).filter(Boolean),
-    ...projects.map((project) => (project.department || '').trim()).filter(Boolean),
+    ...users.map((user) => (user.department || '').trim()).filter((name) => !isPlaceholderAcademicValue(name)),
+    ...projects.map((project) => (project.department || '').trim()).filter((name) => !isPlaceholderAcademicValue(name)),
   ]).size;
 
   return (

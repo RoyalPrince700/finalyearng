@@ -212,21 +212,39 @@ export function groupedDirectory(userRows = [], projectRows = [], limit) {
   return typeof limit === 'number' ? rows.slice(0, limit) : rows;
 }
 
-export function facultyDirectory(users = []) {
-  return countBy(users, (user) => user.faculty);
+const PLACEHOLDER_ACADEMIC_VALUES = new Set(['', 'not provided', 'not specified', 'not set']);
+
+export function isPlaceholderAcademicValue(value) {
+  return PLACEHOLDER_ACADEMIC_VALUES.has(String(value || '').trim().toLowerCase());
+}
+
+function markCustomEntries(rows = [], knownNames = [], getLabel = (row) => row.name) {
+  const known = new Set(
+    (knownNames || [])
+      .map((name) => String(name || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+
+  return rows
+    .filter((row) => !isPlaceholderAcademicValue(getLabel(row)))
+    .map((row) => ({
+      ...row,
+      custom: known.size > 0 && !known.has(String(getLabel(row)).trim().toLowerCase()),
+    }));
+}
+
+export function facultyDirectory(users = [], knownFaculties = []) {
+  return markCustomEntries(countBy(users, (user) => user.faculty), knownFaculties);
 }
 
 export function universityDirectory(users = [], knownNames = []) {
-  const known = new Set((knownNames || []).map((name) => String(name).trim().toLowerCase()).filter(Boolean));
-  return countBy(users, (user) => user.university).map((row) => ({
-    ...row,
-    custom: row.name !== 'Not set' && !known.has(row.name.toLowerCase()),
-  }));
+  return markCustomEntries(countBy(users, (user) => user.university), knownNames);
 }
 
-export function departmentDirectory(users = [], projects = []) {
-  return groupedDirectory(
+export function departmentDirectory(users = [], projects = [], knownDepartments = []) {
+  const rows = groupedDirectory(
     countBy(users, (user) => user.department),
     countBy(projects, (project) => project.department)
   );
+  return markCustomEntries(rows, knownDepartments, (row) => row.fullName);
 }

@@ -2,12 +2,29 @@ import { SITE_NAME, SITE_URL } from './site.js';
 
 export const HOME_H1 = 'AI Final Year Project Assistant for Nigerian Students';
 
+// Each chip starts real project work: it sends the prompt straight into chat
+// instead of dropping the student on an empty conversation.
 export const HOME_HERO_CHIPS = [
-  { label: 'Chat with FinalYearNG', action: 'chat' },
-  { label: 'Topic ideas', action: 'route', to: '/final-year-project-topics' },
-  { label: 'Chapter drafts', action: 'chat' },
-  { label: 'Literature review', action: 'chat' },
-  { label: 'Features', action: 'route', to: '/features' },
+  {
+    label: 'Find my project topic',
+    prompt: 'Suggest 5 final year project topics for my department',
+  },
+  {
+    label: 'Draft Chapter 1',
+    prompt: 'Write Chapter 1 for my project topic',
+  },
+  {
+    label: 'Outline Chapters 1 to 5',
+    prompt: 'Give me an outline for Chapters 1 to 5 of my project',
+  },
+  {
+    label: 'Plan my literature review',
+    prompt: 'Outline my Chapter 2 literature review with themes and a research gap',
+  },
+  {
+    label: 'Generate my abstract',
+    prompt: 'Generate an abstract for my project',
+  },
 ];
 
 export const HOME_FEATURED_CARDS = [
@@ -39,7 +56,7 @@ export const HOME_CHAPTERS = [
     to: '/blog/statement-of-the-problem',
     linkLabel: 'How to write a statement of the problem',
     copy: 'Background of study, problem statement, objectives, significance and scope.',
-    prompt: 'Write Chapter 1 introduction for online library management',
+    prompt: 'Write Chapter 1 for my project topic',
   },
   {
     number: '02',
@@ -55,7 +72,7 @@ export const HOME_CHAPTERS = [
     to: '/blog/final-year-project-methodology',
     linkLabel: 'How to write the methodology chapter',
     copy: 'Research design, population, sampling, instruments and analysis method.',
-    prompt: 'Draft Chapter 3 methodology for biometric attendance system',
+    prompt: 'Draft Chapter 3 methodology for my project topic',
   },
   {
     number: '04',

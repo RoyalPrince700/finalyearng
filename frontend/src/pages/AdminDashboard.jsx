@@ -1,12 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AdminSidebar from '../components/AdminSidebar';
 import { AdminDirectoryCharts, AdminOverviewCharts } from '../components/admin/AdminCharts';
 import { AdminUsageCharts, formatCompact, formatUsd } from '../components/admin/AdminUsageCharts';
 import { adminAPI, helpAPI } from '../api/api';
-import { knownInstitutionNames } from '../constants/topicBank/institutions';
-import { departmentDirectory, facultyDirectory, universityDirectory } from '../utils/adminStats';
+import { useNotify } from '../context/NotificationContext';
+import { knownDepartmentNames, knownFacultyNames, knownInstitutionNames } from '../constants/topicBank/institutions';
+import {
+  departmentDirectory,
+  facultyDirectory,
+  isPlaceholderAcademicValue,
+  universityDirectory,
+} from '../utils/adminStats';
 import { LuSearch, LuBookOpen, LuBuilding2, LuGraduationCap, LuTrash2, LuCircleCheck, LuCircleAlert, LuBot, LuThumbsUp, LuThumbsDown } from 'react-icons/lu';
 
 const USAGE_RANGES = [
@@ -27,6 +33,7 @@ const HELP_RANGES = [
 const AdminDashboard = () => {
   const { user, isAuthenticated, loading } = useAuth();
   const navigate = useNavigate();
+  const notify = useNotify();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   
@@ -128,18 +135,19 @@ const AdminDashboard = () => {
       // Refresh user list
       const usersRes = await adminAPI.getAllUsers();
       setUsers(usersRes.data.data);
-      alert('User role updated successfully');
+      notify.success('User role updated successfully');
     } catch (error) {
       console.error('Failed to update role:', error);
-      alert('Failed to update user role');
+      notify.error('Failed to update user role');
     }
   };
 
   const deleteUser = async (target) => {
     if (target._id === user._id) return;
 
-    const confirmed = window.confirm(
-      `Delete ${target.name}? This permanently removes their account, projects, saved content, and conversations.`
+    const confirmed = await notify.confirm(
+      `Delete ${target.name}? This permanently removes their account, projects, saved content, and conversations.`,
+      { title: 'Delete user', danger: true, confirmText: 'Delete user' }
     );
     if (!confirmed) return;
 
@@ -150,17 +158,28 @@ const AdminDashboard = () => {
       setProjects((current) => current.filter((p) => p.user?._id !== target._id && p.user !== target._id));
     } catch (error) {
       console.error('Failed to delete user:', error);
-      alert(error.response?.data?.message || 'Failed to delete user');
+      notify.error(error.response?.data?.message || 'Failed to delete user');
     } finally {
       setDeletingUserId(null);
     }
   };
 
   // Derived Data
-  const facultyRows = facultyDirectory(users);
-  const universityRows = universityDirectory(users, knownInstitutionNames());
+  const knownFaculties = useMemo(() => knownFacultyNames(), []);
+  const knownDepartments = useMemo(() => knownDepartmentNames(), []);
+  const facultyRows = useMemo(() => facultyDirectory(users, knownFaculties), [users, knownFaculties]);
+  const universityRows = useMemo(
+    () => universityDirectory(users, knownInstitutionNames()),
+    [users]
+  );
   const customUniversityCount = universityRows.filter((row) => row.custom).length;
-  const departmentRows = departmentDirectory(users, projects);
+  const customFacultyCount = facultyRows.filter((row) => row.custom).length;
+  const departmentRows = useMemo(
+    () => departmentDirectory(users, projects, knownDepartments),
+    [users, projects, knownDepartments]
+  );
+  const customDepartmentCount = departmentRows.filter((row) => row.custom).length;
+  const academicLabel = (value) => (isPlaceholderAcademicValue(value) ? 'Not set' : value);
   const normalizedUserQuery = userQuery.trim().toLowerCase();
   const projectsByUserId = projects.reduce((map, project) => {
     const ownerId = project.user?._id || project.user;
@@ -295,7 +314,7 @@ const AdminDashboard = () => {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Verified</th>
-                <th>Faculty / Dept</th>
+                <th>University / Faculty / Dept</th>
                 <th>Role</th>
                 <th>Actions</th>
               </tr>
@@ -344,8 +363,11 @@ const AdminDashboard = () => {
                     </td>
                     <td className="text-[#6e6e73] dark:text-neutral-400">
                       <div className="flex flex-col">
-                        <span>{u.faculty}</span>
-                        <span className="text-[11px] text-[#86868b]">{u.department}</span>
+                        <span className="text-[12px] font-medium text-[#1d1d1f] dark:text-white">
+                          {academicLabel(u.university)}
+                        </span>
+                        <span>{academicLabel(u.faculty)}</span>
+                        <span className="text-[11px] text-[#86868b]">{academicLabel(u.department)}</span>
                       </div>
                     </td>
                     <td>
@@ -425,7 +447,8 @@ const AdminDashboard = () => {
         <p className="admin-eyebrow">Directory</p>
         <h1 className="admin-page-title mt-1">Faculties & departments</h1>
         <p className="admin-page-subtitle">
-          Counts come from account profiles. Universities students add manually are marked Custom.
+          Counts come from account profiles and project info. Entries students add in signup or Project info
+          (including custom universities, faculties and departments) appear here and are marked Custom.
         </p>
       </header>
       <AdminDirectoryCharts users={users} projects={projects} />
@@ -465,6 +488,11 @@ const AdminDashboard = () => {
           <h3 className="text-[15px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white">
             Active faculties
             <span className="ml-2 text-[13px] font-medium text-[#6e6e73]">{facultyRows.length}</span>
+            {customFacultyCount > 0 ? (
+              <span className="ml-2 text-[13px] font-medium text-[#6e6e73]">
+                · {customFacultyCount} added by students
+              </span>
+            ) : null}
           </h3>
           {facultyRows.length === 0 ? (
             <p className="mt-4 text-[13px] text-[#6e6e73]">No faculties on accounts yet.</p>
@@ -475,6 +503,11 @@ const AdminDashboard = () => {
                   <span className="flex min-w-0 items-center gap-2.5 text-[13px]">
                     <LuGraduationCap className="h-4 w-4 shrink-0 text-[#86868b]" />
                     <span className="truncate font-medium text-[#1d1d1f] dark:text-white">{row.name}</span>
+                    {row.custom ? (
+                      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+                        Custom
+                      </span>
+                    ) : null}
                   </span>
                   <span className="text-[13px] tabular-nums text-[#6e6e73]">{row.value}</span>
                 </li>
@@ -486,6 +519,11 @@ const AdminDashboard = () => {
           <h3 className="text-[15px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white">
             Active departments
             <span className="ml-2 text-[13px] font-medium text-[#6e6e73]">{departmentRows.length}</span>
+            {customDepartmentCount > 0 ? (
+              <span className="ml-2 text-[13px] font-medium text-[#6e6e73]">
+                · {customDepartmentCount} added by students
+              </span>
+            ) : null}
           </h3>
           {departmentRows.length === 0 ? (
             <p className="mt-4 text-[13px] text-[#6e6e73]">No departments on accounts or projects yet.</p>
@@ -496,6 +534,11 @@ const AdminDashboard = () => {
                   <span className="flex min-w-0 items-center gap-2.5 text-[13px]">
                     <LuBookOpen className="h-4 w-4 shrink-0 text-[#86868b]" />
                     <span className="truncate font-medium text-[#1d1d1f] dark:text-white">{row.fullName}</span>
+                    {row.custom ? (
+                      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+                        Custom
+                      </span>
+                    ) : null}
                   </span>
                   <span className="shrink-0 text-[12px] tabular-nums text-[#6e6e73]">
                     {row.users} users · {row.projects} projects

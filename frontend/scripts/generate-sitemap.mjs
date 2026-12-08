@@ -17,6 +17,7 @@ import { UNIVERSITY_PAGES } from '../src/constants/universityPages.js';
 
 const EXISTING_LASTMOD = '2026-12-02';
 const TOPIC_LASTMOD = '2026-12-03';
+const BLOG_LASTMOD = '2026-12-08';
 
 const PRIORITY = {
   '/': ['1.0', 'weekly'],
@@ -78,13 +79,16 @@ const KNOWN_ORDER = [
 
 const metaFor = (path) => {
   if (path === '/blog') {
-    return { priority: '0.8', changefreq: 'weekly', lastmod: TOPIC_LASTMOD };
+    return { priority: '0.8', changefreq: 'weekly', lastmod: BLOG_LASTMOD };
   }
   if (path === '/blog/how-to-write-a-final-year-project') {
     return { priority: '0.9', changefreq: 'weekly', lastmod: TOPIC_LASTMOD };
   }
   if (path.startsWith('/blog/')) {
-    return { priority: '0.7', changefreq: 'monthly', lastmod: TOPIC_LASTMOD };
+    return { priority: '0.7', changefreq: 'monthly', lastmod: BLOG_LASTMOD };
+  }
+  if (path === '/academic-integrity') {
+    return { priority: '0.6', changefreq: 'monthly', lastmod: BLOG_LASTMOD };
   }
   if (PRIORITY[path]) {
     return { priority: PRIORITY[path][0], changefreq: PRIORITY[path][1], lastmod: EXISTING_LASTMOD };

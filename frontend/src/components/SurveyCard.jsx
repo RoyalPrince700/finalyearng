@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import { surveyAPI } from '../api/api';
+import { useNotify } from '../context/NotificationContext';
 import { readQuotaError } from '../utils/aiQuota';
 
 const TYPE_OPTIONS = [
@@ -76,6 +77,7 @@ const SurveyCard = ({
   chapter3Ready = false,
 }) => {
   const [{ survey, responseCount, publicUrl }, setState] = useState(() => surveyStateFrom(entry));
+  const notify = useNotify();
   const [title, setTitle] = useState(entry?.survey?.title || '');
   const [description, setDescription] = useState(entry?.survey?.description || '');
   const [draft, setDraft] = useState(() => cloneQuestions(entry?.survey?.questions));
@@ -323,9 +325,13 @@ const SurveyCard = ({
     onRefresh?.();
   });
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!survey?._id) return;
-    const confirmed = window.confirm('Delete this questionnaire and its responses?');
+    const confirmed = await notify.confirm('Delete this questionnaire and its responses?', {
+      title: 'Delete questionnaire',
+      danger: true,
+      confirmText: 'Delete',
+    });
     if (!confirmed) return;
     runAction('delete', async () => {
       await surveyAPI.remove(survey._id);

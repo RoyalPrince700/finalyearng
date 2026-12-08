@@ -45,7 +45,7 @@ const ForgotPassword = () => {
             type="email"
             autoComplete="email"
             required
-            placeholder="you@university.edu.ng"
+            placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />

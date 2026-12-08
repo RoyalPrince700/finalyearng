@@ -544,31 +544,100 @@ export const SIMPLE_GUIDES = {
   'academic-integrity': {
     path: '/academic-integrity',
     seo: seo(
-      'Academic integrity',
-      'How to use FinalYearNG as a writing assistant while you remain the author of your final year project.',
-      'academic integrity, AI writing assistant, final year project ethics, FinalYearNG',
+      'Academic integrity and AI use',
+      'How to use an AI writing assistant without breaking academic integrity: authorship, plagiarism, citations, data, AI policies and the defence test.',
+      'academic integrity, academic integrity in final year project, AI writing assistant, AI and plagiarism, university AI policy, final year project ethics, citation integrity, FinalYearNG',
     ),
     eyebrow: 'Trust',
-    title: 'Use the assistant to think. Submit work you can defend.',
+    title: 'Academic integrity: use the assistant to think, then submit work you can defend.',
     description:
-      'FinalYearNG is an assistant for structure, drafting and revision. It is not a substitute for reading, fieldwork, or your own judgement.',
+      'FinalYearNG is an assistant for structure, drafting and revision. It is not a substitute for reading, fieldwork, or your own judgement. Here is how to keep the work yours.',
     secondary: { label: 'Privacy policy', to: '/privacy-policy' },
     paragraphs: [
-      'Your name goes on the project. In a defence you will be asked what you meant, which sources you read, and why you chose the method. An answer you cannot explain is not ready to submit, however clean the prose looks.',
-      'FinalYearNG will help you outline, draft and revise. You decide what stays. If a sentence does not match your data, your sources or your supervisor’s instruction, take it out.',
+      'Academic integrity means the work you submit is the work you can account for. Your name goes on the cover, so the problem, the method, the sources and the results have to be things you chose and can explain. A clean paragraph you cannot defend is not a shortcut. In a viva it is a liability, because the panel will ask what you meant by it and which study supports it.',
+      'Plagiarism is the most familiar failure: another person’s words or ideas presented as yours. AI tools add a second, less settled failure. Many departments now treat generated text that a student cannot explain as a form of misrepresentation, even when no single sentence was copied from a named source. The rule is not “did a machine touch this page”. The rule is whether the thinking, the reading and the evidence behind the page are yours.',
+      'This page sets out the standard FinalYearNG is built around. It does not replace your department’s handbook, your supervisor’s instructions or your university’s misconduct regulations. Where those documents differ from this page, follow them. If your faculty bans AI tools for project writing, do not use the assistant for the project until you have written permission.',
+      'The useful distinction is between assistance and substitution. Asking for an outline, a counter-argument, a simpler explanation of a method or a first draft you rewrite is assistance. Submitting an untouched chapter, citing papers you never opened, or inventing questionnaire results is substitution. The first speeds up work you were already doing. The second replaces the work.',
+      'Integrity also covers the quieter parts of the project: the reference list, the sample size, the table that appears in Chapter 4, and the screenshots in a design-and-implementation report. A single fabricated figure can undo an otherwise honest project. The same is true of a reference that does not exist, which is why every citation you keep has to be traceable to a document you have actually opened.',
+      'Before you submit any section, run the defence test. Cover the page and say aloud what the section argues, which sources support it, and how it connects to your aim. If you can only read the words back, the section is not ready. Rewrite it until the sentence is yours, or remove it and write the section from your notes.',
     ],
     pointsEyebrow: 'Practice',
-    pointsTitle: 'A straightforward way to use the tool',
+    pointsTitle: 'What academic integrity asks of you',
     points: [
-      { title: 'You remain the author', copy: 'Edit drafts into your own words and your own argument. Do not submit generated text you have not read carefully.' },
-      { title: 'Sources must be real', copy: 'Only cite works you have opened. Ask for APA formatting of details you provide. Delete any reference the tool guessed.' },
-      { title: 'Data must be yours', copy: 'Questionnaire results, lab readings, test cases and interview notes come from your work. Do not ask the tool to invent findings.' },
-      { title: 'Supervisors set the rules', copy: 'If your department restricts AI tools, follow that rule. Departmental format and supervisor feedback override a draft.' },
-      { title: 'Your account holds your drafts', copy: 'Conversations and saved content belong to your account. Read the privacy policy for how that data is handled.' },
+      {
+        title: 'You remain the author',
+        copy: 'Edit drafts into your own words and your own argument. Do not submit generated text you have not read carefully. A useful standard is that you should be able to explain every paragraph in a meeting without opening the file.',
+      },
+      {
+        title: 'Sources must be real',
+        copy: 'Only cite works you have opened. Ask for APA formatting of details you provide, never for a reference list from memory. Delete any source the assistant guessed, and check that each in-text citation appears in the reference list and nowhere else.',
+      },
+      {
+        title: 'Data must be yours',
+        copy: 'Questionnaire results, lab readings, test cases and interview notes come from your own work. Do not ask the tool to invent findings, fill a table, or estimate a sample you did not collect. A fabricated result is misconduct even when the prose around it is honest.',
+      },
+      {
+        title: 'Supervisors set the rules',
+        copy: 'If your department restricts AI tools, follow that rule. Departmental format and supervisor feedback override a draft. When you are unsure, ask before you use the tool rather than explaining afterwards.',
+      },
+      {
+        title: 'AI use should be disclosed where required',
+        copy: 'Some departments now ask for a short statement describing how AI tools were used. Keep a simple record of the prompts and the drafts that came from them, so you can answer honestly if the question is asked.',
+      },
+      {
+        title: 'Quotation and paraphrase stay distinct',
+        copy: 'A direct quotation keeps the author’s exact words, quotation marks and a page number. A paraphrase keeps the idea in your sentence and still carries a citation. Neither becomes yours just because the wording changed.',
+      },
+      {
+        title: 'The reference list is part of the argument',
+        copy: 'Every entry should point to something you read for this project. Group sources by theme in Chapter 2, then rebuild the list from those notes. A long list you cannot summarise is not evidence of reading.',
+      },
+      {
+        title: 'Your account holds your drafts',
+        copy: 'Conversations and saved content belong to your account. Read the privacy policy for how that data is handled, and export the versions you intend to keep so your own record does not depend on the workspace.',
+      },
+    ],
+    stepsEyebrow: 'Workflow',
+    stepsTitle: 'A workflow that keeps the work yours.',
+    stepsDescription:
+      'Use the assistant at the points where structure is the hard part, then do the thinking and the verification yourself.',
+    steps: [
+      {
+        title: 'Collect your own material first',
+        copy: 'Read the papers, gather the requirements, run the tests or organise the notes before you open a chat. The assistant is most useful when it has your evidence to work with, not when it is asked to supply the evidence.',
+      },
+      {
+        title: 'Ask for structure, not a finished chapter',
+        copy: 'Request an outline, a list of themes, or the questions a section has to answer. Check that outline against your department’s format and your supervisor’s comments before you ask for prose.',
+      },
+      {
+        title: 'Draft one section at a time',
+        copy: 'Work in short sections tied to a single objective. Short drafts are easier to verify, and they keep you from accepting a whole chapter you have not read. Paste your own notes and data into the conversation so the draft stays anchored to real material.',
+      },
+      {
+        title: 'Rewrite in your own voice, then check the sources',
+        copy: 'Rewrite sentences until you would say them aloud. For every citation the draft suggests, open the source, confirm the claim, and add the details yourself. Remove anything you cannot verify, including an example that sounds plausible but did not happen.',
+      },
+      {
+        title: 'Test the section against your data and your defence',
+        copy: 'Compare every number, table and quotation with your own records. Then explain the section aloud without reading it. If you cannot, rewrite it. Keep the version you can defend and export that one for your supervisor.',
+      },
+    ],
+    promptsEyebrow: 'Prompts',
+    promptsTitle: 'Prompts that keep the sources and the data yours',
+    prompts: [
+      'Outline Chapter 2 themes for this topic, using these five papers I have read',
+      'Turn my supervisor’s comment into three questions I should answer in Chapter 3',
+      'Rewrite this paragraph in my own words without adding any new claims',
+      'Check whether this paragraph matches the aim and objectives I have provided',
+      'Explain this statistical test simply so I can describe it in my own method section',
+      'List the sections my department expects in a proposal, then I will fill each one',
     ],
     related: [
+      { label: 'How to write a final year project', to: '/blog/how-to-write-a-final-year-project' },
+      { label: 'APA referencing guide', to: '/blog/apa-referencing-final-year-project' },
+      { label: 'How to defend your project', to: '/blog/how-to-defend-your-final-year-project' },
       { label: 'About', to: '/about' },
-      { label: 'APA referencing', to: '/features/apa-referencing' },
       { label: 'Privacy policy', to: '/privacy-policy' },
     ],
     ctaTitle: 'Draft with the standard in view.',

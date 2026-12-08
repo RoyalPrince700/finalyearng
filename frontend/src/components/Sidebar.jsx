@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
+import { useNotify } from '../context/NotificationContext';
 import {
   LuSettings,
   LuLogOut,
@@ -18,7 +19,7 @@ import { conversationAPI } from '../api/api';
 import { BrandLogo, BrandMark } from './brand/Logo';
 import SocialMediaLinks from './SocialMediaLinks';
 import ProjectInfoModal from './ProjectInfoModal';
-import { needsEmailConfirmation, needsProfileSetup } from '../utils/profile';
+import { isPlaceholderProfileValue, needsEmailConfirmation, needsProfileSetup } from '../utils/profile';
 import {
   acknowledgeProjectInfoReturn,
   dismissProjectInfoPrompt,
@@ -31,6 +32,7 @@ import { openFyn } from '../utils/fyn';
 const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) => {
   const { user, logout } = useAuth();
   const { openSignIn } = useSignInPrompt();
+  const notify = useNotify();
   const navigate = useNavigate();
   const [conversations, setConversations] = useState([]);
   const [loadingConversations, setLoadingConversations] = useState(false);
@@ -72,7 +74,9 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
         .join('')
         .slice(0, 2)
         .toUpperCase()
-    : 'U';
+    : user?.email
+      ? user.email.charAt(0).toUpperCase()
+      : 'U';
 
   const loadConversations = async () => {
     try {
@@ -97,7 +101,8 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
       setProjectInfoOpen(true);
       return;
     }
-    if (needsProfileSetup(user) && !projectInfoPromptDismissed()) {
+    // Wait for email confirmation first, so the two dialogs never stack.
+    if (needsProfileSetup(user) && !needsEmailConfirmation(user) && !projectInfoPromptDismissed()) {
       setProjectInfoOpen(true);
     }
   }, [user]);
@@ -141,7 +146,16 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
     event.stopPropagation();
 
     const currentTitle = conversation.title || '';
-    const newTitle = window.prompt('Rename conversation', currentTitle);
+    const newTitle = await notify.prompt(
+      'Choose a new title for this conversation.',
+      currentTitle,
+      {
+        title: 'Rename conversation',
+        inputLabel: 'Conversation title',
+        placeholder: 'Enter a title',
+        confirmText: 'Rename',
+      }
+    );
     if (!newTitle || newTitle.trim() === '' || newTitle === currentTitle) {
       setActiveConversationMenuId(null);
       return;
@@ -165,7 +179,10 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
   const handleDeleteConversation = async (event, conversationId) => {
     event.stopPropagation();
 
-    const confirmed = window.confirm('Are you sure you want to delete this conversation?');
+    const confirmed = await notify.confirm(
+      'Are you sure you want to delete this conversation?',
+      { title: 'Delete conversation', danger: true, confirmText: 'Delete' }
+    );
     if (!confirmed) return;
 
     try {
@@ -433,9 +450,9 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
               </div>
               {!collapsed && (
                 <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{user.name}</p>
+                  <p className="text-sm font-medium truncate">{user.name || user.email}</p>
                   <p className="text-xs text-neutral-500 truncate">
-                    {user.department || 'Student'}
+                    {isPlaceholderProfileValue(user.department) ? 'Student' : user.department}
                   </p>
                 </div>
               )}

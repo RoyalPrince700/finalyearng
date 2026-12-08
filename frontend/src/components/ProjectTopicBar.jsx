@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LuPenLine, LuCheck, LuX } from 'react-icons/lu';
 import { useAuth } from '../context/AuthContext';
+import { useNotify } from '../context/NotificationContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
 import { projectAPI } from '../api/api';
 import { buildGeoContext } from '../utils/geoContext';
@@ -9,6 +10,7 @@ import { needsEmailConfirmation } from '../utils/profile';
 const ProjectTopicBar = ({ className = '' }) => {
   const { user } = useAuth();
   const { openSignIn } = useSignInPrompt();
+  const notify = useNotify();
   const [projectTopic, setProjectTopic] = useState('');
   const [isEditingTopic, setIsEditingTopic] = useState(false);
   const [tempTopic, setTempTopic] = useState('');
@@ -81,7 +83,7 @@ const ProjectTopicBar = ({ className = '' }) => {
       }
     } catch (error) {
       console.error('Failed to save topic:', error);
-      alert('Failed to save topic. Please try again.');
+      notify.error('Failed to save topic. Please try again.');
     } finally {
       setIsEditingTopic(false);
     }

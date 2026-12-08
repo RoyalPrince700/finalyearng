@@ -15,6 +15,17 @@ const { sanitizeGeoContext } = require('../utils/geoContext');
 
 const CONFIRM_EMAIL_TTL_MS = 24 * 60 * 60 * 1000;
 const RESET_PASSWORD_TTL_MS = 60 * 60 * 1000;
+const ACADEMIC_FALLBACK = 'Not provided';
+
+/** Blank or placeholder academic details stay skippable; keep a readable fallback. */
+const cleanAcademicValue = (value, max = 160) => {
+  const text = String(value || '').trim().slice(0, max);
+  const normalized = text.toLowerCase();
+  if (!text || normalized === 'not provided' || normalized === 'not specified' || normalized === 'not set') {
+    return ACADEMIC_FALLBACK;
+  }
+  return text;
+};
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -35,14 +46,29 @@ const generateToken = (id) => {
 // @access  Public
 const register = async (req, res) => {
   try {
-    const { name, email, password, department, university, faculty } = req.body;
+    // Signup asks for email and password only. The name, university, faculty
+    // and department are collected later in the Project info dialog.
+    const name = String(req.body.name || '').trim().slice(0, 120);
+    const { email, password } = req.body;
     const projectTopic = String(req.body.projectTopic || '').trim().slice(0, 200);
+    // University, faculty and department are optional so students can skip and
+    // finish them later from Project info.
+    const university = cleanAcademicValue(req.body.university);
+    const faculty = cleanAcademicValue(req.body.faculty);
+    const department = cleanAcademicValue(req.body.department);
 
     // Validation
-    if (!name || !email || !password || !department || !university || !faculty) {
+    if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide all required fields'
+        message: 'Please provide your email and password'
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters'
       });
     }
 
@@ -93,7 +119,9 @@ const register = async (req, res) => {
       }
     }
 
-    const confirmUrl = `${mailConfig.actionUrl}/confirm-email?token=${confirmToken}`;
+    // `email_confirmed=1` and `signup_method` travel with the link so the
+    // confirmation page can report the conversion to the pixel and analytics.
+    const confirmUrl = `${mailConfig.actionUrl}/confirm-email?token=${confirmToken}&email_confirmed=1&signup_method=email`;
 
     try {
       await sendConfirmEmail({ name: user.name, email: user.email, confirmUrl });
@@ -253,6 +281,9 @@ const googleLogin = async (req, res) => {
     }
 
     let user = await User.findOne({ email: googleUser.email });
+    // Only a brand-new Google account needs the welcome email and the signup
+    // conversion event; returning users must not be counted again.
+    const isNewUser = !user;
 
     if (user) {
       user.googleId = user.googleId || googleUser.sub;
@@ -289,7 +320,8 @@ const googleLogin = async (req, res) => {
       message: 'Google login successful',
       data: {
         user,
-        token
+        token,
+        isNewUser
       }
     });
   } catch (error) {
@@ -427,30 +459,38 @@ const deleteUser = async (req, res) => {
 // @access  Private
 const updateProfile = async (req, res) => {
   try {
-    const { name, department, faculty, university, supervisorName } = req.body;
+    const { name } = req.body;
     const isPlaceholder = (value) => {
       const normalized = String(value || '').trim().toLowerCase();
       return !normalized || normalized === 'not provided' || normalized === 'not specified';
     };
 
-    // Validation
-    if (isPlaceholder(name) || isPlaceholder(department) || isPlaceholder(faculty) || isPlaceholder(university)) {
+    // Only the name is required. University, faculty and department stay
+    // optional so a student can skip them from signup or Project info.
+    if (isPlaceholder(name)) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide your name, university, faculty and department'
+        message: 'Please provide your name'
       });
     }
 
     // Build update object
     const updateFields = {
-      name: name.trim(),
-      department: department.trim(),
-      faculty: faculty.trim(),
-      university: university.trim()
+      name: name.trim()
     };
 
-    if (supervisorName !== undefined) {
-      updateFields.supervisorName = String(supervisorName || '').trim().slice(0, 120);
+    if (req.body.university !== undefined) {
+      updateFields.university = cleanAcademicValue(req.body.university);
+    }
+    if (req.body.faculty !== undefined) {
+      updateFields.faculty = cleanAcademicValue(req.body.faculty);
+    }
+    if (req.body.department !== undefined) {
+      updateFields.department = cleanAcademicValue(req.body.department);
+    }
+
+    if (req.body.supervisorName !== undefined) {
+      updateFields.supervisorName = String(req.body.supervisorName || '').trim().slice(0, 120);
     }
 
     // Update user
@@ -711,7 +751,9 @@ const resendConfirmEmail = async (req, res) => {
     }
 
     const { token: confirmToken, hashed } = issueEmailToken();
-    const confirmUrl = `${mailConfig.actionUrl}/confirm-email?token=${confirmToken}`;
+    // `email_confirmed=1` and `signup_method` travel with the link so the
+    // confirmation page can report the conversion to the pixel and analytics.
+    const confirmUrl = `${mailConfig.actionUrl}/confirm-email?token=${confirmToken}&email_confirmed=1&signup_method=email`;
 
     try {
       await sendConfirmEmail({ name: user.name, email: user.email, confirmUrl });
@@ -777,15 +819,25 @@ const confirmEmail = async (req, res) => {
     user.emailConfirmExpire = undefined;
     await user.save();
 
-    try {
-      await sendWelcomeEmail({ name: user.name, email: user.email });
-    } catch (mailError) {
-      console.error('Welcome email error:', mailError.response || mailError.message);
-    }
+    // The link is a single-use, 24-hour credential that was only ever sent to
+    // this address, so confirming also signs the student in. That is what lets
+    // a link opened on a phone (or a signed-out browser) go straight to chat
+    // instead of leaving them on the confirmation page.
+    const sessionToken = generateToken(user._id);
 
     res.json({
       success: true,
-      message: 'Email confirmed. You can use FinalYearNG now.'
+      message: 'Email confirmed. You can use FinalYearNG now.',
+      data: {
+        user,
+        token: sessionToken
+      }
+    });
+
+    // Sent after the response: SMTP delivery can take seconds, and the student
+    // is waiting on the redirect, not on this email.
+    sendWelcomeEmail({ name: user.name, email: user.email }).catch((mailError) => {
+      console.error('Welcome email error:', mailError.response || mailError.message);
     });
   } catch (error) {
     console.error('Confirm email error:', error);

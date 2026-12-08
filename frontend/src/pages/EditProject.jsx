@@ -12,6 +12,7 @@ import {
 import ChatUI from '../components/ChatUI';
 import { aiAPI, projectAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
+import { useNotify } from '../context/NotificationContext';
 import { noteQuestionnaireFromChapter } from '../utils/chapterFlow';
 import {
   MAX_CHAPTER_CHARS,
@@ -220,6 +221,7 @@ const firstSavedPageKey = (project) =>
 
 const EditProject = () => {
   const { user } = useAuth();
+  const notify = useNotify();
   const navigate = useNavigate();
   const location = useLocation();
   const { chapterNumber: chapterParam, pageKey: pageParam } = useParams();
@@ -1122,13 +1124,14 @@ const EditProject = () => {
   };
 
   // The toolbar button is easy to hit, so ask before replacing page text.
-  const requestRegenerate = (key) => {
+  const requestRegenerate = async (key) => {
     const label = PRELIMINARY_BY_KEY[key]?.label || 'this page';
     const hasText = String(draftForPage(key) || '').trim().length >= MIN_PAGE_CHARS;
     if (hasText) {
-      const confirmed = window.confirm
-        ? window.confirm(`Regenerate the ${label}? Your current text for this page will be replaced.`)
-        : true;
+      const confirmed = await notify.confirm(
+        `Regenerate the ${label}? Your current text for this page will be replaced.`,
+        { title: `Regenerate ${label}`, confirmText: 'Regenerate' }
+      );
       if (!confirmed) return;
     }
     regeneratePage(key);

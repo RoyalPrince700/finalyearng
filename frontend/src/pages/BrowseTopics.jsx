@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { LuChevronDown, LuMessageSquare, LuSearch } from 'react-icons/lu';
+import { LuChevronDown, LuChevronLeft, LuChevronRight, LuMessageSquare, LuSearch } from 'react-icons/lu';
 import JsonLd from '../components/JsonLd';
 import MarketingPageShell from '../components/MarketingPageShell';
 import TopicFilterBar from '../components/TopicFilterBar';
@@ -84,18 +84,22 @@ const Breadcrumbs = ({ crumbs }) => (
   </nav>
 );
 
+const fieldChipClass = (active) =>
+  `inline-flex shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+    active
+      ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
+      : 'border border-neutral-400/50 text-neutral-700 hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white'
+  }`;
+
 const FieldNav = ({ activeSlug }) => (
-  <nav aria-label="Fields">
-    <ul className="flex flex-wrap gap-2">
-      <li>
+  <nav aria-label="Fields" className="min-w-0">
+    {/* One scrollable row on phones, wrapping into pills from sm upwards. */}
+    <ul className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+      <li className="shrink-0">
         <Link
           to={TOPIC_INDEX_PATH}
           aria-current={activeSlug ? undefined : 'page'}
-          className={`inline-flex rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-            activeSlug
-              ? 'border border-neutral-400/50 text-neutral-700 hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white'
-              : 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
-          }`}
+          className={fieldChipClass(!activeSlug)}
         >
           All topics
         </Link>
@@ -103,15 +107,11 @@ const FieldNav = ({ activeSlug }) => (
       {TOPIC_FIELDS.map((field) => {
         const active = field.slug === activeSlug;
         return (
-          <li key={field.slug}>
+          <li key={field.slug} className="shrink-0">
             <Link
               to={fieldPath(field)}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
-                  : 'border border-neutral-400/50 text-neutral-700 hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white'
-              }`}
+              className={fieldChipClass(active)}
             >
               {field.name}
             </Link>
@@ -131,7 +131,7 @@ export const TopicCard = ({ topic, heading = 'h3' }) => {
   const departmentRecord = getDepartmentByName(topic.department);
 
   return (
-    <article className="flex h-full flex-col rounded-3xl border border-neutral-400/50 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-950">
+    <article className="flex h-full flex-col rounded-2xl border border-neutral-400/50 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950 sm:rounded-3xl sm:p-5">
       <p className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">{topic.faculty}</p>
       {departmentRecord ? (
         <Link to={departmentPath(departmentRecord)} className="mt-1 text-sm font-medium text-neutral-950 hover:underline dark:text-white">
@@ -140,8 +140,8 @@ export const TopicCard = ({ topic, heading = 'h3' }) => {
       ) : (
         <p className="mt-1 text-sm font-medium text-neutral-950 dark:text-white">{topic.department}</p>
       )}
-      <Heading className="mt-3 text-lg font-medium tracking-tight text-neutral-950 dark:text-white">
-        <Link to={topicPath(topic)} className="transition-colors hover:text-neutral-600 dark:hover:text-neutral-300">
+      <Heading className="mt-3 text-base font-medium leading-6 tracking-tight text-neutral-950 dark:text-white sm:text-lg">
+        <Link to={topicPath(topic)} className="break-words transition-colors hover:text-neutral-600 dark:hover:text-neutral-300">
           {topic.title}
         </Link>
       </Heading>
@@ -156,12 +156,12 @@ export const TopicCard = ({ topic, heading = 'h3' }) => {
           </ul>
         </div>
       )}
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-neutral-300 px-4 text-sm font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-neutral-300 px-3 text-sm font-medium text-neutral-950 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:border-white dark:hover:bg-neutral-900 sm:px-4"
         >
           Summary
           <LuChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
@@ -169,9 +169,9 @@ export const TopicCard = ({ topic, heading = 'h3' }) => {
         <button
           type="button"
           onClick={() => openChatWithPrompt(navigate, topicPrompt(topic), isAuthenticated)}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-3 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 sm:px-4"
         >
-          <LuMessageSquare className="h-4 w-4" aria-hidden />
+          <LuMessageSquare className="h-4 w-4 shrink-0" aria-hidden />
           Start in chat
         </button>
       </div>
@@ -180,7 +180,7 @@ export const TopicCard = ({ topic, heading = 'h3' }) => {
 };
 
 const pageLinkClass = (current) =>
-  `inline-flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-sm font-medium ${
+  `inline-flex h-10 min-w-[2.5rem] items-center justify-center rounded-full px-2.5 text-sm font-medium sm:px-3 ${
     current
       ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
       : 'border border-neutral-400/50 text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white'
@@ -205,47 +205,147 @@ const visiblePages = (page, totalPages) => {
   return [...pages].filter((number) => number >= 1 && number <= totalPages).sort((a, b) => a - b);
 };
 
+const pickerSelectClass =
+  'h-12 w-full rounded-full border border-neutral-400/50 bg-white px-4 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950 dark:text-white dark:focus:border-white disabled:cursor-not-allowed disabled:opacity-60';
+const pickerLabelClass = 'mb-1.5 block text-xs font-medium text-neutral-500 dark:text-neutral-400';
+
+/**
+ * Keeps the 90-odd departments out of the page body: the student picks a
+ * field first, then a department inside that field, and lands on its page.
+ */
+const DepartmentPicker = () => {
+  const navigate = useNavigate();
+  const [fieldSlug, setFieldSlug] = useState('');
+  const fields = useMemo(
+    () => TOPIC_FIELDS.filter((item) => departmentsInField(item.slug).length > 0),
+    [],
+  );
+  const departments = fieldSlug ? departmentsInField(fieldSlug) : [];
+
+  return (
+    <div className="mt-6 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="w-full sm:max-w-xs">
+        <label htmlFor="department-field" className={pickerLabelClass}>
+          Field
+        </label>
+        <select
+          id="department-field"
+          value={fieldSlug}
+          onChange={(event) => setFieldSlug(event.target.value)}
+          className={pickerSelectClass}
+        >
+          <option value="">Choose a field</option>
+          {fields.map((item) => (
+            <option key={item.slug} value={item.slug}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="w-full sm:max-w-xs">
+        <label htmlFor="department-pick" className={pickerLabelClass}>
+          Department
+        </label>
+        <select
+          id="department-pick"
+          value=""
+          disabled={!fieldSlug}
+          onChange={(event) => {
+            const record = departments.find((item) => item.slug === event.target.value);
+            if (record) navigate(departmentPath(record));
+          }}
+          className={pickerSelectClass}
+        >
+          <option value="">{fieldSlug ? 'Choose a department' : 'Choose a field first'}</option>
+          {departments.map((department) => (
+            <option key={department.slug} value={department.slug}>
+              {department.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+};
+
 const Pager = ({ field, view }) => {
   if (view.totalPages < 2) return null;
   const pages = visiblePages(view.page, view.totalPages);
   const edgeClass =
-    'inline-flex h-10 items-center justify-center rounded-full border border-neutral-400/50 px-4 text-sm font-medium text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white';
+    'inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full border border-neutral-400/50 px-3 text-sm font-medium text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white sm:px-4';
+  const edgeDisabledClass =
+    'inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full border border-neutral-400/30 px-3 text-sm font-medium text-neutral-400 dark:border-neutral-800 dark:text-neutral-600 sm:px-4';
+  const hasPrevious = view.page > 1;
+  const hasNext = view.page < view.totalPages;
+
   return (
-    <nav aria-label="Pagination" className="mt-10 flex flex-wrap items-center gap-2">
-      {view.page > 1 ? (
-        <Link to={pageHref(field, view.page - 1, view.state)} rel="prev" className={edgeClass}>
-          Previous
-        </Link>
-      ) : (
-        <span className="inline-flex h-10 items-center px-4 text-sm text-neutral-400 dark:text-neutral-600">Previous</span>
-      )}
-      {pages.map((page, index) => {
-        const previous = pages[index - 1];
-        const current = page === view.page;
-        return (
-          <span key={page} className="inline-flex items-center gap-2">
-            {previous && page - previous > 1 && (
-              <span aria-hidden="true" className="px-1 text-neutral-400">
-                …
-              </span>
-            )}
-            <Link
-              to={pageHref(field, page, view.state)}
-              aria-current={current ? 'page' : undefined}
-              className={pageLinkClass(current)}
-            >
-              {page}
-            </Link>
+    <nav aria-label="Pagination" className="mt-10">
+      {/* Phones: one compact row so the pager never wraps into a block of numbers. */}
+      <div className="flex items-center justify-between gap-2 sm:hidden">
+        {hasPrevious ? (
+          <Link to={pageHref(field, view.page - 1, view.state)} rel="prev" className={edgeClass} aria-label="Previous page">
+            <LuChevronLeft className="h-4 w-4" aria-hidden />
+            Previous
+          </Link>
+        ) : (
+          <span className={edgeDisabledClass} aria-hidden="true">
+            <LuChevronLeft className="h-4 w-4" />
+            Previous
           </span>
-        );
-      })}
-      {view.page < view.totalPages ? (
-        <Link to={pageHref(field, view.page + 1, view.state)} rel="next" className={edgeClass}>
-          Next
-        </Link>
-      ) : (
-        <span className="inline-flex h-10 items-center px-4 text-sm text-neutral-400 dark:text-neutral-600">Next</span>
-      )}
+        )}
+        <p className="text-sm font-medium text-neutral-600 dark:text-neutral-300" aria-current="page">
+          Page {view.page} of {view.totalPages}
+        </p>
+        {hasNext ? (
+          <Link to={pageHref(field, view.page + 1, view.state)} rel="next" className={edgeClass} aria-label="Next page">
+            Next
+            <LuChevronRight className="h-4 w-4" aria-hidden />
+          </Link>
+        ) : (
+          <span className={edgeDisabledClass} aria-hidden="true">
+            Next
+            <LuChevronRight className="h-4 w-4" />
+          </span>
+        )}
+      </div>
+
+      {/* Tablet and up: numbered pager. */}
+      <div className="hidden flex-wrap items-center gap-2 sm:flex">
+        {hasPrevious ? (
+          <Link to={pageHref(field, view.page - 1, view.state)} rel="prev" className={edgeClass}>
+            Previous
+          </Link>
+        ) : (
+          <span className={edgeDisabledClass}>Previous</span>
+        )}
+        {pages.map((page, index) => {
+          const previous = pages[index - 1];
+          const current = page === view.page;
+          return (
+            <span key={page} className="inline-flex items-center gap-2">
+              {previous && page - previous > 1 && (
+                <span aria-hidden="true" className="px-1 text-neutral-400">
+                  …
+                </span>
+              )}
+              <Link
+                to={pageHref(field, page, view.state)}
+                aria-current={current ? 'page' : undefined}
+                className={pageLinkClass(current)}
+              >
+                {page}
+              </Link>
+            </span>
+          );
+        })}
+        {hasNext ? (
+          <Link to={pageHref(field, view.page + 1, view.state)} rel="next" className={edgeClass}>
+            Next
+          </Link>
+        ) : (
+          <span className={edgeDisabledClass}>Next</span>
+        )}
+      </div>
     </nav>
   );
 };
@@ -266,6 +366,13 @@ const BrowseTopics = () => {
   );
 
   const departments = useMemo(() => getDepartments(field?.slug), [field]);
+  const departmentGroups = useMemo(() => {
+    const names = new Set(departments);
+    return TOPIC_FIELDS.map((item) => ({
+      field: item,
+      names: getDepartments(item.slug).filter((name) => names.has(name)),
+    })).filter((group) => group.names.length > 0);
+  }, [departments]);
 
   const schema = useMemo(() => {
     if (!view || view.state.filtered) return null;
@@ -282,7 +389,10 @@ const BrowseTopics = () => {
       skipScroll.current = false;
       return;
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // The marketing shell owns the scroll, so window.scrollTo() does nothing here.
+    const scroller = document.getElementById('marketing-scroll');
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [view?.page, fieldSlug]);
 
   if (fieldSlug && !field) return <CatalogueMissing />;
@@ -331,13 +441,17 @@ const BrowseTopics = () => {
         onFocus={filters.setFocus}
         onSubmit={filters.onSubmit}
         onPreset={filters.onPreset}
-        onAnotherSet={filters.onAnotherSet}
         notice={returning ? 'Choose a topic and it goes back into your project info form.' : ''}
         onNoticeBack={returning ? backToProjectInfo : undefined}
       />
-      <div id="topic-directory" className="sticky top-[4.5rem] z-30 border-b border-neutral-400/40 bg-white/95 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
+      {/* Phones: the bar scrolls away with the page. Sticking a 400px-tall filter
+          block to the top of a 844px viewport covers the topic list it filters. */}
+      <div
+        id="topic-directory"
+        className="z-30 border-b border-neutral-400/40 bg-white/95 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95 md:sticky md:top-[4.5rem]"
+      >
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             {field ? (
               <h1 className="text-lg font-medium tracking-tight text-neutral-950 dark:text-white sm:text-xl">
                 {`${field.name} final year project topics`}
@@ -387,10 +501,14 @@ const BrowseTopics = () => {
               className="h-12 w-full rounded-full border border-neutral-400/50 bg-white px-4 text-sm text-neutral-950 sm:w-64 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
             >
               <option value="">All departments</option>
-              {departments.map((department) => (
-                <option key={department} value={department}>
-                  {department}
-                </option>
+              {departmentGroups.map((group) => (
+                <optgroup key={group.field.slug} label={group.field.name}>
+                  {group.names.map((department) => (
+                    <option key={department} value={department}>
+                      {department}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </form>
@@ -492,29 +610,7 @@ const BrowseTopics = () => {
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-neutral-600 dark:text-neutral-400">
                   Most searches name a department: final year project topics for computer science students, or biochemistry project topics in Nigeria.
                 </p>
-                <div className="mt-6 space-y-6">
-                  {TOPIC_FIELDS.map((item) => {
-                    const list = departmentsInField(item.slug);
-                    if (!list.length) return null;
-                    return (
-                      <div key={item.slug}>
-                        <h3 className="text-sm font-medium text-neutral-950 dark:text-white">{item.name}</h3>
-                        <ul className="mt-2 flex flex-wrap gap-2">
-                          {list.map((department) => (
-                            <li key={department.slug}>
-                              <Link
-                                to={department.path}
-                                className="inline-flex rounded-full border border-neutral-400/50 px-3 py-1.5 text-sm text-neutral-800 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white"
-                              >
-                                {department.name}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    );
-                  })}
-                </div>
+                <DepartmentPicker />
               </div>
             </div>
           )}
@@ -552,9 +648,9 @@ const BrowseTopics = () => {
           )}
 
           {view.total > 0 && (
-            <div id="topic-results">
+            <div id="topic-results" className="scroll-mt-20 sm:scroll-mt-28">
               <h2 className="text-xl font-medium tracking-tight text-neutral-950 dark:text-white">{listHeading}</h2>
-              <ul className="mt-4 grid gap-4 md:grid-cols-2">
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
                 {view.topics.map((topic) => (
                   <li key={topic.slug}>
                     <TopicCard topic={topic} />

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { conversationAPI } from '../api/api';
+import { useNotify } from '../context/NotificationContext';
 import { titleCaseWords } from '../utils/titleCase';
 
 const ConversationSidebar = ({
@@ -9,6 +10,7 @@ const ConversationSidebar = ({
   isOpen = true,
   onToggle
 }) => {
+  const notify = useNotify();
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -59,7 +61,11 @@ const ConversationSidebar = ({
   const handleDeleteConversation = async (conversationId, event) => {
     event.stopPropagation();
 
-    if (!confirm('Are you sure you want to delete this conversation?')) {
+    const confirmed = await notify.confirm(
+      'Are you sure you want to delete this conversation?',
+      { title: 'Delete conversation', danger: true, confirmText: 'Delete' }
+    );
+    if (!confirmed) {
       return;
     }
 

@@ -7,11 +7,13 @@ export const isPlaceholderProfileValue = (value) =>
 export const needsEmailConfirmation = (user) =>
   Boolean(user) && user.authProvider !== 'google' && user.emailVerified !== true;
 
-/** Google accounts are created before university, faculty and department are known. */
+/** Accounts start with only an email and password, so the Project info dialog
+ *  asks for the name, university, faculty and department on the first chat. */
 export const needsProfileSetup = (user) => {
-  if (!user || user.authProvider !== 'google') return false;
+  if (!user) return false;
 
   return (
+    isPlaceholderProfileValue(user.name) ||
     isPlaceholderProfileValue(user.university) ||
     isPlaceholderProfileValue(user.faculty) ||
     isPlaceholderProfileValue(user.department)

@@ -67,7 +67,7 @@ export const AuthProvider = ({ children }) => {
   const googleLogin = async (code) => {
     try {
       const response = await api.post('/auth/google', { code });
-      const { user, token } = response.data.data;
+      const { user, token, isNewUser } = response.data.data;
 
       // Store token and set user
       localStorage.setItem('token', token);
@@ -76,7 +76,7 @@ export const AuthProvider = ({ children }) => {
       setUser(user);
       setToken(token);
 
-      return { success: true, user };
+      return { success: true, user, isNewUser: Boolean(isNewUser) };
     } catch (error) {
       return {
         success: false,
@@ -112,6 +112,15 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     setToken(null);
   };
+
+  /** Replaces the stored session. Used when the confirmation link signs a
+   *  student in on a browser that had no session yet. */
+  const adoptSession = useCallback((nextUser, nextToken) => {
+    localStorage.setItem('token', nextToken);
+    api.defaults.headers.common['Authorization'] = `Bearer ${nextToken}`;
+    setUser(nextUser);
+    setToken(nextToken);
+  }, []);
 
   const updateUser = (userData) => {
     setUser(prevUser => ({ ...prevUser, ...userData }));
@@ -203,6 +212,7 @@ export const AuthProvider = ({ children }) => {
     googleLogin,
     register,
     logout,
+    adoptSession,
     updateUser,
     refreshUser,
     resendConfirmEmail,

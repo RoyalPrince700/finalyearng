@@ -1,0 +1,24 @@
+---
+description: Email input placeholders must stay generic — never use @university.edu.ng or any specific domain
+alwaysApply: true
+---
+
+# Email Placeholders
+
+Never use `you@university.edu.ng` (or any other hard-coded email domain/sample address) in email input placeholders, form fields, mock data, or docs in this project.
+
+## Rule
+
+Use the plain word `Email` as the placeholder whenever a generic email hint is needed.
+
+```jsx
+// ❌ BAD
+<AuthInput id="email" type="email" placeholder="you@university.edu.ng" />
+
+// ✅ GOOD
+<AuthInput id="email" type="email" placeholder="Email" />
+```
+
+- This applies now and in all future code in this project.
+- Do not reintroduce `.edu.ng`, `@university`, `@example.com`, `you@`, or similar domain-specific placeholders.
+- Real email domains are only acceptable in actual data (e.g. a user's stored email, seed records), never in placeholders or UI hints.

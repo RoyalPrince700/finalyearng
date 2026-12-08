@@ -114,9 +114,5 @@ export const useTopicFilters = (resolved) => {
       setFormError('');
       go({ ...preset, focus });
     },
-    onAnotherSet: (batch) => {
-      if (!requireSelection()) return;
-      go({ university, faculty, department, focus }, batch + 1);
-    },
   };
 };

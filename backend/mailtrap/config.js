@@ -102,6 +102,11 @@ const getTransporter = () => {
         user: mailConfig.user,
         pass: mailConfig.pass,
       },
+      // Without these a slow or unreachable SMTP host holds the request open
+      // until the OS gives up, which stalls signup and confirmation.
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
   }
 

@@ -28,7 +28,7 @@ const crumbLinkClass =
   'text-neutral-500 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white';
 
 const TopicCard = ({ topic, onCopy, copied, onChat, onUse }) => (
-  <article className="flex flex-col rounded-3xl border border-neutral-400/50 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950">
+  <article className="flex flex-col rounded-2xl border border-neutral-400/50 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-950 sm:rounded-3xl sm:p-6">
     <div className="flex flex-wrap gap-2">
       {topic.locationSpecific && (
         <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
@@ -37,7 +37,7 @@ const TopicCard = ({ topic, onCopy, copied, onChat, onUse }) => (
         </span>
       )}
     </div>
-    <h2 className="mt-3 text-lg font-medium leading-7 tracking-tight text-neutral-950 dark:text-white">{topic.title}</h2>
+    <h2 className="mt-3 break-words text-lg font-medium leading-7 tracking-tight text-neutral-950 dark:text-white">{topic.title}</h2>
     <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-300">{topic.summary || topic.description}</p>
     {topic.keywords?.length > 0 && (
       <p className="mt-3 text-xs leading-5 text-neutral-500 dark:text-neutral-400">{topic.keywords.join(' · ')}</p>
@@ -47,7 +47,7 @@ const TopicCard = ({ topic, onCopy, copied, onChat, onUse }) => (
         <button
           type="button"
           onClick={() => onUse(topic)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+          className="inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
         >
           Use this topic
         </button>
@@ -55,7 +55,7 @@ const TopicCard = ({ topic, onCopy, copied, onChat, onUse }) => (
       <button
         type="button"
         onClick={() => onCopy(topic)}
-        className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 px-3.5 py-1.5 text-sm text-neutral-800 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:border-white dark:hover:bg-neutral-900"
+        className="inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full border border-neutral-300 px-3.5 py-2 text-sm text-neutral-800 transition-colors hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:border-white dark:hover:bg-neutral-900"
       >
         {copied ? <LuCheck className="h-3.5 w-3.5" aria-hidden /> : <LuCopy className="h-3.5 w-3.5" aria-hidden />}
         {copied ? 'Copied' : 'Copy title'}
@@ -63,7 +63,7 @@ const TopicCard = ({ topic, onCopy, copied, onChat, onUse }) => (
       <button
         type="button"
         onClick={() => onChat(topic)}
-        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+        className={`inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
           onUse
             ? 'border border-neutral-300 text-neutral-800 hover:border-neutral-950 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:border-white dark:hover:bg-neutral-900'
             : 'bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200'
@@ -214,7 +214,6 @@ const GeneratedTopics = () => {
         heading="p"
         title="Project topics"
         description="What topics do you need?"
-        batch={batch}
         university={filters.university}
         faculty={filters.faculty}
         department={filters.department}
@@ -226,12 +225,11 @@ const GeneratedTopics = () => {
         onFocus={filters.setFocus}
         onSubmit={filters.onSubmit}
         onPreset={filters.onPreset}
-        onAnotherSet={filters.onAnotherSet}
         notice={returning ? 'Choose a topic and it goes back into your project info form.' : ''}
         onNoticeBack={returning ? backToProjectInfo : undefined}
       />
       {formMatches && (
-        <section ref={resultsRef} className="scroll-mt-24 px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
+        <section ref={resultsRef} className="scroll-mt-24 px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8 lg:pb-28">
           <div className="mx-auto max-w-7xl">
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -313,22 +311,27 @@ const GeneratedTopics = () => {
                 <p className="mt-3 text-base leading-7 text-neutral-600 dark:text-neutral-300">
                   These titles are already in the catalogue. Each one has its own page.
                 </p>
-                <ul className="mt-4 space-y-3">
+                <ul className="mt-4 divide-y divide-neutral-400/40 dark:divide-neutral-800">
                   {written.map((topic) => (
-                    <li key={topic.slug}>
-                      <Link to={topicPath(topic)} className="font-medium text-neutral-950 hover:underline dark:text-white">
-                        {topic.title}
-                      </Link>
-                      {returning ? (
-                        <button
-                          type="button"
-                          onClick={() => useTopic(topic)}
-                          className="ml-3 text-sm font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 dark:text-white dark:decoration-neutral-600"
+                    <li key={topic.slug} className="py-4 first:pt-0 last:pb-0">
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <Link
+                          to={topicPath(topic)}
+                          className="break-words text-base font-medium text-neutral-950 hover:underline dark:text-white"
                         >
-                          Use this topic
-                        </button>
-                      ) : null}
-                      <p className="text-sm leading-6 text-neutral-600 dark:text-neutral-400">{topic.summary}</p>
+                          {topic.title}
+                        </Link>
+                        {returning ? (
+                          <button
+                            type="button"
+                            onClick={() => useTopic(topic)}
+                            className="inline-flex min-h-[2rem] items-center text-sm font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 dark:text-white dark:decoration-neutral-600"
+                          >
+                            Use this topic
+                          </button>
+                        ) : null}
+                      </div>
+                      <p className="mt-1.5 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{topic.summary}</p>
                     </li>
                   ))}
                 </ul>

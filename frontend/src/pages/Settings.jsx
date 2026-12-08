@@ -1,16 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getUniversities, getFaculties, getDepartments } from '../constants/universities';
+import { INSTITUTIONS, facultiesFor, departmentsFor } from '../constants/topicBank/institutions';
+import { AuthCombobox } from '../components/AuthPage';
+import { isPlaceholderProfileValue } from '../utils/profile';
 import { LuSave, LuUser, LuMail, LuBuilding, LuBookOpen, LuGraduationCap, LuTriangleAlert, LuTrash2, LuEye, LuEyeOff, LuSun, LuMoon, LuMonitor, LuX } from 'react-icons/lu';
 import { useTheme } from '../context/ThemeContext';
 import SuccessModal from '../components/SuccessModal';
 import DeleteAccountModal from '../components/DeleteAccountModal';
+import { useNotify } from '../context/NotificationContext';
+
+const UNIVERSITY_NAMES = INSTITUTIONS.map((institution) => institution.name);
+const displayAcademic = (value) => (isPlaceholderProfileValue(value) ? '' : value || '');
+
+const withCurrent = (options, current) => {
+  if (current && !options.includes(current)) return [current, ...options];
+  return options;
+};
 
 const Settings = () => {
   const navigate = useNavigate();
   const { user, updateProfile, updatePassword, deleteAccount } = useAuth();
   const { preference, setTheme } = useTheme();
+  const notify = useNotify();
   const [loading, setLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -23,9 +35,9 @@ const Settings = () => {
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    university: user?.university || '',
-    faculty: user?.faculty || '',
-    department: user?.department || ''
+    university: displayAcademic(user?.university),
+    faculty: displayAcademic(user?.faculty),
+    department: displayAcademic(user?.department)
   });
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -38,51 +50,49 @@ const Settings = () => {
     confirm: false
   });
 
-  const [availableFaculties, setAvailableFaculties] = useState([]);
-  const [availableDepartments, setAvailableDepartments] = useState([]);
-
-  // Update available faculties when university changes
-  useEffect(() => {
-    if (formData.university) {
-      const faculties = getFaculties(formData.university);
-      setAvailableFaculties(faculties);
-      // Reset faculty and department if university changes
-      if (!faculties.includes(formData.faculty)) {
-        setFormData(prev => ({ ...prev, faculty: '', department: '' }));
-        setAvailableDepartments([]);
-      }
-    } else {
-      setAvailableFaculties([]);
-      setAvailableDepartments([]);
-    }
-  }, [formData.university]);
-
-  // Update available departments when faculty changes
-  useEffect(() => {
-    if (formData.university && formData.faculty) {
-      const departments = getDepartments(formData.university, formData.faculty);
-      setAvailableDepartments(departments);
-      // Reset department if faculty changes
-      if (!departments.includes(formData.department)) {
-        setFormData(prev => ({ ...prev, department: '' }));
-      }
-    } else {
-      setAvailableDepartments([]);
-    }
-  }, [formData.faculty, formData.university]);
+  const universityOptions = useMemo(
+    () => withCurrent(UNIVERSITY_NAMES, formData.university),
+    [formData.university]
+  );
+  const facultyOptions = useMemo(
+    () => withCurrent(facultiesFor(formData.university), formData.faculty),
+    [formData.university, formData.faculty]
+  );
+  const departmentOptions = useMemo(
+    () => withCurrent(departmentsFor(formData.university, formData.faculty), formData.department),
+    [formData.university, formData.faculty, formData.department]
+  );
 
   useEffect(() => {
     setFormData({
       name: user?.name || '',
       email: user?.email || '',
-      university: user?.university || '',
-      faculty: user?.faculty || '',
-      department: user?.department || ''
+      university: displayAcademic(user?.university),
+      faculty: displayAcademic(user?.faculty),
+      department: displayAcademic(user?.department)
     });
   }, [user]);
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleUniversityChange = (value) => {
+    setFormData(prev => {
+      const nextFaculties = facultiesFor(value);
+      const faculty = nextFaculties.includes(prev.faculty) ? prev.faculty : '';
+      const nextDepartments = departmentsFor(value, faculty);
+      const department = nextDepartments.includes(prev.department) ? prev.department : '';
+      return { ...prev, university: value, faculty, department };
+    });
+  };
+
+  const handleFacultyChange = (value) => {
+    setFormData(prev => {
+      const nextDepartments = departmentsFor(prev.university, value);
+      const department = nextDepartments.includes(prev.department) ? prev.department : '';
+      return { ...prev, faculty: value, department };
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -103,8 +113,7 @@ const Settings = () => {
       });
       setIsSuccessModalOpen(true);
     } else {
-      // For now, we'll show an alert for errors. You could also add an error modal later
-      alert(result.message || 'Failed to update profile');
+      notify.error(result.message || 'Failed to update profile');
     }
 
     setLoading(false);
@@ -114,17 +123,17 @@ const Settings = () => {
     e.preventDefault();
 
     if (!passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword) {
-      alert('Please fill in all password fields');
+      notify.warning('Please fill in all password fields');
       return;
     }
 
     if (passwordData.newPassword.length < 6) {
-      alert('New password must be at least 6 characters long');
+      notify.warning('New password must be at least 6 characters long');
       return;
     }
 
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      alert('New password and confirm password do not match');
+      notify.warning('New password and confirm password do not match');
       return;
     }
 
@@ -147,7 +156,7 @@ const Settings = () => {
       });
       setIsSuccessModalOpen(true);
     } else {
-      alert(result.message || 'Failed to update password');
+      notify.error(result.message || 'Failed to update password');
     }
 
     setPasswordLoading(false);
@@ -160,16 +169,16 @@ const Settings = () => {
 
     if (result.success) {
       setIsDeleteModalOpen(false);
-      alert('Your account has been deleted successfully.');
+      notify.success('Your account has been deleted successfully.', {
+        title: 'Account deleted'
+      });
       navigate('/signin', { replace: true });
     } else {
-      alert(result.message || 'Failed to delete account');
+      notify.error(result.message || 'Failed to delete account');
     }
 
     setDeleteLoading(false);
   };
-
-  const universities = getUniversities();
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -264,80 +273,56 @@ const Settings = () => {
 
           {/* University Field */}
           <div>
-            <label htmlFor="university" className="block text-sm font-medium text-neutral-700 mb-2">
-              University *
+            <label htmlFor="university" className="mb-2 flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              <LuBuilding className="h-5 w-5 text-neutral-400" aria-hidden />
+              University (optional)
             </label>
-            <div className="relative">
-              <LuBuilding className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" />
-              <select
-                id="university"
-                value={formData.university}
-                onChange={(e) => handleInputChange('university', e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-neutral-300 rounded-3xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-colors appearance-none bg-white dark:bg-neutral-900"
-                required
-              >
-                <option value="">Select your university</option>
-                {universities.map((university) => (
-                  <option key={university} value={university}>
-                    {university}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <AuthCombobox
+              id="university"
+              value={formData.university}
+              options={universityOptions}
+              onChange={handleUniversityChange}
+              placeholder="Search or type your university"
+              allowCustom
+              customLabel="Add university"
+            />
+            <p className="mt-1 text-sm text-neutral-500">Search, type a name that is missing, or leave it blank.</p>
           </div>
 
           {/* Faculty Field */}
           <div>
-            <label htmlFor="faculty" className="block text-sm font-medium text-neutral-700 mb-2">
-              Faculty *
+            <label htmlFor="faculty" className="mb-2 flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              <LuBookOpen className="h-5 w-5 text-neutral-400" aria-hidden />
+              Faculty (optional)
             </label>
-            <div className="relative">
-              <LuBookOpen className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" />
-              <select
-                id="faculty"
-                value={formData.faculty}
-                onChange={(e) => handleInputChange('faculty', e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-neutral-300 rounded-3xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-colors appearance-none bg-white dark:bg-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
-                required
-                disabled={!formData.university}
-              >
-                <option value="">
-                  {formData.university ? 'Select your faculty' : 'Select university first'}
-                </option>
-                {availableFaculties.map((faculty) => (
-                  <option key={faculty} value={faculty}>
-                    {faculty}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <AuthCombobox
+              id="faculty"
+              value={formData.faculty}
+              options={facultyOptions}
+              onChange={handleFacultyChange}
+              placeholder={formData.university ? 'Search or type your faculty' : 'Select university first'}
+              disabled={!formData.university}
+              allowCustom
+              customLabel="Add faculty"
+            />
           </div>
 
           {/* Department Field */}
           <div>
-            <label htmlFor="department" className="block text-sm font-medium text-neutral-700 mb-2">
-              Department *
+            <label htmlFor="department" className="mb-2 flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              <LuGraduationCap className="h-5 w-5 text-neutral-400" aria-hidden />
+              Department (optional)
             </label>
-            <div className="relative">
-              <LuGraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-400" />
-              <select
-                id="department"
-                value={formData.department}
-                onChange={(e) => handleInputChange('department', e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-neutral-300 rounded-3xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-colors appearance-none bg-white dark:bg-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
-                required
-                disabled={!formData.faculty}
-              >
-                <option value="">
-                  {formData.faculty ? 'Select your department' : 'Select faculty first'}
-                </option>
-                {availableDepartments.map((department) => (
-                  <option key={department} value={department}>
-                    {department}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <AuthCombobox
+              id="department"
+              value={formData.department}
+              options={departmentOptions}
+              onChange={(next) => handleInputChange('department', next)}
+              placeholder={formData.faculty ? 'Search or type your department' : 'Select faculty first'}
+              disabled={!formData.faculty}
+              allowCustom
+              customLabel="Add department"
+            />
           </div>
 
           {/* Submit Button */}

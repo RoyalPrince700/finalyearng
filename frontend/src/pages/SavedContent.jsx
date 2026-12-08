@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { savedContentAPI } from '../api/api';
+import { useNotify } from '../context/NotificationContext';
 import { handleDownloadDocx } from '../utils/downloadUtils';
 import {
   LuFileText,
@@ -32,6 +33,7 @@ const formatSavedAt = (item) => {
 };
 
 const SavedContent = () => {
+  const notify = useNotify();
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -82,9 +84,10 @@ const SavedContent = () => {
 
   const handleDelete = async (item) => {
     const label = item.category;
-    const confirmed = window.confirm
-      ? window.confirm(`Remove the saved ${label}? This deletes the saved copy, not the chapter in your project.`)
-      : true;
+    const confirmed = await notify.confirm(
+      `Remove the saved ${label}? This deletes the saved copy, not the chapter in your project.`,
+      { title: 'Remove saved content', danger: true, confirmText: 'Remove' }
+    );
     if (!confirmed) return;
 
     try {

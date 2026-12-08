@@ -60,7 +60,7 @@ const TopicDetail = () => {
   return (
     <MarketingPageShell>
       <JsonLd id="finalyearng-topic-schema" data={schema} />
-      <article className="px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <article className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="mx-auto max-w-3xl">
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -196,7 +196,7 @@ const TopicDetail = () => {
       </article>
 
       {related.length > 0 && (
-        <section className="border-t border-neutral-400/50 px-4 py-16 dark:border-neutral-800 sm:px-6 lg:px-8">
+        <section className="border-t border-neutral-400/50 px-4 py-12 dark:border-neutral-800 sm:px-6 sm:py-16 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <h2 className="text-2xl font-medium tracking-tight text-neutral-950 dark:text-white">Related topics</h2>
             <ul className="mt-6 grid gap-4 md:grid-cols-3">

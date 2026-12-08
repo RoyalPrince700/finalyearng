@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { aiAPI, projectAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
+import { useNotify } from '../context/NotificationContext';
 import ChatUI from '../components/ChatUI';
 import { campusFor } from '../constants/topicBank/institutions';
 import { generateLocalTopics } from '../constants/topicBank/generateLocalTopics';
@@ -13,6 +14,7 @@ const TopicGenerator = () => {
   const [creatingProject, setCreatingProject] = useState(false);
   const [chatResetTrigger, setChatResetTrigger] = useState(0);
   const { user } = useAuth();
+  const notify = useNotify();
   const navigate = useNavigate();
   const location = useLocation();
   const chatInitialized = useRef(false);
@@ -101,7 +103,7 @@ Feel free to share any ideas, preferences, or constraints you have in mind, and 
       navigate(`/project/${response.data.data._id}`);
     } catch (error) {
       console.error('Failed to create project:', error);
-      alert('Failed to create project. Please try again.');
+      notify.error('Failed to create project. Please try again.');
     } finally {
       setCreatingProject(false);
     }
@@ -167,9 +169,9 @@ Feel free to share any ideas, preferences, or constraints you have in mind, and 
             <div className="grid gap-3">
               {generatedTopics.map((topic, index) => (
                 <div key={index} className="card border-l-4 border-l-primary-500 p-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-base font-semibold text-neutral-900 mb-2">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-semibold text-neutral-900 mb-2 break-words">
                         {topic.title || topic}
                       </h3>
                       {typeof topic === 'object' && (
@@ -191,7 +193,7 @@ Feel free to share any ideas, preferences, or constraints you have in mind, and 
                     </div>
                     <button
                       onClick={() => handleCreateProject(topic)}
-                      className="btn btn-primary shrink-0"
+                      className="btn btn-primary w-full shrink-0 sm:w-auto"
                       disabled={creatingProject}
                     >
                       {creatingProject ? 'Creating...' : 'Create Project'}

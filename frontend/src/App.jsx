@@ -1,10 +1,15 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import AppShell from './components/AppShell';
 import Seo from './components/Seo';
 import ConfirmEmailModal from './components/ConfirmEmailModal';
 import FynHelper from './components/FynHelper';
+import {
+  readConfirmationParams,
+  trackSignupConversion,
+  withoutConfirmationParams,
+} from './utils/tracking';
 
 const AuthenticatedLayout = lazy(() => import('./components/AuthenticatedLayout'));
 const Login = lazy(() => import('./pages/Login'));
@@ -61,6 +66,31 @@ const RouteFallback = () => {
   return <AppShell variant={pathname === '/' ? 'home' : 'route'} />;
 };
 
+/**
+ * Fires the signup conversion when a redirect carries `email_confirmed=1`,
+ * then strips the params so a refresh or a shared link cannot count twice.
+ */
+const SignupTracking = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // The confirmation page only counts once the token is verified, so it
+    // fires the event itself and then redirects with the params.
+    if (location.pathname === '/confirm-email') return;
+
+    const confirmation = readConfirmationParams(location.search);
+    if (!confirmation) return;
+
+    trackSignupConversion({ method: confirmation.method });
+
+    const { pathname, search, hash } = withoutConfirmationParams(location);
+    navigate({ pathname, search, hash }, { replace: true });
+  }, [location, navigate]);
+
+  return null;
+};
+
 const PublicHomeRoute = ({ children }) => (
   <AuthenticatedLayout>{children}</AuthenticatedLayout>
 );
@@ -87,6 +117,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <SignupTracking />
         <Seo />
         <ConfirmEmailModal />
         <FynHelper />
