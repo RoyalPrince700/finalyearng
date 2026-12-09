@@ -354,6 +354,10 @@ const projectSchema = new mongoose.Schema({
   timestamps: true
 });
 
+// The editor and the dashboard always read one student's newest project, so
+// this index keeps that lookup off a full collection scan.
+projectSchema.index({ user: 1, updatedAt: -1 });
+
 // Update lastSaved when project is modified
 projectSchema.pre('save', function(next) {
   this.lastSaved = new Date();

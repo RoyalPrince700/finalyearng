@@ -66,12 +66,20 @@ const Questionnaire = () => {
           Questions for <span className="font-medium text-neutral-800 dark:text-neutral-200">{project.topic}</span>
         </p>
         {project._id && (
-          <Link
-            to={`/project/${project._id}`}
-            className="mt-2 inline-block text-sm font-medium text-primary-700 dark:text-primary-300"
-          >
-            Open project editor
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <Link
+              to={`/project/${project._id}`}
+              className="inline-block text-sm font-medium text-primary-700 dark:text-primary-300"
+            >
+              Open project editor
+            </Link>
+            <Link
+              to="/analysis"
+              className="inline-block text-sm font-medium text-primary-700 dark:text-primary-300"
+            >
+              Open analysis
+            </Link>
+          </div>
         )}
       </div>
 

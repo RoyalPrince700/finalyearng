@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { projectAPI } from '../api/api';
+import { fetchProjectsShared, invalidateProjectCache } from '../utils/projectCache';
 import EditProjectChat from '../components/edit-project/EditProjectChat';
 import EditorGate from '../components/edit-project/EditorGate';
 import EditorPanel from '../components/edit-project/EditorPanel';
@@ -30,7 +31,13 @@ const EditProject = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { chapterNumber: chapterParam, pageKey: pageParam } = useParams();
+  // The editor owns /edit-project/*, so the chapter and page come from the
+  // path instead of route params. Reading the path keeps one mounted page for
+  // every tab.
+  const chapterMatch = location.pathname.match(/^\/edit-project\/chapter\/([^/]+)\/?$/);
+  const pageMatch = location.pathname.match(/^\/edit-project\/preliminary\/([^/]+)\/?$/);
+  const chapterParam = chapterMatch ? chapterMatch[1] : undefined;
+  const pageParam = pageMatch ? pageMatch[1] : undefined;
   const routeChapter = parseChapterParam(chapterParam);
   // /edit-project/preliminary means the preliminary editor; /edit-project/chapter
   // means the chapter editor. The path decides, so the two never collide.
@@ -135,6 +142,8 @@ const EditProject = () => {
     chapterEditor;
   const { loadPage, flushActivePage, applyImportedProject: applyImportedPages } =
     preliminaryEditor;
+  const applySyncedChapter = chapterEditor.applySyncedProject;
+  const applySyncedPage = preliminaryEditor.applySyncedProject;
 
   const activeMessages = useMemo(
     () => messagesByChapter[activeChapter] || EMPTY_MESSAGES,
@@ -149,7 +158,7 @@ const EditProject = () => {
   const topicReady = Boolean(presentValue(project?.topic) || presentValue(project?.title));
 
   const ensureProject = useCallback(async () => {
-    const response = await projectAPI.getProjects();
+    const response = await fetchProjectsShared();
     const list = response.data?.data || [];
     if (list[0]) return list[0];
 
@@ -162,6 +171,7 @@ const EditProject = () => {
       department,
       source: 'imported',
     });
+    invalidateProjectCache();
     return created.data?.data;
   }, [user]);
 
@@ -179,21 +189,11 @@ const EditProject = () => {
       .then(async (initial) => {
         if (ignore || !initial) return;
 
-        // Pull anything the student saved from the chat (or from Saved content)
-        // into this project before the editor reads it, so a chapter saved
-        // under "Saved content" opens here automatically.
-        let loaded = initial;
-        let pulledNote = '';
-        if (initial._id) {
-          try {
-            const syncResponse = await projectAPI.syncSavedContent(initial._id);
-            if (syncResponse.data?.data) loaded = syncResponse.data.data;
-            pulledNote = pulledContentNote(syncResponse.data?.pulled);
-          } catch (syncError) {
-            // The editor still works on the existing project if sync fails.
-            console.error('Failed to pull saved content into the editor:', syncError);
-          }
-        }
+        // Show the project first. Pulling text saved from the chat into it
+        // re-derives chapter summaries on the server and can take many seconds,
+        // so it runs after the editor is on screen instead of holding it behind
+        // a spinner.
+        const loaded = initial;
         if (ignore) return;
 
         setProject(loaded);
@@ -225,7 +225,25 @@ const EditProject = () => {
           // /edit-project and bad chapter numbers get a canonical per-chapter URL.
           navigate(chapterPath(start), { replace: true });
         }
-        if (pulledNote) setStatusNote(pulledNote);
+
+        // Background pull: text saved from the chat lands in the matching
+        // chapter or preliminary page without delaying the editor.
+        if (initial._id) {
+          projectAPI.syncSavedContent(initial._id)
+            .then((syncResponse) => {
+              if (ignore) return;
+              const refreshed = syncResponse.data?.data;
+              if (!refreshed) return;
+              applySyncedChapter(refreshed, loaded);
+              applySyncedPage(refreshed, loaded);
+              const pulledNote = pulledContentNote(syncResponse.data?.pulled);
+              if (pulledNote) setStatusNote(pulledNote);
+            })
+            .catch((syncError) => {
+              // The editor still works on the project already on screen.
+              console.error('Failed to pull saved content into the editor:', syncError);
+            });
+        }
       })
       .catch((loadError) => {
         console.error('Failed to open edit project:', loadError);
@@ -238,7 +256,7 @@ const EditProject = () => {
     return () => {
       ignore = true;
     };
-  }, [emailLocked, ensureProject, loadChapter, loadPage, navigate]);
+  }, [emailLocked, ensureProject, loadChapter, loadPage, navigate, applySyncedChapter, applySyncedPage]);
 
   // Move between the chapter editor and the preliminary editor, saving the
   // editor being left first.

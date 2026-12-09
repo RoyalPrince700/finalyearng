@@ -58,12 +58,13 @@ export const useGeneratedTopics = ({ university, faculty, department, focus, bat
         department,
         focus: focus || '',
         topicCount: topics.length,
+        topics: topics.map((topic) => topic.title).filter(Boolean),
         usedAiGap: focusNeedsGemini(focus, department, faculty),
       })
       .catch(() => {
         // Telemetry must not block the topic page.
       });
-  }, [enabled, university, faculty, department, focus, batch, topics.length]);
+  }, [enabled, university, faculty, department, focus, batch, topics]);
 
   useEffect(() => {
     if (!enabled) {

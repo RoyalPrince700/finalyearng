@@ -12,6 +12,8 @@ const { normalizeProjectTopic, stripInstructionLeakage } = require('./academicIn
 const {
   CHAPTER_TITLES,
   formatChapter1SummaryForPrompt,
+  buildAbstractEvidence,
+  cleanSummaryLine,
   wordList
 } = require('./chapterFlow');
 
@@ -517,10 +519,13 @@ const detailBlock = (details, geoContext) => [
 
 const chapterSummaryBlock = (project) => {
   const summaries = savedChapters(project)
+    // Chapter 1 is already in the anchor below in a cleaner form: its problem,
+    // aim, objectives, questions and scope. Repeating it only adds truncation.
+    .filter((chapter) => Number(chapter.chapterNumber) > 1)
     .map((chapter) => {
       const text = squash(chapter.summary);
       if (!text) return '';
-      return `Chapter ${chapter.chapterNumber} summary: ${text}`;
+      return `Chapter ${chapter.chapterNumber} summary: ${cleanSummaryLine(text)}`;
     })
     .filter(Boolean);
 
@@ -579,21 +584,43 @@ const buildPreliminaryPrompt = ({ key, project, user, overrides = {} }) => {
   }
 
   if (key === 'abstract') {
+    // The abstract must report five specific things. Each is supplied from the
+    // chapter that owns it, by section, so the model never has to guess or
+    // invent a sample size, an instrument, or a finding.
+    const abstractEvidence = buildAbstractEvidence(project);
+    // Chapter 1's problem, aim, objectives and questions come from the anchor;
+    // Chapters 3, 4 and 5 come from their own named sections.
+    const anchor = formatChapter1SummaryForPrompt(project?.chapter1Summary);
+    const notes = [anchor, abstractEvidence].filter(Boolean).join('\n\n');
+    const has = (number) => saved.some((chapter) => Number(chapter.chapterNumber) === number);
     return [
       ...header,
       '',
       'Abstract rules:',
       '- One paragraph of 200 to 250 words under the ABSTRACT heading.',
       '- Start with "This study assessed" or "This study investigated".',
-      '- Cover, in this order: the problem, the aim and objectives, the research design and study area, the population and sample, the instrument, the method of data analysis, the main findings, and the conclusion with one or two recommendations.',
+      '- Every abstract of this kind must contain all of the following, in this order:',
+      '  1. the problem statement (from Chapter 1),',
+      '  2. the aim and the objectives (from Chapter 1),',
+      '  3. the research design and the study area (from Chapter 3),',
+      '  4. the population and the sample (from Chapter 3),',
+      '  5. the instrument and the method of data analysis (from Chapter 3),',
+      '  6. the main findings (from Chapter 4),',
+      '  7. the conclusion and one or two recommendations (from Chapter 5).',
       '- Use only the facts supplied below. Do not invent sample sizes, percentages, statistics, or findings that are not in the notes.',
       saved.length
         ? '- The chapter notes below are the student\'s own work. Report their findings faithfully and do not contradict them.'
         : '- The chapters are not saved yet. Write the abstract from the topic and the project overview only, in general terms, without inventing numbers or findings.',
-      saved.length > 1 ? '- When Chapter 4 findings are available, state one clear finding from them.' : '',
+      has(4)
+        ? '- State at least one concrete finding from the Chapter 4 notes, keeping its exact figures where given.'
+        : '- Chapter 4 is not saved, so do not state findings or figures.',
+      has(5)
+        ? '- Close with the conclusion and recommendations from the Chapter 5 notes.'
+        : '- Chapter 5 is not saved, so write a cautious general conclusion without inventing recommendations.',
+      '- If a required element is genuinely absent from the notes below, leave it out rather than inventing it.',
       '- No citations, no reference list, and no subheadings.',
       '',
-      evidence || 'No chapter notes are available yet.'
+      notes || evidence || 'No chapter notes are available yet.'
     ].filter(Boolean).join('\n');
   }
 

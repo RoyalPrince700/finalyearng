@@ -86,7 +86,7 @@ const FeaturesIndex = () => {
             { label: 'AI chat', to: '/chat', copy: 'Ask about the project you are writing now.' },
             { label: 'Topics', to: '/topics', copy: 'Ideas filtered by department and faculty.' },
             { label: 'Dashboard', to: '/dashboard', copy: 'Write and refine chapters in one place.' },
-            { label: 'Saved content', to: '/saved-content', copy: 'Keep outlines, drafts and references.' },
+            { label: 'Project editor', to: '/edit-project', copy: 'Write chapters and preliminary pages in one place.' },
           ].map((item) => (
             <li key={item.to}>
               <Link

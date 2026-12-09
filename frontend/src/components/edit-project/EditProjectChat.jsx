@@ -1,9 +1,10 @@
 import ChatUI from '../ChatUI';
 import {
-  EDIT_HERO_CHIPS,
-  EDIT_PROMPT_EXAMPLES,
-  PRELIMINARY_HERO_CHIPS,
-  PRELIMINARY_PROMPT_EXAMPLES,
+  chapterChips,
+  chapterExample,
+  chapterPromptExamples,
+  preliminaryChips,
+  preliminaryPromptExamples,
 } from '../../constants/editProject';
 import EditorToolbar from './EditorToolbar';
 
@@ -59,6 +60,14 @@ const EditProjectChat = ({
     />
   );
 
+  // Suggestions describe the document on screen: each chapter and each
+  // preliminary page has its own set, so the chips never offer an action that
+  // belongs to another chapter or page.
+  const pageChips = preliminaryChips(activePageKey);
+  const pageExamples = preliminaryPromptExamples(activePageKey);
+  const chapterChipsForPage = chapterChips(activeChapter);
+  const chapterExamplesForPage = chapterPromptExamples(activeChapter);
+
   return (
     <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="min-h-0 flex-1">
@@ -75,9 +84,9 @@ const EditProjectChat = ({
             downloadPreliminaryPages={downloadPreliminaryPages}
             composerActions={composerActions}
             taskMode="edit"
-            promptExamples={PRELIMINARY_PROMPT_EXAMPLES}
+            promptExamples={pageExamples}
             heroTitle=""
-            heroChips={PRELIMINARY_HERO_CHIPS}
+            heroChips={pageChips}
             placeholder={`Ask to regenerate the ${activePageLabel}, or edit the text above`}
             headerTitle={`Edit ${activePageLabel}`}
             headerSubtitle={`This page edits only the ${activePageLabel}. Edits save automatically; the DOCX download includes every saved preliminary page.`}
@@ -99,10 +108,10 @@ const EditProjectChat = ({
             downloadChapterNumber={activeChapter}
             composerActions={composerActions}
             taskMode="edit"
-            promptExamples={EDIT_PROMPT_EXAMPLES}
+            promptExamples={chapterExamplesForPage}
             heroTitle=""
-            heroChips={EDIT_HERO_CHIPS}
-            placeholder={`Ask to edit Chapter ${activeChapter}, e.g. tighten the objectives`}
+            heroChips={chapterChipsForPage}
+            placeholder={`Ask to edit Chapter ${activeChapter}, e.g. ${chapterExample(activeChapter)}`}
             headerTitle={`Edit Chapter ${activeChapter}: ${activeChapterTitle}`}
             headerSubtitle={`This page edits only Chapter ${activeChapter}. Downloads here contain only this chapter.`}
             showHeader

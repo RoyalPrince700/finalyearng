@@ -2,6 +2,11 @@
 .vercel
 .output
 
+# Remotion motion-design studio (local-only tooling).
+# Kept out of the repo and out of deploys: it carries its own node_modules,
+# a ~130MB headless-Chrome cache and large render output. See remotion/README.md.
+remotion/
+
 # Dependencies
 node_modules/
 npm-debug.log*

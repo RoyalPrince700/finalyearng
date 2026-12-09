@@ -545,7 +545,7 @@ const HELP_ARTICLES = [
     title: 'Save and reuse content',
     category: 'Workspace',
     summary:
-      'Save useful AI answers and snippets to Saved Content, then reopen them whenever you need the same paragraph or reference.',
+      'Save a useful AI answer into the matching chapter or preliminary page, then keep editing it inside your project.',
     keywords: ['saved content', 'save', 'snippet', 'reuse', 'bookmark', 'clipboard'],
     questions: [
       'How do I save content?',
@@ -556,20 +556,20 @@ const HELP_ARTICLES = [
     steps: [
       {
         title: 'Save from a chat',
-        body: 'When an AI answer is useful, use its save action and give it a short title.'
+        body: 'When an AI answer is useful, use its save action and pick the chapter or preliminary page it belongs to.'
       },
       {
-        title: 'Open Saved Content',
-        body: 'Go to Saved Content in the sidebar to see everything you have saved.'
+        title: 'It opens in the editor',
+        body: 'The saved text is copied into that section of your project, so it sits with the rest of the draft instead of in a separate library.'
       },
       {
         title: 'Reuse it',
-        body: 'Open an item to read or copy it back into your project.'
+        body: 'Open the project editor to edit the text, export it, or keep building on it.'
       }
     ],
     tips: ['Save chapter drafts and references you plan to reuse in Chapter 2.'],
     links: [
-      { label: 'Open saved content', path: '/saved-content' },
+      { label: 'Open the project editor', path: '/edit-project' },
       { label: 'Open the workspace', path: '/chat' }
     ],
     relatedSlugs: ['chat-with-ai', 'download-export']

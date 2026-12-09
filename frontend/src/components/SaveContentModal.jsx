@@ -86,7 +86,7 @@ const SaveContentModal = ({ isOpen, onClose, projectId, contentToSave, prelimina
 
         <div className="p-6 overflow-y-auto flex-1">
           <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
-            Select a category to save this content to. You can view all saved content in the "Saved Content" section.
+            Select a category to save this content to. It opens in the matching chapter or preliminary page of your project.
           </p>
 
           {loading ? (

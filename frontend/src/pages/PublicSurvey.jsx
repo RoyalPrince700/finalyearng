@@ -136,45 +136,57 @@ const PublicSurvey = () => {
               Section {section}
             </h2>
             {questions.map((question) => (
-              <fieldset
+              <div
                 key={question.id}
-                className="rounded-2xl border border-neutral-200 p-3 dark:border-neutral-700"
+                role="group"
+                aria-labelledby={`survey-question-${question.id}`}
+                className="rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 dark:border-neutral-700 dark:bg-neutral-950/40"
               >
-                <legend className="px-1 text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                <p
+                  id={`survey-question-${question.id}`}
+                  className="text-sm font-medium leading-relaxed text-neutral-900 dark:text-neutral-100"
+                >
                   {question.text}
                   {question.required !== false && <span className="text-red-600"> *</span>}
-                </legend>
+                </p>
 
                 {question.type === 'text' ? (
                   <textarea
-                    className="mt-2 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 dark:border-neutral-600 dark:bg-neutral-950 dark:text-neutral-100"
+                    className="mt-3 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 dark:border-neutral-600 dark:bg-neutral-950 dark:text-neutral-100"
                     rows={3}
                     required={question.required !== false}
                     value={answers[question.id] || ''}
                     onChange={(event) => setAnswer(question.id, event.target.value)}
                   />
                 ) : (
-                  <div className="mt-2 space-y-2">
-                    {(question.options || []).map((option) => (
-                      <label
-                        key={option}
-                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 py-2 hover:bg-neutral-50 dark:hover:bg-neutral-800/80"
-                      >
-                        <input
-                          type="radio"
-                          className="h-4 w-4 accent-teal-700"
-                          name={question.id}
-                          value={option}
-                          required={question.required !== false}
-                          checked={answers[question.id] === option}
-                          onChange={() => setAnswer(question.id, option)}
-                        />
-                        <span className="text-sm text-neutral-800 dark:text-neutral-200">{option}</span>
-                      </label>
-                    ))}
+                  <div className="mt-3 space-y-1.5">
+                    {(question.options || []).map((option) => {
+                      const checked = answers[question.id] === option;
+                      return (
+                        <label
+                          key={option}
+                          className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition ${
+                            checked
+                              ? 'border-teal-600 bg-teal-50/80 dark:border-teal-500 dark:bg-teal-950/40'
+                              : 'border-transparent hover:bg-white dark:hover:bg-neutral-900'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            className="h-4 w-4 shrink-0 accent-teal-700"
+                            name={question.id}
+                            value={option}
+                            required={question.required !== false}
+                            checked={checked}
+                            onChange={() => setAnswer(question.id, option)}
+                          />
+                          <span className="text-sm text-neutral-800 dark:text-neutral-200">{option}</span>
+                        </label>
+                      );
+                    })}
                   </div>
                 )}
-              </fieldset>
+              </div>
             ))}
           </section>
         ))}

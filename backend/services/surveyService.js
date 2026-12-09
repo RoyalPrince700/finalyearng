@@ -12,6 +12,33 @@ const LIKERT_OPTIONS = Object.freeze([
   'Strongly Agree'
 ]);
 
+// A four-point scale has no midpoint, so every respondent takes a side. It is
+// the scale education departments usually expect, and its criterion mean is 2.50
+// rather than 3.00.
+const FOUR_POINT_OPTIONS = Object.freeze([
+  'Strongly Agree',
+  'Agree',
+  'Disagree',
+  'Strongly Disagree'
+]);
+
+/**
+ * The questionnaire standard this service generates to.
+ *
+ * These are not preferences. A section with three items cannot carry a stable
+ * mean, a 60-item instrument gets careless answers, and an item that restates a
+ * research objective cannot be answered by a respondent at all. Chapter 4 then
+ * reports means per section, so the shape decided here is what makes 4.3
+ * possible.
+ */
+const QUESTIONNAIRE_STANDARD = Object.freeze({
+  demographicsMin: 4,
+  demographicsMax: 6,
+  itemsPerSectionMin: 5,
+  itemsPerSectionMax: 8,
+  totalMax: 45
+});
+
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const SLUG_MAX_LENGTH = 60;
@@ -92,6 +119,9 @@ const normalizeQuestions = (questions) => {
         id,
         section,
         objectiveRef: clip(question?.objectiveRef || (section === 'A' ? 'demographics' : ''), 1000),
+        // The research question this section answers. Chapter 4 turns each one
+        // into a 4.3 subsection, so the link has to survive normalisation.
+        researchQuestion: clip(question?.researchQuestion || (section === 'A' ? 'demographics' : ''), 1000),
         text: clip(question?.text, 500),
         type,
         options: normalizeOptions(type, question?.options),
@@ -116,6 +146,122 @@ const isDemographicLabel = (value) => /demographic|personal data|bio-?data|respo
 const isLikertOptions = (options) => {
   const joined = (options || []).join(' ').toLowerCase();
   return /disagree/.test(joined) && /agree/.test(joined);
+};
+
+/**
+ * The scale a questionnaire actually uses, read from its own options so that an
+ * imported or older questionnaire reports the right criterion mean (2.50 for
+ * four points, 3.00 for five) instead of assuming one.
+ */
+const detectScale = (questions = []) => {
+  const likert = (questions || []).find((question) => question?.type === 'likert' && isLikertOptions(question.options));
+  if (!likert) return null;
+  const points = (likert.options || []).length >= 5 ? 5 : 4;
+  return {
+    points,
+    options: [...(likert.options || [])],
+    criterionMean: points === 5 ? 3 : 2.5,
+    label: `${points}-point Likert scale`
+  };
+};
+
+/**
+ * Read the measurement target out of a research objective.
+ *
+ * "To determine the availability of instructional materials in Enugu North"
+ * becomes "availability of instructional materials". Turning the objective into
+ * a statement this way is what stops the fallback writing items a respondent
+ * cannot answer, such as "To what extent do you agree that: To determine ...".
+ */
+const objectiveConstruct = (objective, scope = '') => {
+  let text = String(objective || '')
+    .replace(/\s+/g, ' ')
+    .replace(/^(?:chapter\s+\w+\s+)?/i, '')
+    .trim()
+    .replace(/[.?!;:]+$/, '');
+  text = text.replace(
+    /^to\s+(?:determine|examine|assess|evaluate|investigate|find\s*out|ascertain|establish|identify|compare|measure|explore|analyse|analyze|describe|determine\s+whether)\s+/i,
+    ''
+  );
+  text = text.replace(/^(?:the|a|an)\s+/i, '').trim();
+
+  // Drop a trailing study location when the same place already appears in the
+  // scope. The section heading carries it, and repeating it in every item makes
+  // the statements unreadable.
+  const scopeWords = new Set(String(scope || '').toLowerCase().match(/[a-z]{4,}/g) || []);
+  if (scopeWords.size) {
+    // Twice, because "... in secondary schools in Enugu North LGA" carries both
+    // a population phrase and a place phrase.
+    for (let pass = 0; pass < 2; pass += 1) {
+      const index = text.toLowerCase().lastIndexOf(' in ');
+      if (index <= 10) break;
+      const tailWords = text.slice(index + 4).toLowerCase().match(/[a-z]{4,}/g) || [];
+      const overlap = tailWords.filter((word) => scopeWords.has(word)).length;
+      if (!tailWords.length || overlap < Math.ceil(tailWords.length / 2)) break;
+      text = text.slice(0, index).trim();
+    }
+  }
+
+  return text.replace(/[.?!;:]+$/, '').trim();
+};
+
+const isEffectConstruct = (construct) => (
+  /^(?:effect|impact|influence|relationship|association|role|contribution|determinants?|nexus|link)\b/i.test(construct)
+);
+
+/**
+ * Declarative Likert statements for one construct. Each item carries one idea,
+ * contains no negation, and is neutral rather than leading, which is what the
+ * item-writing rules require.
+ */
+const constructStatements = (construct) => {
+  if (!construct) return [];
+  if (isEffectConstruct(construct)) {
+    return [
+      `There is a noticeable ${construct}.`,
+      `The ${construct} is significant in my setting.`,
+      `I have observed the ${construct}.`,
+      `The ${construct} is given adequate attention.`,
+      `Improvement is needed in the ${construct}.`,
+      `The ${construct} is felt in my setting.`
+    ];
+  }
+  return [
+    `The ${construct} is satisfactory.`,
+    `The ${construct} meets the standard expected.`,
+    `The ${construct} is given adequate attention.`,
+    `Improvement is needed in the ${construct}.`,
+    `The ${construct} is significant in my setting.`,
+    `The ${construct} is adequate in my setting.`
+  ];
+};
+
+const OBJECTIVE_RESTATEMENT = /^to\s+(?:determine|examine|assess|evaluate|investigate|find\s*out|ascertain|establish|identify|compare|measure|explore|analyse|analyze|describe)\b/i;
+const LEADING_ITEM = /\b(?:don'?t you think|isn'?t it|wouldn'?t you|do you agree that .{4,60}\bis (?:good|important|necessary|right))\b/i;
+const NEGATED_ITEM = /\b(?:do not|does not|did not|never|cannot|can'?t|no longer|not\s+\w+)\b/i;
+
+/**
+ * Problems with one item, graded by severity. Objective restatements and leading
+ * wording are fatal because the respondent cannot answer them; the rest are
+ * warnings used only when a section has to be trimmed.
+ */
+const itemIssues = (question) => {
+  const text = String(question?.text || '').trim();
+  const words = text.split(/\s+/).filter(Boolean);
+  const fatal = [];
+  const warning = [];
+
+  // An objective is the researcher's aim, not something a respondent can rate.
+  if (OBJECTIVE_RESTATEMENT.test(text)) fatal.push('restates_objective');
+  if (LEADING_ITEM.test(text)) fatal.push('leading');
+  // A Likert item is a statement to agree with, never a question.
+  if (question?.type === 'likert' && /\?\s*$/.test(text)) fatal.push('question_not_statement');
+
+  if (NEGATED_ITEM.test(text)) warning.push('negated');
+  if (words.length < 4) warning.push('too_short');
+  if (words.length > 32) warning.push('too_long');
+
+  return { fatal, warning };
 };
 
 const splitOptionText = (raw) => {
@@ -228,7 +374,58 @@ const extractQuestionnaireFromChapter3 = (content, { topic = '' } = {}) => {
   };
 };
 
-const buildDeterministicQuestionnaire = ({ topic, chapter1Summary }) => {
+/**
+ * The demographic block, chosen from the study population. Shared by the
+ * deterministic builder and the enforcer so a short Section A is topped up with
+ * the same standard items.
+ */
+const standardDemographicItems = (scope = '') => {
+  const population = String(scope || '').toLowerCase();
+  const studentPopulation = /\b(?:students?|pupils?|learners?|undergraduates?)\b/.test(population);
+  const staffPopulation = /\b(?:staff|teachers?|lecturers?|workers?|employees?|civil servants?)\b/.test(population);
+  const roleOptions = studentPopulation && staffPopulation
+    ? ['Student', 'Teacher/Lecturer', 'Non-teaching staff', 'Other']
+    : studentPopulation
+      ? ['Student', 'Other']
+      : staffPopulation
+        ? ['Teaching staff', 'Non-teaching staff', 'Other']
+        : ['Student', 'Staff', 'Community member', 'Other'];
+
+  return [
+    {
+      text: 'What is your age group?',
+      options: ['15–19 years', '20–24 years', '25–29 years', '30–34 years', '35 years and above']
+    },
+    {
+      text: 'What is your gender?',
+      options: ['Male', 'Female']
+    },
+    {
+      text: 'What is your highest educational qualification?',
+      options: ['SSCE/WAEC', 'ND/NCE', 'HND/Bachelor’s degree', 'Postgraduate degree']
+    },
+    {
+      text: studentPopulation ? 'What is your level of study?' : 'How long have you worked in this setting?',
+      options: studentPopulation
+        ? ['JSS 1–JSS 3', 'SSS 1–SSS 3', 'Year 1–2', 'Year 3–4', 'Postgraduate']
+        : ['Less than 2 years', '2–5 years', '6–10 years', 'More than 10 years']
+    },
+    {
+      text: 'How would you describe your role in this setting?',
+      options: roleOptions
+    }
+  ];
+};
+
+/**
+ * Builds a questionnaire that already meets the standard, without the AI.
+ *
+ * This is the path a student lands on when generation falls back (quota, network,
+ * malformed JSON), so it has to produce a usable instrument rather than a
+ * placeholder: real demographic items, one section per objective, five or more
+ * single-idea Likert statements per section, and an explicit scale.
+ */
+const buildDeterministicQuestionnaire = ({ topic, chapter1Summary, scalePoints = 5 }) => {
   const objectives = Array.isArray(chapter1Summary?.objectives)
     ? chapter1Summary.objectives.map((item) => clip(item, 400)).filter(Boolean)
     : [];
@@ -237,56 +434,38 @@ const buildDeterministicQuestionnaire = ({ topic, chapter1Summary }) => {
     : [];
   const scope = clip(chapter1Summary?.scopeAndPopulation, 1000);
   const pillars = objectives.length ? objectives : researchQuestions;
+  const options = scalePoints === 4 ? [...FOUR_POINT_OPTIONS] : [...LIKERT_OPTIONS];
 
-  const questions = [
-    {
-      id: questionId('A', 0),
-      section: 'A',
-      objectiveRef: 'demographics',
-      text: 'What is your age group?',
-      type: 'single_choice',
-      options: ['Under 18', '18–24', '25–34', '35–44', '45 and above'],
-      required: true
-    },
-    {
-      id: questionId('A', 1),
-      section: 'A',
-      objectiveRef: 'demographics',
-      text: 'What is your gender?',
-      type: 'single_choice',
-      options: ['Male', 'Female', 'Prefer not to say'],
-      required: true
-    },
-    {
-      id: questionId('A', 2),
-      section: 'A',
-      objectiveRef: 'demographics',
-      text: scope
-        ? `Which group best describes your role in this study setting (${scope})?`
-        : 'Which group best describes your role in this study setting?',
-      type: 'single_choice',
-      options: ['Student', 'Staff', 'Community member', 'Other'],
-      required: true
-    }
-  ];
+  // Who the respondents are decides two demographic items, so it is read from
+  // the scope rather than guessed.
+  const demographics = standardDemographicItems(scope);
 
-  pillars.slice(0, 8).forEach((objective, objectiveIndex) => {
+  const questions = demographics.map((item, index) => ({
+    id: questionId('A', index),
+    section: 'A',
+    objectiveRef: 'demographics',
+    researchQuestion: 'demographics',
+    text: clip(item.text, 500),
+    type: 'single_choice',
+    options: item.options.slice(0, 8),
+    required: true
+  }));
+
+  pillars.slice(0, 8).forEach((pillar, objectiveIndex) => {
     const section = SECTION_LETTERS[objectiveIndex + 1] || `S${objectiveIndex + 1}`;
-    const stems = [
-      `To what extent do you agree that: ${objective}`,
-      `How often does this apply in your setting: ${objective}`,
-      `How satisfied are you with current practice related to: ${objective}`,
-      `How important is improvement in this area: ${objective}`
-    ].slice(0, 4);
+    const construct = objectiveConstruct(pillar, scope);
+    const statements = constructStatements(construct).slice(0, QUESTIONNAIRE_STANDARD.itemsPerSectionMax);
+    const researchQuestion = researchQuestions[objectiveIndex] || '';
 
-    stems.forEach((text, index) => {
+    statements.forEach((text, index) => {
       questions.push({
         id: questionId(section, index),
         section,
-        objectiveRef: objective,
+        objectiveRef: pillar,
+        researchQuestion,
         text: clip(text, 500),
         type: 'likert',
-        options: [...LIKERT_OPTIONS],
+        options: [...options],
         required: true
       });
     });
@@ -295,7 +474,7 @@ const buildDeterministicQuestionnaire = ({ topic, chapter1Summary }) => {
   return {
     title: clip(`Questionnaire: ${topic}`, 200),
     description: clip(
-      `This questionnaire supports a final year project on "${topic}". Section A collects demographics. Later sections map to the study objectives.`,
+      `This questionnaire supports a final year project on "${topic}". Section A collects demographic information. Each later section answers one research question, using a ${scalePoints}-point Likert scale.`,
       1000
     ),
     questions
@@ -313,16 +492,37 @@ const chapterDeclinesQuestionnaire = (content) => {
 };
 
 const formatQuestionnaireBlock = (questionnaire) => {
+  const questions = questionnaire?.questions || [];
+  const scale = detectScale(questions);
+  const sectionCount = new Set(questions.map((question) => question.section)).size;
+  const substantive = questions.filter((question) => question.section !== 'A' && question.objectiveRef !== 'demographics');
+
+  // Chapter 3 has to state the instrument's number of sections, items per
+  // section, and scale. Stating it here keeps the printed Chapter 3 consistent
+  // with the questionnaire respondents actually receive.
+  const structure = [
+    `Structure: ${sectionCount} section${sectionCount === 1 ? '' : 's'} and ${questions.length} items in total.`,
+    'Section A collects the demographic data of respondents.',
+    substantive.length
+      ? 'Each later section answers one research question, using statements the respondent rates on the scale below.'
+      : '',
+    scale
+      ? `Each substantive item is rated on a ${scale.label} (${scale.options.join(', ')}), so the criterion mean is ${scale.criterionMean.toFixed(2)}.`
+      : ''
+  ].filter(Boolean).join(' ');
+
   const lines = [
     'Questionnaire',
     '',
-    'The questions and response options for this study are listed below. Section A records who the respondent is. Each later section uses one specific objective from Chapter 1, in the same wording.',
+    'The questions and response options for this study are listed below. Section A records who the respondent is. Each later section answers one research question.',
+    '',
+    structure,
     '',
     'QUESTIONNAIRE ITEMS'
   ];
   let section = '';
   let number = 0;
-  (questionnaire?.questions || []).forEach((question) => {
+  questions.forEach((question) => {
     if (question.section !== section) {
       section = question.section;
       number = 0;
@@ -330,6 +530,11 @@ const formatQuestionnaireBlock = (questionnaire) => {
         ? 'Demographics'
         : (question.objectiveRef || `Section ${question.section}`);
       lines.push('', `Section ${question.section}: ${heading}`);
+      if (question.section === 'A' || question.objectiveRef === 'demographics') {
+        lines.push('Instruction: tick the option that applies to you.');
+      } else {
+        lines.push(`Instruction: rate each statement below on the ${scale?.label || 'Likert scale'}.`);
+      }
     }
     number += 1;
     lines.push(`${number}. ${question.text}`);
@@ -392,23 +597,28 @@ const buildChapterQuestionnaireInsertion = (content, { topic = '', chapter1Summa
   };
 };
 
-const buildQuestionnairePrompt = ({ topic, department, domain, geoContext, chapter1Summary }) => {
+const buildQuestionnairePrompt = ({ topic, department, domain, geoContext, chapter1Summary, scalePoints = 5 }) => {
   const geoBlock = formatGeoContextForPrompt(geoContext);
   const objectives = Array.isArray(chapter1Summary?.objectives) ? chapter1Summary.objectives : [];
   const researchQuestions = Array.isArray(chapter1Summary?.researchQuestions) ? chapter1Summary.researchQuestions : [];
+  const scale = scalePoints === 4 ? FOUR_POINT_OPTIONS : LIKERT_OPTIONS;
+  const criterion = scalePoints === 4 ? '2.50' : '3.00';
 
   return [
-    'Generate an objective-mapped research questionnaire for a Nigerian university final year project.',
+    'Generate a research questionnaire for a Nigerian university final year project.',
+    'It must meet the departmental standard below, because Chapter 3 describes it and Chapter 4 answers every research question with its section means.',
+    '',
     'Return JSON only with this exact shape:',
     '{',
     '  "title": "string",',
     '  "description": "string",',
     '  "questions": [',
     '    {',
-    '      "id": "q_a_1",',
-    '      "section": "A",',
-    '      "objectiveRef": "demographics",',
-    '      "text": "question text",',
+    '      "id": "q_b_1",',
+    '      "section": "B",',
+    '      "objectiveRef": "<the exact objective this section serves>",',
+    '      "researchQuestion": "<the exact research question this section answers>",',
+    '      "text": "statement text",',
     '      "type": "single_choice|likert|text",',
     '      "options": ["..."],',
     '      "required": true',
@@ -430,16 +640,26 @@ const buildQuestionnairePrompt = ({ topic, department, domain, geoContext, chapt
       ? `Scope and population: ${chapter1Summary.scopeAndPopulation}`
       : '',
     '',
-    'Rules:',
-    '- Section A captures respondent demographics tied to scopeAndPopulation (3–5 items).',
-    '- Create Sections B, C, D... that map 1-to-1 to each objective (prefer objectives; if none, use research questions).',
-    '- Put 3–4 clear items in each objective section.',
-    '- Set objectiveRef to the exact objective/research-question text for objective sections, and "demographics" for Section A.',
-    '- Prefer likert or single_choice for measurable items. Use text sparingly.',
-    '- For likert use: Strongly Disagree, Disagree, Neutral, Agree, Strongly Agree.',
-    '- Keep wording plain, ethical, and suitable for mobile respondents.',
-    '- Keep every question inside the study area and the scope above. Do not name a different state, city, or institution.',
-    '- Do not copy instruction labels into the title, description, or questions.'
+    'Structure:',
+    `- Section A holds ${QUESTIONNAIRE_STANDARD.demographicsMin} to ${QUESTIONNAIRE_STANDARD.demographicsMax} demographic items only, chosen to describe the population above (for example age group, gender, qualification, level of study or years of experience, role).`,
+    '- Sections B, C, D... map one section to one Chapter 1 objective, in the same order. If there are no objectives, map one section to one research question.',
+    `- Put ${QUESTIONNAIRE_STANDARD.itemsPerSectionMin} or more items in every objective section, and never more than ${QUESTIONNAIRE_STANDARD.itemsPerSectionMax}.`,
+    `- The whole questionnaire must stay at or below ${QUESTIONNAIRE_STANDARD.totalMax} items.`,
+    '- Set objectiveRef to the exact objective text for that section, and researchQuestion to the exact research question it answers. Use "demographics" for Section A.',
+    '',
+    'Item-writing rules (each violation makes the item unusable):',
+    '- Write a short declarative statement the respondent can agree or disagree with. Never write a question under a likert item and never open an item with "To what extent do you agree that:".',
+    '- Never restate an objective as an item. "To determine the availability of X" is an objective, not a statement; write "The availability of X is satisfactory" instead.',
+    '- One idea per statement. Never join two variables with "and", because the respondent cannot say which part they answered.',
+    '- No negation: avoid "not", "never", "no longer".',
+    '- No leading or loaded wording, and no double negatives.',
+    '- Use simple, familiar words and keep every statement under 25 words.',
+    '- Response options must be exhaustive and mutually exclusive.',
+    '',
+    `Scale: use a ${scalePoints}-point Likert scale for all likert items, in this order: ${scale.join(', ')}. Use the same scale in every section; never mix anchors within a section. The criterion mean is ${criterion}.`,
+    'Use single_choice only for demographics or clearly categorical facts. Use text at most once, for an optional comment.',
+    'Keep every question inside the study area and scope above. Do not name a different state, city, or institution.',
+    'Do not copy instruction labels into the title, description, or questions.'
   ].filter(Boolean).join('\n');
 };
 
@@ -448,7 +668,8 @@ const generateObjectiveMappedQuestionnaire = async ({
   department,
   domain = '',
   geoContext,
-  chapter1Summary
+  chapter1Summary,
+  scalePoints = 5
 }) => {
   if (!hasChapter1SummaryContent(chapter1Summary)) {
     const error = new Error('Chapter 1 summary is required before generating a questionnaire');
@@ -464,13 +685,20 @@ const generateObjectiveMappedQuestionnaire = async ({
         department,
         domain,
         geoContext,
-        chapter1Summary
+        chapter1Summary,
+        scalePoints
       }) }],
       'SURVEY_GENERATION',
-      { maxOutputTokens: 2500, temperature: 0.4, responseMimeType: 'application/json' }
+      { maxOutputTokens: 4000, temperature: 0.4, responseMimeType: 'application/json' }
     );
     const parsed = parseJsonObject(raw);
-    const questions = normalizeQuestions(parsed.questions);
+    // Normalise, then repair against the standard: the model is asked to follow
+    // the rules, but a returned objective restated as an item, a three-item
+    // section, or a missing objective mapping still has to be fixed here.
+    const questions = enforceQuestionnaireStandard(
+      normalizeQuestions(parsed.questions),
+      { chapter1Summary, scalePoints }
+    );
     if (questions.length < 6) {
       throw new Error('Questionnaire too short');
     }
@@ -484,7 +712,7 @@ const generateObjectiveMappedQuestionnaire = async ({
     if (error?.code === 'CHAPTER1_SUMMARY_REQUIRED' || error?.name === 'AiQuotaError') throw error;
     console.error('Survey AI generation failed, using deterministic questionnaire:', error.message);
     return {
-      ...buildDeterministicQuestionnaire({ topic, chapter1Summary }),
+      ...buildDeterministicQuestionnaire({ topic, chapter1Summary, scalePoints }),
       source: 'fallback'
     };
   }
@@ -494,6 +722,137 @@ const answerValue = (answers, questionIdValue) => {
   if (!answers) return undefined;
   if (typeof answers.get === 'function') return answers.get(questionIdValue);
   return answers[questionIdValue];
+};
+
+/**
+ * Makes a generated questionnaire conform to the standard before it is saved.
+ *
+ * The model is asked to follow the rules, but asking is not enough: it can still
+ * return an objective pasted in as an item, a section of three statements, or a
+ * section with no objective set. This repairs those cases instead of rejecting
+ * the whole questionnaire, so a usable instrument always comes back.
+ */
+const enforceQuestionnaireStandard = (questions, { chapter1Summary = {}, scalePoints = 5 } = {}) => {
+  const objectives = Array.isArray(chapter1Summary?.objectives) ? chapter1Summary.objectives.filter(Boolean) : [];
+  const researchQuestions = Array.isArray(chapter1Summary?.researchQuestions) ? chapter1Summary.researchQuestions.filter(Boolean) : [];
+  const scope = clip(chapter1Summary?.scopeAndPopulation, 1000);
+  const options = scalePoints === 4 ? [...FOUR_POINT_OPTIONS] : [...LIKERT_OPTIONS];
+
+  // 1. Drop items a respondent cannot answer, and unify the scale per section.
+  const kept = (questions || []).filter((question) => itemIssues(question).fatal.length === 0);
+
+  const sectionOrder = [];
+  kept.forEach((question) => {
+    if (!sectionOrder.includes(question.section)) sectionOrder.push(question.section);
+  });
+
+  // 2. Point every objective section at its objective and research question, in
+  //    Chapter 1 order, when the model left them empty.
+  const objectiveSections = sectionOrder.filter((section) => section !== 'A');
+  const bySection = new Map();
+  kept.forEach((question) => {
+    if (!bySection.has(question.section)) bySection.set(question.section, []);
+    bySection.get(question.section).push(question);
+  });
+
+  objectiveSections.forEach((section, index) => {
+    const items = bySection.get(section) || [];
+    if (!items.length) return;
+    const objective = objectives[index] || researchQuestions[index] || '';
+    const researchQuestion = researchQuestions[index] || '';
+    items.forEach((item) => {
+      if (!item.objectiveRef || item.objectiveRef === 'demographics') item.objectiveRef = objective;
+      if (!item.researchQuestion || item.researchQuestion === 'demographics') item.researchQuestion = researchQuestion;
+    });
+  });
+
+  // 3. Keep the best items per section, trim over-long sections, and top up a
+  //    section that came back short so its mean is stable.
+  sectionOrder.forEach((section) => {
+    let items = bySection.get(section) || [];
+    if (!items.length) return;
+
+    if (section === 'A' && items.length > QUESTIONNAIRE_STANDARD.demographicsMax) {
+      items = items.slice(0, QUESTIONNAIRE_STANDARD.demographicsMax);
+    }
+
+    // A demographic section with one or two items cannot describe the sample in
+    // 4.2, so fill it from the standard block rather than shipping it thin.
+    if (section === 'A' && items.length < QUESTIONNAIRE_STANDARD.demographicsMin) {
+      const templates = standardDemographicItems(scope);
+      let index = items.length;
+      for (const template of templates) {
+        if (items.length >= QUESTIONNAIRE_STANDARD.demographicsMin) break;
+        if (items.some((item) => item.text.toLowerCase() === template.text.toLowerCase())) continue;
+        items.push({
+          id: questionId('A', index),
+          section: 'A',
+          objectiveRef: 'demographics',
+          researchQuestion: 'demographics',
+          text: clip(template.text, 500),
+          type: 'single_choice',
+          options: template.options.slice(0, 8),
+          required: true
+        });
+        index += 1;
+      }
+    }
+
+    if (section !== 'A' && items.length > QUESTIONNAIRE_STANDARD.itemsPerSectionMax) {
+      // Drop warned items first (negated, too long, too short) before good ones.
+      items = items
+        .map((item, order) => ({ item, order, penalty: itemIssues(item).warning.length }))
+        .sort((left, right) => left.penalty - right.penalty || left.order - right.order)
+        .slice(0, QUESTIONNAIRE_STANDARD.itemsPerSectionMax)
+        .map((entry) => entry.item);
+    }
+
+    if (section !== 'A' && items.length < QUESTIONNAIRE_STANDARD.itemsPerSectionMin) {
+      const objective = items[0]?.objectiveRef || objectives[objectiveSections.indexOf(section)] || '';
+      const generated = constructStatements(objectiveConstruct(objective, scope))
+        .filter((text) => !items.some((item) => item.text.toLowerCase() === text.toLowerCase()));
+      let index = items.length;
+      while (items.length < QUESTIONNAIRE_STANDARD.itemsPerSectionMin && generated.length) {
+        items.push({
+          id: questionId(section, index),
+          section,
+          objectiveRef: objective,
+          researchQuestion: items[0]?.researchQuestion || '',
+          text: clip(generated.shift(), 500),
+          type: 'likert',
+          options: [...options],
+          required: true
+        });
+        index += 1;
+      }
+    }
+
+    // Every likert item in a section answers on the same scale.
+    const sectionScale = detectScale(items) || { options };
+    items.forEach((item) => {
+      if (item.type === 'likert') item.options = [...sectionScale.options];
+    });
+
+    bySection.set(section, items);
+  });
+
+  // 4. Rebuild with Section A first, then the rest in their original order, and
+  //    keep ids unique.
+  const seen = new Set();
+  const ordered = [];
+  const finalOrder = sectionOrder.includes('A')
+    ? ['A', ...sectionOrder.filter((section) => section !== 'A')]
+    : sectionOrder;
+  finalOrder.forEach((section) => {
+    (bySection.get(section) || []).forEach((item, index) => {
+      let id = item.id || questionId(section, index);
+      if (seen.has(id)) id = `${questionId(section, index)}_${crypto.randomBytes(2).toString('hex')}`;
+      seen.add(id);
+      ordered.push({ ...item, id });
+    });
+  });
+
+  return ordered.slice(0, QUESTIONNAIRE_STANDARD.totalMax);
 };
 
 const aggregateSurveyResults = (survey, responses) => {
@@ -574,15 +933,99 @@ const aggregateSurveyResults = (survey, responses) => {
   };
 };
 
-const formatSurveyResultsForPrompt = (results, { maxChars = 3500 } = {}) => {
+/**
+ * Likert weight for one option. The scale length is taken from the options that
+ * actually exist, so a 4-point scale (no Neutral) is scored 1-4 and a 5-point
+ * scale 1-5, which is what decides the criterion mean (2.50 or 3.00).
+ */
+const likertRank = (option) => {
+  const text = String(option || '').trim();
+  if (/^strongly\s+disagree$/i.test(text)) return 1;
+  if (/^disagree$/i.test(text)) return 2;
+  if (/^(?:neutral|undecided|neither|not\s+sure)$/i.test(text)) return 3;
+  if (/^agree$/i.test(text)) return 4;
+  if (/^strongly\s+agree$/i.test(text)) return 5;
+  return 0;
+};
+
+/**
+ * Exact mean and standard deviation for one Likert question, computed from the
+ * real response counts. Doing this in code is what stops Chapter 4 from
+ * reporting invented means or a mean that contradicts the percentages above it.
+ */
+const questionStatistics = (question) => {
+  if (!question || question.type === 'text') return null;
+  const distribution = Array.isArray(question.distribution) ? question.distribution : [];
+  const options = distribution.map((item) => String(item.option || '').trim());
+  if (!isLikertOptions(options)) return null;
+
+  const ranked = distribution
+    .map((item) => ({ count: Number(item.count) || 0, rank: likertRank(item.option) }))
+    .filter((item) => item.rank > 0 && item.count > 0);
+  if (!ranked.length) return null;
+
+  // Re-map 1-5 ranks onto the scale that is actually present, so "Strongly
+  // Disagree" is 1 whether the scale has four points or five.
+  const hasNeutral = options.some((option) => /^(?:neutral|undecided|neither|not\s+sure)$/i.test(option));
+  const scaleLength = hasNeutral ? 5 : 4;
+  const weightOf = (rank) => {
+    if (scaleLength === 5) return rank;
+    if (rank <= 2) return rank;
+    return rank - 1; // agree=3, strongly agree=4 on a four-point scale
+  };
+
+  const n = ranked.reduce((sum, item) => sum + item.count, 0);
+  if (!n) return null;
+  const mean = ranked.reduce((sum, item) => sum + weightOf(item.rank) * item.count, 0) / n;
+  const variance = n > 1
+    ? ranked.reduce((sum, item) => sum + item.count * ((weightOf(item.rank) - mean) ** 2), 0) / (n - 1)
+    : 0;
+  const criterion = (scaleLength + 1) / 2;
+
+  return {
+    n,
+    scaleLength,
+    criterion,
+    mean: Math.round(mean * 100) / 100,
+    sd: Math.round(Math.sqrt(variance) * 100) / 100,
+    decision: mean >= criterion ? 'Agree' : 'Disagree'
+  };
+};
+
+/** Per-section (i.e. per research question) grand mean over its Likert items. */
+const sectionStatistics = (section) => {
+  const stats = (section?.questions || [])
+    .map((question) => questionStatistics(question))
+    .filter(Boolean);
+  if (!stats.length) return null;
+  const mean = stats.reduce((sum, item) => sum + item.mean, 0) / stats.length;
+  const sd = Math.sqrt(stats.reduce((sum, item) => sum + (item.sd ** 2), 0) / stats.length);
+  const criterion = stats[0].criterion;
+  return {
+    items: stats.length,
+    criterion,
+    mean: Math.round(mean * 100) / 100,
+    sd: Math.round(sd * 100) / 100,
+    decision: mean >= criterion ? 'Agree' : 'Disagree'
+  };
+};
+
+const formatSurveyResultsForPrompt = (results, { maxChars = 4500 } = {}) => {
   if (!results || !results.totalResponses) return '';
   const lines = [
-    'Live questionnaire results (use these real aggregated figures in Chapter 4; do not invent different percentages):',
-    `Total responses: ${results.totalResponses}`
+    'Live questionnaire results (use these real aggregated figures in Chapter 4; do not invent different percentages, means, or standard deviations):',
+    `Total responses: ${results.totalResponses}`,
+    'The mean, standard deviation and decision below were computed from the real responses. Use them exactly; do not recalculate or round differently.'
   ];
 
   (results.sections || []).forEach((section) => {
+    const summary = sectionStatistics(section);
     lines.push('', `Section ${section.section}${section.objectiveRef ? ` (${section.objectiveRef})` : ''}:`);
+    if (summary) {
+      lines.push(
+        `Section mean ${summary.mean}, standard deviation ${summary.sd}, criterion mean ${summary.criterion.toFixed(2)} -> ${summary.decision}`
+      );
+    }
     (section.questions || []).forEach((question) => {
       if (question.type === 'text') {
         lines.push(`- ${question.text}: ${question.answered} open responses`);
@@ -594,11 +1037,21 @@ const formatSurveyResultsForPrompt = (results, { maxChars = 3500 } = {}) => {
         .slice(0, 4)
         .map((item) => `${item.option} ${item.count} (${item.percent}%)`)
         .join('; ');
-      lines.push(`- ${question.text}: n=${question.answered}${top ? `; ${top}` : ''}`);
+      const stats = questionStatistics(question);
+      const computed = stats
+        ? ` [mean ${stats.mean.toFixed(2)}, SD ${stats.sd.toFixed(2)}, ${stats.decision}]`
+        : '';
+      lines.push(`- ${question.text}: n=${question.answered}${top ? `; ${top}` : ''}${computed}`);
     });
   });
 
-  return String(lines.join('\n')).slice(0, maxChars);
+  const block = String(lines.join('\n'));
+  if (block.length <= maxChars) return block;
+  // Cut on a line boundary so a truncated tail cannot leave half a data line
+  // (and half a computed mean) behind.
+  const cut = block.slice(0, maxChars);
+  const lastBreak = cut.lastIndexOf('\n');
+  return (lastBreak > maxChars * 0.6 ? cut.slice(0, lastBreak) : cut).trim();
 };
 
 const publicSurveyView = (survey) => ({
@@ -624,6 +1077,14 @@ const buildPublicSurveyUrl = (slug) => {
 
 module.exports = {
   LIKERT_OPTIONS,
+  FOUR_POINT_OPTIONS,
+  QUESTIONNAIRE_STANDARD,
+  detectScale,
+  objectiveConstruct,
+  constructStatements,
+  itemIssues,
+  enforceQuestionnaireStandard,
+  buildQuestionnairePrompt,
   createSurveySlug,
   slugifySurveyName,
   generateObjectiveMappedQuestionnaire,
@@ -632,6 +1093,8 @@ module.exports = {
   buildChapterQuestionnaireInsertion,
   normalizeQuestions,
   aggregateSurveyResults,
+  questionStatistics,
+  sectionStatistics,
   formatSurveyResultsForPrompt,
   publicSurveyView,
   buildPublicSurveyUrl

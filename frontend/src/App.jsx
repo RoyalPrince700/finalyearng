@@ -35,9 +35,9 @@ const TopicGenerator = lazy(() => import('./pages/TopicGenerator'));
 const ProjectEditor = lazy(() => import('./pages/ProjectEditor'));
 const PublicSurvey = lazy(() => import('./pages/PublicSurvey'));
 const Questionnaire = lazy(() => import('./pages/Questionnaire'));
+const Analysis = lazy(() => import('./pages/Analysis'));
 const Chat = lazy(() => import('./pages/Chat'));
 const EditProject = lazy(() => import('./pages/EditProject'));
-const SavedContent = lazy(() => import('./pages/SavedContent'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const Settings = lazy(() => import('./pages/Settings'));
 const TopicOrDepartment = lazy(() => import('./routes/TopicOrDepartment'));
@@ -195,48 +195,17 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            {/* Old bookmarks to the removed Saved content page land on the
+                editor, which now holds every chapter and preliminary page. */}
             <Route
               path="/saved-content"
-              element={
-                <ProtectedRoute>
-                  <SavedContent />
-                </ProtectedRoute>
-              }
+              element={<Navigate to="/edit-project" replace />}
             />
+            {/* One route for the whole editor: chapters and preliminary pages
+                live under /edit-project/* so switching tabs keeps the page
+                mounted instead of reloading the project each time. */}
             <Route
-              path="/edit-project"
-              element={
-                <ProtectedRoute>
-                  <EditProject />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/edit-project/chapter"
-              element={
-                <ProtectedRoute>
-                  <EditProject />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/edit-project/chapter/:chapterNumber"
-              element={
-                <ProtectedRoute>
-                  <EditProject />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/edit-project/preliminary"
-              element={
-                <ProtectedRoute>
-                  <EditProject />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/edit-project/preliminary/:pageKey"
+              path="/edit-project/*"
               element={
                 <ProtectedRoute>
                   <EditProject />
@@ -248,6 +217,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <Questionnaire />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/analysis"
+              element={
+                <ProtectedRoute>
+                  <Analysis />
                 </ProtectedRoute>
               }
             />

@@ -1,10 +1,53 @@
+const mongoose = require('mongoose');
 const SavedContent = require('../models/SavedContent');
+const Project = require('../models/Project');
 const {
   isSavedCategory,
   canonicalSavedContents,
   canonicalSavedContentsForProject,
   upsertSavedContent
 } = require('../services/savedContentSync');
+const {
+  PRELIMINARY_CATEGORY,
+  chapterNumberFromCategory
+} = require('../constants/savedContent');
+
+/**
+ * Delete the project section that mirrors a saved category.
+ *
+ * Saved content is a mirror of the project document, so deleting the record
+ * alone leaves the chapter/page on the project; the next autosave would copy it
+ * straight back. Removing it here makes the delete stick.
+ */
+const clearProjectSection = async (project, category) => {
+  const chapterNumber = chapterNumberFromCategory(category);
+  if (chapterNumber) {
+    const before = (project.chapters || []).length;
+    project.chapters = (project.chapters || []).filter(
+      (chapter) => Number(chapter.chapterNumber) !== chapterNumber
+    );
+    if (project.chapters.length === before) return false;
+  } else if (category === PRELIMINARY_CATEGORY) {
+    if (!(project.preliminaryPages || []).length) return false;
+    project.preliminaryPages = [];
+  } else {
+    // Reference is saved-only; the project has no matching section.
+    return false;
+  }
+
+  // Older projects kept an embedded copy; clear it so it cannot reappear.
+  if (Array.isArray(project.savedContents)) {
+    project.savedContents = project.savedContents.filter(
+      (entry) => String(entry?.category || '') !== category
+    );
+  }
+
+  if (typeof project.calculateTotalWordCount === 'function') {
+    project.calculateTotalWordCount();
+  }
+  await project.save();
+  return true;
+};
 
 // @desc    Save content (create or update)
 // @route   POST /api/saved-content
@@ -73,7 +116,7 @@ const getSavedContents = async (req, res) => {
 
     // With a projectId the section for that project is returned (falling back to
     // the global copy). Without one, the newest copy of each section is shown,
-    // which is what the Saved Content screen wants.
+    // which is what the editor's Saved content tab would show outside a project.
     const contents = projectId
       ? await canonicalSavedContentsForProject(req.user.id, projectId)
       : await canonicalSavedContents(req.user.id);
@@ -115,14 +158,39 @@ const deleteSavedContent = async (req, res) => {
       });
     }
 
-    // Remove every copy of this section for the user, across projects and the
-    // global fallback, so an old copy cannot reappear on the next save.
-    await SavedContent.deleteMany({ user: req.user.id, category: content.category });
+    const projectId = String(req.query.projectId || '').trim();
+
+    // Remove this section for the user. With a project the delete stays scoped
+    // to that project plus the shared global copy; another project's saved work
+    // is not touched. Without one, every copy is removed (legacy behaviour).
+    await SavedContent.deleteMany({
+      user: req.user.id,
+      category: content.category,
+      ...(projectId && mongoose.isValidObjectId(projectId)
+        ? { project: { $in: [projectId, null] } }
+        : {}),
+    });
+
+    // The editor sends its project so the mirrored chapter/page is cleared too;
+    // otherwise the next autosave would recreate this section from the project.
+    let clearedProject = false;
+    if (projectId && mongoose.isValidObjectId(projectId)) {
+      const project = await Project.findOne({ _id: projectId, user: req.user.id });
+      if (project) {
+        try {
+          clearedProject = await clearProjectSection(project, content.category);
+        } catch (clearError) {
+          // The saved copies are already gone; report the partial result rather
+          // than failing a delete that did remove the record.
+          console.error('Clear project section error:', clearError);
+        }
+      }
+    }
 
     res.status(200).json({
       success: true,
       message: 'Content deleted successfully',
-      data: { category: content.category }
+      data: { category: content.category, clearedProject }
     });
   } catch (error) {
     console.error('Delete saved content error:', error);

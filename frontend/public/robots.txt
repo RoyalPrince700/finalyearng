@@ -9,7 +9,6 @@ Disallow: /settings
 Disallow: /topics
 Disallow: /project/
 Disallow: /conversations
-Disallow: /saved-content
 Disallow: /api
 
 Sitemap: https://www.finalyearng.com/sitemap.xml

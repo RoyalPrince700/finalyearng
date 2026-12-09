@@ -62,6 +62,7 @@ export const adminAPI = {
   deleteUser: (id) => api.delete(`/auth/users/${id}`),
   getAllProjects: () => api.get('/project/all'),
   getAiUsage: (days = 7) => api.get('/admin/ai-usage', { params: { days } }),
+  getTopicGeneratorUsage: (days = 30) => api.get('/admin/topic-generator', { params: { days } }),
 };
 
 
@@ -88,7 +89,6 @@ export const projectAPI = {
 export const savedContentAPI = {
   saveContent: (data) => api.post('/saved-content', data),
   getSavedContents: (params) => api.get('/saved-content', { params }),
-  deleteSavedContent: (id) => api.delete(`/saved-content/${id}`),
 };
 
 export const aiAPI = {
@@ -117,8 +117,19 @@ export const surveyAPI = {
   publish: (surveyId) => api.patch(`/surveys/${surveyId}/publish`),
   unpublish: (surveyId) => api.patch(`/surveys/${surveyId}/unpublish`),
   results: (surveyId) => api.get(`/surveys/${surveyId}/results`),
+  responses: (surveyId, params) => api.get(`/surveys/${surveyId}/responses`, { params }),
   getPublic: (slug) => api.get(`/surveys/public/${slug}`),
   submitPublic: (slug, answers) => api.post(`/surveys/public/${slug}/submit`, { answers }),
+};
+
+export const analysisAPI = {
+  listForProject: (projectId) => api.get(`/analysis/project/${projectId}`),
+  analyzeSurvey: (surveyId) => api.get(`/analysis/survey/${surveyId}`),
+  saveSurveyTests: (surveyId, hypothesisTests) => api.put(`/analysis/survey/${surveyId}/hypotheses`, { hypothesisTests }),
+  importDataset: (projectId, data) => api.post(`/analysis/project/${projectId}/import`, data || {}),
+  analyzeDataset: (datasetId) => api.get(`/analysis/dataset/${datasetId}`),
+  saveDatasetTests: (datasetId, hypothesisTests) => api.put(`/analysis/dataset/${datasetId}/hypotheses`, { hypothesisTests }),
+  removeDataset: (datasetId) => api.delete(`/analysis/dataset/${datasetId}`),
 };
 
 export const helpAPI = {

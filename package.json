@@ -6,7 +6,12 @@
     "install-client": "cd frontend && npm install",
     "build-client": "cd frontend && npm run build",
     "start": "node backend/server.js",
-    "dev": "node backend/server.js"
+    "dev": "node backend/server.js",
+    "motion:install": "npm --prefix remotion install",
+    "motion:studio": "npm --prefix remotion run studio",
+    "motion:compositions": "npm --prefix remotion run compositions",
+    "motion:render": "npm --prefix remotion run render",
+    "motion:still": "npm --prefix remotion run still"
   },
   "dependencies": {
     "express": "^4.18.2",

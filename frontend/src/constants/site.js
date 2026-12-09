@@ -79,8 +79,8 @@ export const PRIVATE_PREFIXES = [
   '/settings',
   '/topics',
   '/project',
+  '/edit-project',
   '/chat',
   '/dashboard',
   '/conversations',
-  '/saved-content',
 ];

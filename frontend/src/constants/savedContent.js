@@ -24,26 +24,3 @@ export const MIN_PAGE_CHARS = 20;
 // 80,000 characters is roughly 13,000 words, well above a normal chapter.
 export const MAX_CHAPTER_CHARS = 80000;
 export const MAX_PAGE_CHARS = 20000;
-
-export const categoryOrder = (category) => {
-  const index = SAVED_CATEGORIES.indexOf(String(category || '').trim());
-  return index === -1 ? SAVED_CATEGORIES.length : index;
-};
-
-export const chapterNumberFromCategory = (category) => {
-  const match = /^chapter\s*([1-5])$/i.exec(String(category || '').trim());
-  return match ? Number(match[1]) : 0;
-};
-
-/** Reference is saved-only, so it has no editor page to link to. */
-export const isProjectLinkedCategory = (category) =>
-  String(category || '').trim() !== REFERENCE_CATEGORY
-  && SAVED_CATEGORIES.includes(String(category || '').trim());
-
-/** Section name → the editor URL that opens it (empty when there is none). */
-export const editorPathForCategory = (category) => {
-  const value = String(category || '').trim();
-  if (value === PRELIMINARY_CATEGORY) return '/edit-project/preliminary';
-  const chapterNumber = chapterNumberFromCategory(value);
-  return chapterNumber ? `/edit-project/chapter/${chapterNumber}` : '';
-};

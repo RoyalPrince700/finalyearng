@@ -178,7 +178,7 @@ export const FEATURE_PAGES = {
     title: 'Export a draft your supervisor can open.',
     description:
       'When a chapter or a saved note is ready for review, download it as DOCX or PDF from your workspace.',
-    secondary: { label: 'Saved content', to: '/saved-content' },
+    secondary: { label: 'Project editor', to: '/edit-project' },
     paragraphs: [
       'Export is the last step, not the first. Save the outlines, paragraphs and references you want to keep, continue editing in the project workspace, then download a file you can send or print.',
       'The file is your draft. Read it once more against your department’s format: preliminary pages, chapter numbering, and reference style are still yours to confirm.',
@@ -187,7 +187,7 @@ export const FEATURE_PAGES = {
     points: [
       { title: 'DOCX', copy: 'A Word file you can keep editing for headings, tables and the preliminary pages your department requires.' },
       { title: 'PDF', copy: 'A fixed copy for sharing when you do not want the layout to shift.' },
-      { title: 'Saved pieces', copy: 'Outlines and notes in your library can be reused in the editor before you export the fuller draft.' },
+      { title: 'Saved pieces', copy: 'Outlines and notes you save are copied into the editor, so they are reused in the fuller draft you export.' },
     ],
     stepsTitle: 'Save first, then download.',
     steps: [
@@ -196,7 +196,7 @@ export const FEATURE_PAGES = {
       { title: 'Export and review', copy: 'Download DOCX or PDF and check it against your supervisor’s comments before you call it final.' },
     ],
     related: [
-      { label: 'Saved content', to: '/saved-content' },
+      { label: 'Project editor', to: '/edit-project' },
       { label: 'Dashboard', to: '/dashboard' },
       { label: 'Chapter drafting', to: '/features/chapter-drafting' },
     ],

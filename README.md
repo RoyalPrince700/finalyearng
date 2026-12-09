@@ -88,8 +88,29 @@ finalyearng/
 │   ├── server.js                   # Main backend file
 │   ├── package.json
 │   └── env.example                 # Environment variables template
+├── remotion/                       # Motion design studio (Remotion)
+│   ├── src/
+│   │   ├── brand/                  # Tokens, fonts, animated logo, backdrops
+│   │   ├── lib/                    # Spring/ramp helpers and UI primitives
+│   │   └── compositions/           # BrandIntro, ProductDemo, LaunchPost, ChapterStack
+│   ├── public/brand/               # Static brand exports
+│   ├── remotion.config.ts
+│   └── package.json
 └── README.md
 ```
+
+### Motion design (`remotion/`)
+
+Brand films, product demos and social cuts are generated from React components,
+sharing the app's palette, fonts and logo geometry.
+
+```bash
+npm run motion:install        # once
+npm run motion:studio         # open Remotion Studio
+npm run motion:render -- BrandIntro out/BrandIntro.mp4
+```
+
+See `remotion/README.md` for the composition list, sizes and render recipes.
 
 ## 🛠️ Installation & Setup
 

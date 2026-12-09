@@ -8,6 +8,7 @@ import { generatedTopicPath } from '../constants/generatedTopicPages';
 import { TOPIC_INDEX_PATH } from '../constants/projectTopics';
 import { departmentsFor, facultiesFor, institutionOptionsFor } from '../constants/topicBank/institutions';
 import { buildGeoContext } from '../utils/geoContext';
+import { fetchProjectsShared, invalidateProjectCache } from '../utils/projectCache';
 import { clearProjectInfoReturn, readProjectInfoReturn, stashProjectInfoDraft } from '../utils/projectInfoReturn';
 import { isPlaceholderProfileValue, needsProfileSetup } from '../utils/profile';
 import { AuthCombobox, AuthError, AuthField, AuthInput, AuthSubmit, AuthTextarea } from './AuthPage';
@@ -90,7 +91,7 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
 
     const loadTopic = async () => {
       try {
-        const response = await projectAPI.getProjects();
+        const response = await fetchProjectsShared();
         const latest = (response.data.data || [])[0];
         if (cancelled) return;
         setProjectId(latest?._id || null);
@@ -195,6 +196,7 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
         } else {
           await projectAPI.createProject(projectPayload);
         }
+        invalidateProjectCache();
         window.dispatchEvent(new CustomEvent('projectTopicRefresh'));
       }
       clearProjectInfoReturn();

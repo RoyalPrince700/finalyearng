@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { aiAPI, projectAPI } from '../api/api';
 import { AUTOSAVE_DELAY } from '../constants/editProject';
 import { MAX_PAGE_CHARS, MIN_PAGE_CHARS } from '../constants/savedContent';
@@ -42,7 +42,10 @@ export default function usePreliminaryEditor({
   pushCardUpdate,
 }) {
   const navigate = useNavigate();
-  const { pageKey: pageParam } = useParams();
+  const location = useLocation();
+  // The editor owns /edit-project/*, so the open page comes from the path.
+  const pageMatch = location.pathname.match(/^\/edit-project\/preliminary\/([^/]+)\/?$/);
+  const pageParam = pageMatch ? pageMatch[1] : undefined;
 
   const [savingPage, setSavingPage] = useState(false);
   const [readingFile, setReadingFile] = useState(false);
@@ -378,34 +381,48 @@ export default function usePreliminaryEditor({
     setStatusNote,
   ]);
 
+  /**
+   * Merge a freshly pulled project into the editor without another round trip.
+   * The open page's draft only changes when the student has not typed into it.
+   * `previous` is the project as it looked before the pull.
+   */
+  const applySyncedProject = useCallback((refreshed, previous = projectRef.current || {}) => {
+    setProject(refreshed);
+    projectRef.current = refreshed;
+
+    const key = activePageRef.current;
+    const before = storedPageContent(previous, key);
+    const after = storedPageContent(refreshed, key);
+    const untouched = String(pageDraftRef.current || '').trim()
+      === String(before || '').trim();
+    if (after && after !== before && untouched) {
+      pageDraftCacheRef.current[key] = after;
+      setPageDraftText(after);
+      setPageAutoSaveState('saved');
+      setStatusNote('Saved content was updated for this page.');
+    } else if (!after && before && untouched) {
+      // The saved page was removed and the project copy cleared, so drop the
+      // stale draft instead of letting autosave bring it back.
+      pageDraftCacheRef.current[key] = '';
+      setPageDraftText('');
+    }
+  }, [projectRef, setPageDraftText, setProject, setStatusNote]);
+
   /** Re-sync Saved content into an open page the student has not touched. */
   const syncSavedPage = useCallback(async () => {
     if (!isPreliminaryRoute) return;
     const projectId = projectRef.current?._id;
     if (!projectId) return;
     try {
+      const previous = projectRef.current || {};
       const response = await projectAPI.syncSavedContent(projectId);
       const refreshed = response.data?.data;
       if (!refreshed) return;
-      const previous = projectRef.current || {};
-      setProject(refreshed);
-      projectRef.current = refreshed;
-
-      const key = activePageRef.current;
-      const before = storedPageContent(previous, key);
-      const after = storedPageContent(refreshed, key);
-      const untouched = String(pageDraftRef.current || '').trim()
-        === String(before || '').trim();
-      if (after && after !== before && untouched) {
-        pageDraftCacheRef.current[key] = after;
-        setPageDraftText(after);
-        setPageAutoSaveState('saved');
-        setStatusNote('Saved content was updated for this page.');
-      }
+      applySyncedProject(refreshed, previous);
     } catch (syncError) {
       console.error('Failed to re-sync saved content:', syncError);
     }
-  }, [isPreliminaryRoute, projectRef, setPageDraftText, setProject, setStatusNote]);
+  }, [applySyncedProject, isPreliminaryRoute, projectRef]);
 
   useEffect(() => {
     const handleSavedContentChange = () => {
@@ -527,6 +544,7 @@ export default function usePreliminaryEditor({
     readingFile,
     pageAutoSaveState,
     loadPage,
+    applySyncedProject,
     handleDraftChange,
     handleDraftBlur,
     flushPageSave,

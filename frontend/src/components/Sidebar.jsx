@@ -9,9 +9,9 @@ import {
   LuChevronLeft,
   LuPlus,
   LuX,
-  LuSave,
   LuInfo,
   LuClipboardList,
+  LuChartColumn,
   LuFileText,
   LuBot
 } from 'react-icons/lu';
@@ -280,21 +280,6 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
         </NavLink>
 
         <NavLink
-          to="/saved-content"
-          onClick={handleGuardedNav}
-          className={({ isActive }) =>
-            `${baseNavItemClasses} ${navLayoutClasses} ${
-              isActive
-                ? 'bg-white text-neutral-950 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-white dark:ring-neutral-800'
-                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white'
-            }`
-          }
-        >
-          <LuSave className="w-4 h-4" />
-          {!collapsed && <span>Saved Content</span>}
-        </NavLink>
-
-        <NavLink
           to="/edit-project"
           onClick={handleGuardedNav}
           title="Edit project"
@@ -347,6 +332,22 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
         >
           <LuClipboardList className="w-4 h-4" />
           {!collapsed && <span>Questionnaire</span>}
+        </NavLink>
+
+        <NavLink
+          to="/analysis"
+          onClick={handleGuardedNav}
+          title="Analysis"
+          className={({ isActive }) =>
+            `${baseNavItemClasses} ${navLayoutClasses} ${
+              isActive
+                ? 'bg-white text-neutral-950 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-white dark:ring-neutral-800'
+                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white'
+            }`
+          }
+        >
+          <LuChartColumn className="w-4 h-4" />
+          {!collapsed && <span>Analysis</span>}
         </NavLink>
 
         <NavLink

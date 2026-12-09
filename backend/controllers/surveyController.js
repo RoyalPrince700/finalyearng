@@ -62,7 +62,10 @@ const alignQuestionsToChapter1Objectives = (questions, summary) => {
   const objectives = (Array.isArray(summary?.objectives) ? summary.objectives : [])
     .map((item) => String(item || '').trim())
     .filter(Boolean);
-  if (!objectives.length) return questions;
+  const researchQuestions = (Array.isArray(summary?.researchQuestions) ? summary.researchQuestions : [])
+    .map((item) => String(item || '').trim())
+    .filter(Boolean);
+  if (!objectives.length && !researchQuestions.length) return questions;
 
   let objectiveIndex = 0;
   const sectionObjective = new Map();
@@ -70,17 +73,27 @@ const alignQuestionsToChapter1Objectives = (questions, summary) => {
     const section = question.section || 'A';
     if (sectionObjective.has(section)) return;
     if (section === 'A') {
-      sectionObjective.set(section, 'demographics');
+      sectionObjective.set(section, { objectiveRef: 'demographics', researchQuestion: 'demographics' });
       return;
     }
-    sectionObjective.set(section, objectives[objectiveIndex] || question.objectiveRef || '');
-    if (objectives[objectiveIndex]) objectiveIndex += 1;
+    // Objectives and research questions are listed in the same order in
+    // Chapter 1, so section N answers question N. This is the link Chapter 4
+    // uses to build one 4.3 subsection per research question.
+    sectionObjective.set(section, {
+      objectiveRef: objectives[objectiveIndex] || question.objectiveRef || '',
+      researchQuestion: researchQuestions[objectiveIndex] || question.researchQuestion || ''
+    });
+    if (objectives[objectiveIndex] || researchQuestions[objectiveIndex]) objectiveIndex += 1;
   });
 
   return questions.map((question) => {
-    const objectiveRef = sectionObjective.get(question.section || 'A');
-    if (!objectiveRef) return question;
-    return { ...question, objectiveRef: objectiveRef.slice(0, 1000) };
+    const mapped = sectionObjective.get(question.section || 'A');
+    if (!mapped) return question;
+    return {
+      ...question,
+      objectiveRef: String(mapped.objectiveRef || question.objectiveRef || '').slice(0, 1000),
+      researchQuestion: String(mapped.researchQuestion || question.researchQuestion || '').slice(0, 1000)
+    };
   });
 };
 
@@ -319,7 +332,10 @@ const generateSurvey = async (req, res) => {
       department: project.department,
       domain: project.domain || '',
       geoContext: project.geoContext,
-      chapter1Summary: project.chapter1Summary
+      chapter1Summary: project.chapter1Summary,
+      // Departments differ: education usually expects four points, social
+      // sciences five. Anything other than 4 falls back to five.
+      scalePoints: Number(req.body?.scalePoints) === 4 ? 4 : 5
     });
 
     if (!survey) {
@@ -336,6 +352,9 @@ const generateSurvey = async (req, res) => {
       survey.title = generated.title;
       survey.description = generated.description;
       survey.questions = generated.questions;
+      // Regenerated questions get new ids, so any test mapping that pointed at
+      // the old ids is no longer valid.
+      survey.hypothesisTests = [];
       survey.isPublished = false;
       await survey.save();
     }
@@ -614,6 +633,20 @@ const updateSurvey = async (req, res) => {
         });
       }
       survey.questions = questions;
+      // A test mapping that points at a removed question cannot run, so it is
+      // dropped here instead of failing later on the analysis page.
+      const validIds = new Set(questions.map((question) => question.id));
+      survey.hypothesisTests = (survey.hypothesisTests || []).filter((config) => (
+        [
+          config.first,
+          config.second,
+          config.group,
+          config.value,
+          ...(config.predictors || [])
+        ]
+          .filter(Boolean)
+          .every((key) => validIds.has(key))
+      ));
     }
 
     await survey.save();
@@ -712,6 +745,53 @@ const getSurveyResults = async (req, res) => {
     res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || 'Failed to load survey results'
+    });
+  }
+};
+
+// @desc    Respondent-level answers, newest first
+// @route   GET /api/surveys/:surveyId/responses
+// @access  Private
+const getSurveyResponses = async (req, res) => {
+  try {
+    const survey = await loadOwnedSurvey(req.params.surveyId, req.user.id);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 1000);
+    const total = await SurveyResponse.countDocuments({ survey: survey._id });
+    const responses = await SurveyResponse.find({ survey: survey._id })
+      .select('answers submittedAt')
+      .sort({ submittedAt: -1 })
+      .limit(limit);
+
+    const questions = (survey.questions || []).map((question) => ({
+      id: question.id,
+      section: question.section,
+      text: question.text,
+      type: question.type
+    }));
+
+    const rows = responses.map((response) => {
+      const answers = response.answers;
+      const read = (key) => {
+        if (!answers) return '';
+        if (typeof answers.get === 'function') return answers.get(key) || '';
+        return answers[key] || '';
+      };
+      const values = {};
+      questions.forEach((question) => {
+        values[question.id] = read(question.id);
+      });
+      return { submittedAt: response.submittedAt, values };
+    });
+
+    res.json({
+      success: true,
+      data: { surveyId: survey._id, title: survey.title, total, limit, questions, rows }
+    });
+  } catch (error) {
+    console.error('Get survey responses error:', error);
+    res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Failed to load responses'
     });
   }
 };
@@ -819,6 +899,7 @@ module.exports = {
   publishSurvey,
   unpublishSurvey,
   getSurveyResults,
+  getSurveyResponses,
   getPublicSurvey,
   submitPublicSurvey
 };

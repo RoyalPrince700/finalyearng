@@ -42,9 +42,9 @@ export const HOME_FEATURED_CARDS = [
     art: 'from-[#0ea5e9] via-[#6366f1] to-[#1e1b4b]',
   },
   {
-    tag: 'Saved content',
+    tag: 'Project editor',
     title: 'Keep outlines, references and drafts in one place, then export.',
-    to: '/saved-content',
+    to: '/edit-project',
     art: 'from-[#10b981] via-[#14b8a6] to-[#0f172a]',
   },
 ];
@@ -143,8 +143,8 @@ export const HOME_FEATURES = [
     copy: 'Continue from your last session. Your project topic, chapters and decisions carry across chats.',
   },
   {
-    title: 'Saved content library',
-    copy: 'Pin useful outlines, paragraphs and references, then reuse them inside your project editor.',
+    title: 'Reusable saved sections',
+    copy: 'Save useful outlines, paragraphs and references straight into the matching chapter or preliminary page of your project.',
   },
   {
     title: 'DOCX and PDF export',

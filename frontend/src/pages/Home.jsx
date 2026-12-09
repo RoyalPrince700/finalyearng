@@ -40,7 +40,7 @@ const featureIcons = {
   'Structured chapter drafting': LuFileText,
   'Literature review planning': LuLibrary,
   'Conversations that remember context': LuMessageSquare,
-  'Saved content library': LuBookMarked,
+  'Reusable saved sections': LuBookMarked,
   'DOCX and PDF export': LuDownload,
 };
 

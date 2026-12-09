@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { aiAPI, projectAPI } from '../api/api';
 import { AUTOSAVE_DELAY, CHAPTER_META } from '../constants/editProject';
 import { MAX_CHAPTER_CHARS, MIN_CHAPTER_CHARS } from '../constants/savedContent';
@@ -18,6 +18,7 @@ import {
 import {
   buildSavedChapters,
   chapterFromProject,
+  chapterMentionIntent,
   chapterPath,
   isAffirmative,
   isNegative,
@@ -52,7 +53,10 @@ export default function useChapterEditor({
   setMessagesByChapter,
 }) {
   const navigate = useNavigate();
-  const { chapterNumber: chapterParam } = useParams();
+  const location = useLocation();
+  // The editor owns /edit-project/*, so the open chapter comes from the path.
+  const chapterMatch = location.pathname.match(/^\/edit-project\/chapter\/([^/]+)\/?$/);
+  const chapterParam = chapterMatch ? chapterMatch[1] : undefined;
 
   const [savingChapter, setSavingChapter] = useState(false);
   const [readingFile, setReadingFile] = useState(false);
@@ -400,35 +404,55 @@ export default function useChapterEditor({
     setStatusNote,
   ]);
 
+  /**
+   * Merge a freshly pulled project into the editor without another round trip.
+   * The open chapter's draft only changes when the student has not typed into
+   * it, so a slow background pull cannot overwrite live typing.
+   * `previous` is the project as it looked before the pull.
+   */
+  const applySyncedProject = useCallback((refreshed, previous = projectRef.current || {}) => {
+    setProject(refreshed);
+    projectRef.current = refreshed;
+
+    const number = activeChapterRef.current;
+    if (draftChapterRef.current !== number) return;
+    const before = String(chapterFromProject(previous, number)?.content || '').trim();
+    const after = String(chapterFromProject(refreshed, number)?.content || '').trim();
+    if (after === before) return;
+    // Do not clobber edits the student has typed but not saved yet.
+    const untouched = String(draftRef.current || '').trim() === before;
+    if (!after) {
+      // The section was removed from Saved content and cleared from the
+      // project; clear the stale draft so autosave cannot recreate it.
+      if (untouched) {
+        draftCacheRef.current[number] = '';
+        setDraftText('');
+      }
+      return;
+    }
+    if (!untouched) return;
+
+    draftCacheRef.current[number] = after;
+    setDraftText(after);
+    setAutoSaveState('saved');
+    setStatusNote(`Saved content was updated for Chapter ${number}.`);
+  }, [projectRef, setDraftText, setProject, setStatusNote]);
+
   /** Re-sync Saved content into an open chapter the student has not touched. */
   const syncSavedChapter = useCallback(async () => {
     if (isPreliminaryRoute) return;
     const projectId = projectRef.current?._id;
     if (!projectId) return;
     try {
+      const previous = projectRef.current || {};
       const response = await projectAPI.syncSavedContent(projectId);
       const refreshed = response.data?.data;
       if (!refreshed) return;
-      const previous = projectRef.current || {};
-      setProject(refreshed);
-      projectRef.current = refreshed;
-
-      const number = activeChapterRef.current;
-      if (draftChapterRef.current !== number) return;
-      const before = String(chapterFromProject(previous, number)?.content || '').trim();
-      const after = String(chapterFromProject(refreshed, number)?.content || '').trim();
-      if (!after || after === before) return;
-      // Do not clobber edits the student has typed but not saved yet.
-      if (String(draftRef.current || '').trim() !== before) return;
-
-      draftCacheRef.current[number] = after;
-      setDraftText(after);
-      setAutoSaveState('saved');
-      setStatusNote(`Saved content was updated for Chapter ${number}.`);
+      applySyncedProject(refreshed, previous);
     } catch (syncError) {
       console.error('Failed to re-sync saved content:', syncError);
     }
-  }, [isPreliminaryRoute, projectRef, setDraftText, setProject, setStatusNote]);
+  }, [applySyncedProject, isPreliminaryRoute, projectRef]);
 
   useEffect(() => {
     const handleSavedContentChange = () => {
@@ -602,6 +626,12 @@ export default function useChapterEditor({
     const pending = lastAssistant?.chapterSwitchRequest;
 
     if (pending?.targetChapter && pending.message) {
+      // "Use Chapter 1 as reference and edit Chapter 3" is the bridge option:
+      // it keeps the original request and applies it here, with Chapter 1 sent
+      // along as read-only context.
+      if (/\bas\s+reference\b/i.test(message)) {
+        return requestChapterRevision(pageChapter, pending.message);
+      }
       if (isAffirmative(message)) {
         return switchChapterAndApply(pending.targetChapter, pending.message);
       }
@@ -610,15 +640,19 @@ export default function useChapterEditor({
       }
     }
 
-    // Strict context: this page owns the chapter in its URL. If the message
-    // names a different chapter, ask first — the address bar is the source of
-    // truth for which chapter this page saves and edits.
-    const namedChapter = mentionedChapterNumbers(message)
-      .find((number) => number !== pageChapter);
+    // Strict context: this page owns the chapter in its URL, and the address
+    // bar stays the source of truth for which chapter is written.
+    //
+    // Naming another chapter is not the same as asking to change it, though.
+    // "Use my Chapter 1 objectives" is evidence and must go straight through;
+    // only a message that points AT another chapter ("rewrite chapter 2") is
+    // worth interrupting, and an unclear mention still asks first.
+    const intent = chapterMentionIntent(message, pageChapter);
+    const namedChapter = intent.target && intent.target !== pageChapter ? intent.target : null;
 
     if (namedChapter) {
       return {
-        content: `You are on Chapter ${pageChapter} (${chapterPath(pageChapter)}), but your message names Chapter ${namedChapter}. Did you mean Chapter ${namedChapter}?`,
+        content: `You are on Chapter ${pageChapter} (${chapterPath(pageChapter)}), but your message asks to change Chapter ${namedChapter}. Did you mean Chapter ${namedChapter}?`,
         clarifyOptions: [
           { label: `Switch to Chapter ${namedChapter}` },
           { label: `Keep editing Chapter ${pageChapter}` },
@@ -627,7 +661,19 @@ export default function useChapterEditor({
       };
     }
 
-    // Otherwise the edit applies to the chapter in the URL only.
+    if (intent.ambiguous.length) {
+      const other = intent.ambiguous[0];
+      return {
+        content: `You are on Chapter ${pageChapter} (${chapterPath(pageChapter)}), and your message mentions Chapter ${other}. Should I change Chapter ${other}, or use it as reference and edit Chapter ${pageChapter}?`,
+        clarifyOptions: [
+          { label: `Use Chapter ${other} as reference and edit Chapter ${pageChapter}` },
+          { label: `Switch to Chapter ${other}` },
+        ],
+        chapterSwitchRequest: { targetChapter: other, message },
+      };
+    }
+
+    // A reference, or no other chapter at all: edit the chapter in the URL.
     return requestChapterRevision(pageChapter, message);
   };
 
@@ -640,6 +686,7 @@ export default function useChapterEditor({
     readingFile,
     autoSaveState,
     loadChapter,
+    applySyncedProject,
     handleDraftChange,
     handleDraftBlur,
     flushChapterSave,

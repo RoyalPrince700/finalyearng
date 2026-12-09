@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { surveyAPI } from '../api/api';
 import { readQuotaError } from '../utils/aiQuota';
 import SurveyCard from './SurveyCard';
@@ -100,6 +101,12 @@ const SurveyQuestionnairePanel = ({ projectId, onSurveyChange }) => {
         <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
           Questionnaires
         </h3>
+        <Link
+          to="/analysis"
+          className="text-xs font-medium text-primary-700 hover:underline dark:text-primary-300"
+        >
+          Open analysis
+        </Link>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}

@@ -71,6 +71,69 @@ export const mentionedChapterNumbers = (text) => {
   return found;
 };
 
+/*
+ * Naming another chapter is not the same as asking to change it:
+ *   "rewrite chapter 1"                  -> Chapter 1 is the target
+ *   "use my chapter 1 objectives to ..."  -> Chapter 1 is only evidence
+ * Only the first should interrupt the student. This mirrors
+ * backend/services/chapterFlow.chapterMentionIntent; keep the two in step.
+ */
+const thisChapterCue = /\b(?:this|the|current)\s+chapter\b|\bthis\s+section\b|\bhere\b|\bon\s+this\s+page\b/i;
+
+const referenceCue = /\b(?:objectives?|aim|research\s+questions?|hypothes[ei]s|scope|significance|align|aligned|aligning|match|matching|consistent|consistency|context|based\s+on|according\s+to|refer(?:ring)?\s+to|reference|reflect|tailor(?:ed)?|consider|follow|guided\s+by|in\s+line\s+with|use|using|from)\b/i;
+
+const writeVerbCue = /\b(?:rewrite|redraft|write|edit|change|update|revise|fix|correct|expand|shorten|tighten|trim|replace|remove|add|insert|improve|polish|restructure|reorgani[sz]e|delete)\b/i;
+
+/** Is a write verb aimed straight at chapter N? ("rewrite chapter 2", "in chapter 2, tighten") */
+const writeVerbAimedAt = (text, number) => {
+  const raw = String(text || '');
+  const word = Object.keys(CHAPTER_WORD_NUMBERS).find((token) => CHAPTER_WORD_NUMBERS[token] === number);
+  const named = new RegExp(`\\b(?:chapter|chap|ch)\\.?\\s+(?:number\\s+)?(?:${number}|${word})\\b`, 'i');
+  const match = named.exec(raw);
+  if (!match) return false;
+
+  const before = raw.slice(0, match.index).slice(-48);
+  const after = raw.slice(match.index + match[0].length).slice(0, 18);
+
+  // "Based on chapter 1, tighten 3.4": Chapter 1 is evidence, and the verb that
+  // follows belongs to the chapter on screen.
+  if (referenceCue.test(before)) return false;
+
+  return writeVerbCue.test(before) || writeVerbCue.test(after);
+};
+
+/**
+ * Classify the chapter numbers a message names.
+ *   target     - what the student wants written (may be another chapter)
+ *   referenced - chapters quoted only as evidence
+ *   ambiguous  - mentions that could be either; ask before editing
+ */
+export const chapterMentionIntent = (text, currentChapter) => {
+  const mentioned = mentionedChapterNumbers(text);
+  const current = Number(currentChapter) || 0;
+  const others = mentioned.filter((number) => number !== current);
+
+  if (!others.length) return { target: current || null, referenced: [], ambiguous: [] };
+  if (thisChapterCue.test(String(text || ''))) {
+    return { target: current || null, referenced: others, ambiguous: [] };
+  }
+
+  const aimed = others.filter((number) => writeVerbAimedAt(text, number));
+  if (aimed.length) {
+    return {
+      target: aimed[0],
+      referenced: others.filter((number) => number !== aimed[0]),
+      ambiguous: []
+    };
+  }
+
+  if (referenceCue.test(String(text || ''))) {
+    return { target: current || null, referenced: others, ambiguous: [] };
+  }
+
+  return { target: null, referenced: [], ambiguous: others };
+};
+
 // Answers to the "did you mean Chapter X?" question. The follow-up buttons use
 // plain wording, and bare "yes"/"no" replies are understood too.
 export const isAffirmative = (text) =>
@@ -221,9 +284,11 @@ export const groupChatHistory = (history) => {
   return { byChapter, byPage };
 };
 
-// Chat in the preliminary editor only regenerates the page in the URL.
+// Chat in the preliminary editor only regenerates the page in the URL. The
+// chip suggestions say "regenerate", "rewrite", "refresh", "rebuild", or
+// "update", so those verbs all mean "write this page again".
 export const wantsPageRegeneration = (message) =>
-  /\b(?:regenerate|rewrite|redo|restart|fresh|new\s+version|generate\s+again|start\s+over)\b/i.test(message);
+  /\b(?:regenerate|rewrite|redo|restart|fresh|new\s+version|generate\s+again|start\s+over|refresh|rebuild|update)\b/i.test(message);
 
 export const pageNamedInMessage = (message) => {
   const lowered = String(message || '').toLowerCase();

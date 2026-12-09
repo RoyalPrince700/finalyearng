@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Bar,
   BarChart,
@@ -8,9 +9,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { LuChartColumn } from 'react-icons/lu';
 import { surveyAPI } from '../api/api';
 import { useNotify } from '../context/NotificationContext';
 import { readQuotaError } from '../utils/aiQuota';
+import SurveyAnswersTable from './SurveyAnswersTable';
 
 const TYPE_OPTIONS = [
   { value: 'single_choice', label: 'Multiple choice' },
@@ -85,6 +88,7 @@ const SurveyCard = ({
   const [notice, setNotice] = useState('');
   const [results, setResults] = useState(null);
   const loadedResultsFor = useRef(null);
+  const [view, setView] = useState('questions');
 
   useEffect(() => {
     const next = surveyStateFrom(entry);
@@ -344,34 +348,64 @@ const SurveyCard = ({
 
   return (
     <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left"
-      >
-        <span
-          className={`text-xs text-neutral-400 transition-transform ${expanded ? 'rotate-90' : ''}`}
-          aria-hidden="true"
+      <div className="flex w-full items-center gap-3 px-4 py-3">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
-          ▶
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
-            {survey?.title || 'Questionnaire'}
+          <span
+            className={`text-xs text-neutral-400 transition-transform ${expanded ? 'rotate-90' : ''}`}
+            aria-hidden="true"
+          >
+            ▶
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
-            <span>{questionCount} questions</span>
-            <span>·</span>
-            <span>{responseCount} response{responseCount === 1 ? '' : 's'}</span>
-            <span>·</span>
-            <span>{survey?.isPublished ? 'Published' : 'Draft'}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
+              {survey?.title || 'Questionnaire'}
+            </span>
+            <span className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
+              <span>{questionCount} questions</span>
+              <span>·</span>
+              <span>{responseCount} response{responseCount === 1 ? '' : 's'}</span>
+              <span>·</span>
+              <span>{survey?.isPublished ? 'Published' : 'Draft'}</span>
+            </span>
           </span>
-        </span>
-      </button>
+        </button>
+        <Link
+          to={`/analysis?survey=${survey._id}`}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-medium text-primary-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-700 dark:text-primary-300 dark:hover:bg-neutral-900"
+          title="Open this questionnaire in the Analysis page"
+        >
+          <LuChartColumn className="h-3.5 w-3.5" />
+          Analyse
+        </Link>
+      </div>
 
       {expanded && (
         <div className="space-y-4 border-t border-neutral-200 px-4 py-4 dark:border-neutral-800">
+          <div className="flex flex-wrap gap-1 border-b border-neutral-200 dark:border-neutral-800">
+            {[['questions', 'Questions'], ['answers', 'Answers']].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setView(key)}
+                aria-current={view === key ? 'page' : undefined}
+                className={`rounded-t-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  view === key
+                    ? 'border-b-2 border-primary-600 text-primary-700 dark:text-primary-300'
+                    : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {view === 'questions' && (
+            <>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -650,6 +684,12 @@ const SurveyCard = ({
                 ))}
               <p className="text-xs text-neutral-500">Chapter 4 uses these percentages.</p>
             </div>
+          )}
+            </>
+          )}
+
+          {view === 'answers' && (
+            <SurveyAnswersTable surveyId={survey._id} responseCount={responseCount} />
           )}
 
           <div className="flex justify-end border-t border-neutral-200 pt-3 dark:border-neutral-800">

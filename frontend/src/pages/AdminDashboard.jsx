@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import AdminSidebar from '../components/AdminSidebar';
 import { AdminDirectoryCharts, AdminOverviewCharts } from '../components/admin/AdminCharts';
 import { AdminUsageCharts, formatCompact, formatUsd } from '../components/admin/AdminUsageCharts';
+import AdminTopicGeneratorStats from '../components/admin/AdminTopicGeneratorStats';
 import { adminAPI, helpAPI } from '../api/api';
 import { useNotify } from '../context/NotificationContext';
 import { knownDepartmentNames, knownFacultyNames, knownInstitutionNames } from '../constants/topicBank/institutions';
@@ -28,6 +29,12 @@ const HELP_RANGES = [
   { id: 30, label: '30 days' },
   { id: 90, label: '90 days' },
   { id: 0, label: 'All time' },
+];
+
+const TOPIC_RANGES = [
+  { id: 7, label: '7 days' },
+  { id: 30, label: '30 days' },
+  { id: 90, label: '90 days' },
 ];
 
 const AdminDashboard = () => {
@@ -55,6 +62,12 @@ const AdminDashboard = () => {
   const [isLoadingHelp, setIsLoadingHelp] = useState(false);
   const [helpError, setHelpError] = useState('');
 
+  // Topic generator analytics
+  const [topicStats, setTopicStats] = useState(null);
+  const [topicDays, setTopicDays] = useState(30);
+  const [isLoadingTopics, setIsLoadingTopics] = useState(false);
+  const [topicError, setTopicError] = useState('');
+
   useEffect(() => {
     if (!loading && !isAuthenticated) {
       navigate('/signin');
@@ -72,6 +85,10 @@ const AdminDashboard = () => {
       loadHelp(helpDays);
       return;
     }
+    if (activeTab === 'topics') {
+      loadTopicStats(topicDays);
+      return;
+    }
     loadData();
   }, [activeTab]);
 
@@ -84,6 +101,11 @@ const AdminDashboard = () => {
     if (activeTab !== 'help') return;
     loadHelp(helpDays);
   }, [helpDays]);
+
+  useEffect(() => {
+    if (activeTab !== 'topics') return;
+    loadTopicStats(topicDays);
+  }, [topicDays]);
 
   const loadData = async () => {
     setIsLoadingData(true);
@@ -126,6 +148,20 @@ const AdminDashboard = () => {
       setHelpError(error.response?.data?.message || 'Failed to load FYN analytics');
     } finally {
       setIsLoadingHelp(false);
+    }
+  };
+
+  const loadTopicStats = async (days) => {
+    setIsLoadingTopics(true);
+    setTopicError('');
+    try {
+      const response = await adminAPI.getTopicGeneratorUsage(days);
+      setTopicStats(response.data || null);
+    } catch (error) {
+      console.error('Failed to load topic generator usage:', error);
+      setTopicError(error.response?.data?.message || 'Failed to load topic generator stats');
+    } finally {
+      setIsLoadingTopics(false);
     }
   };
 
@@ -714,6 +750,48 @@ const AdminDashboard = () => {
     );
   };
 
+  const renderTopicGenerator = () => (
+    <div className="space-y-10">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <header className="max-w-2xl">
+          <p className="admin-eyebrow">Topic generator</p>
+          <h1 className="admin-page-title mt-1">What students generate</h1>
+          <p className="admin-page-subtitle">
+            Generations, topics, and the universities, faculties and departments behind them.
+            {topicStats?.window
+              ? ` Window ${topicStats.window.from} → ${topicStats.window.to} (${topicStats.timezone}).`
+              : ''}
+          </p>
+        </header>
+        <div className="admin-seg" role="group" aria-label="Topic generator range">
+          {TOPIC_RANGES.map((range) => (
+            <button
+              key={range.id}
+              type="button"
+              aria-pressed={topicDays === range.id}
+              onClick={() => setTopicDays(range.id)}
+              className={`admin-seg-btn ${topicDays === range.id ? 'admin-seg-btn-active' : ''}`}
+            >
+              {range.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {topicError ? (
+        <div className="rounded-[14px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+          {topicError}
+        </div>
+      ) : null}
+
+      {isLoadingTopics && !topicStats ? (
+        <div className="py-16 text-center text-[15px] text-[#6e6e73]">Loading topic generator stats…</div>
+      ) : (
+        <AdminTopicGeneratorStats stats={topicStats} />
+      )}
+    </div>
+  );
+
   const renderHelp = () => {
     const totals = helpStats?.totals || {};
     const topQuestions = helpStats?.topQuestions || [];
@@ -1098,7 +1176,11 @@ const AdminDashboard = () => {
   };
 
   const showDirectoryLoading =
-    activeTab !== 'usage' && isLoadingData && users.length === 0 && projects.length === 0;
+    activeTab !== 'usage' &&
+    activeTab !== 'topics' &&
+    isLoadingData &&
+    users.length === 0 &&
+    projects.length === 0;
 
   return (
     <div className="admin-shell">
@@ -1120,6 +1202,7 @@ const AdminDashboard = () => {
               {activeTab === 'projects' && renderProjects()}
               {activeTab === 'faculties' && renderFaculties()}
               {activeTab === 'usage' && renderUsage()}
+              {activeTab === 'topics' && renderTopicGenerator()}
               {activeTab === 'help' && renderHelp()}
             </>
           )}

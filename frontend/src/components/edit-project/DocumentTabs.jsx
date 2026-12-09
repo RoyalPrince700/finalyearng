@@ -1,8 +1,8 @@
 import { PRELIMINARY_PAGES } from '../../utils/preliminaryPages';
 
 /**
- * Chapters and preliminary pages are two editors; the URL decides which one is
- * active, and these buttons move between them.
+ * Chapters and preliminary pages are two views of the same project. The URL
+ * decides which one is active, and these buttons move between them.
  */
 const DocumentTabs = ({
   isPreliminaryRoute,

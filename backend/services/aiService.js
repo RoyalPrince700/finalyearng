@@ -643,12 +643,57 @@ const reviseImportedChapter = async ({
   content,
   instruction,
   contextNote = '',
+  referenced = [],
+  trimmed = false
+}) => {
+  const prompt = buildRevisePrompt({
+    topic,
+    department,
+    chapterNumber,
+    title,
+    content,
+    instruction,
+    contextNote,
+    referenced,
+    trimmed
+  });
+
+  return generateWithFallback(
+    DEFAULT_MODEL,
+    [{ role: 'user', content: prompt }],
+    'CHAPTER_REVISE',
+    { maxOutputTokens: 3500, temperature: 0.3 }
+  );
+};
+
+/**
+ * The prompt for one chapter edit. Exported so the context it carries (and what
+ * it leaves out) can be checked without calling the model.
+ */
+const buildRevisePrompt = ({
+  topic,
+  department,
+  chapterNumber,
+  title,
+  content,
+  instruction,
+  contextNote = '',
+  referenced = [],
   trimmed = false
 }) => {
   const excerptNote = trimmed
     ? 'The chapter text below is an excerpt of a longer chapter. Copy every find value from this excerpt only.\n\n'
     : '';
-  const prompt = `Return JSON only. No markdown and no text before or after the JSON.
+  // The other chapters are evidence, never the thing being written. Say so
+  // plainly, or the model starts editing the anchor too.
+  const referencedNote = Array.isArray(referenced) && referenced.length
+    ? `The student refers to Chapter ${referenced.join(', ')}. Its summary is in the project context above. `
+      + 'Use it to decide what this chapter must say; do not rewrite it and do not return it as a replacement.\n'
+    : '';
+  const contextBlock = contextNote
+    ? `Project context (read-only, from other parts of the project):\n${contextNote}\n\n`
+    : '';
+  return `Return JSON only. No markdown and no text before or after the JSON.
 {
   "note": "One or two sentences on what changed. Do not paste the chapter here.",
   "replacements": [
@@ -661,23 +706,15 @@ Each find value must be copied from the chapter text, including punctuation, and
 Return at most 6 replacements. Do not return the whole chapter.
 Keep their facts, numbers, citations, and headings unless they asked to change those.
 If the chapter does not contain the passage they named, return an empty replacements array and say so in note.
-
+${referencedNote}
 Student request:
 ${instruction}
 
 Topic: ${topic || 'Not specified'}
 Department: ${department || 'Not specified'}
 Chapter ${chapterNumber}: ${title}
-${contextNote ? `${contextNote}\n` : ''}
-${excerptNote}Chapter text:
+${contextBlock}${excerptNote}Chapter text:
 ${content}`;
-
-  return generateWithFallback(
-    DEFAULT_MODEL,
-    [{ role: 'user', content: prompt }],
-    'CHAPTER_REVISE',
-    { maxOutputTokens: 3500, temperature: 0.3 }
-  );
 };
 
 const chatReview = async (messages, context = '') => {
@@ -872,6 +909,7 @@ module.exports = {
   generatePreliminaryPage,
   chatReview,
   reviseImportedChapter,
+  buildRevisePrompt,
   chatTopicGeneration,
   supplementGapTopics,
   AI_MODELS,

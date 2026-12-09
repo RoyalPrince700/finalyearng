@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const hypothesisTestSchema = require('./hypothesisTestSchema');
 
 const surveyQuestionSchema = new mongoose.Schema({
   id: {
@@ -14,6 +15,14 @@ const surveyQuestionSchema = new mongoose.Schema({
     maxlength: 8
   },
   objectiveRef: {
+    type: String,
+    trim: true,
+    maxlength: 1000,
+    default: ''
+  },
+  // The Chapter 1 research question this item answers. Chapter 4 builds one
+  // 4.3 subsection per research question from this link.
+  researchQuestion: {
     type: String,
     trim: true,
     maxlength: 1000,
@@ -81,6 +90,12 @@ const surveySchema = new mongoose.Schema({
   },
   questions: {
     type: [surveyQuestionSchema],
+    default: []
+  },
+  // Which statistical test answers each Chapter 1 hypothesis. Chapter 4 reads
+  // this, so the chapter reports real statistics rather than a placeholder.
+  hypothesisTests: {
+    type: [hypothesisTestSchema],
     default: []
   }
 }, {

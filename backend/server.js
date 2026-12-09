@@ -42,6 +42,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/project', require('./routes/projectRoutes'));
 app.use('/api/surveys', require('./routes/surveyRoutes'));
+app.use('/api/analysis', require('./routes/analysisRoutes'));
 app.use('/api/ai', require('./routes/aiRoutes'));
 app.use('/api/conversations', require('./routes/conversationRoutes'));
 app.use('/api/saved-content', require('./routes/savedContentRoutes'));

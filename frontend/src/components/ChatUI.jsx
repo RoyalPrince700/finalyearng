@@ -20,14 +20,15 @@ import { resolveGenerationTask } from '../utils/generationProgress';
 import ChapterQuestionnaireReveal from './ChapterQuestionnaireReveal';
 
 // Suggestions under the empty composer for the general chat pages (Chat and
-// Dashboard). Only chat actions belong here: anything that navigates away or
-// just repeats "chat" is not something the user can do from this box.
+// Dashboard). The chat's main job is writing one chapter at a time, so each
+// chip starts a real chapter draft: "Write Chapter N: <title>" is what the
+// backend's chapter intent understands.
 const DEFAULT_HERO_CHIPS = [
-  { label: 'Topic ideas', prompt: 'Suggest 5 final year project topics for my department' },
-  { label: 'Chapter drafts', prompt: 'Write Chapter 1 for my project topic' },
-  { label: 'Project outline', prompt: 'Give me an outline for my project chapters' },
-  { label: 'Preliminary pages', prompt: 'Generate preliminary pages for my project' },
-  { label: 'Literature review', prompt: 'Outline Chapter 2 literature review for my project' },
+  { label: 'Chapter 1: Introduction', prompt: 'Write Chapter 1: Introduction for my project' },
+  { label: 'Chapter 2: Literature Review', prompt: 'Write Chapter 2: Literature Review for my project' },
+  { label: 'Chapter 3: Methodology', prompt: 'Write Chapter 3: Methodology for my project' },
+  { label: 'Chapter 4: Analysis', prompt: 'Write Chapter 4: Results and Analysis for my project' },
+  { label: 'Chapter 5: Recommendations', prompt: 'Write Chapter 5: Conclusion and Recommendations for my project' },
 ];
 
 const ChatUI = ({

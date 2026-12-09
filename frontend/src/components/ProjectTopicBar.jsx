@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotify } from '../context/NotificationContext';
 import { useSignInPrompt } from '../context/SignInPromptContext';
 import { projectAPI } from '../api/api';
+import { fetchProjectsShared, invalidateProjectCache } from '../utils/projectCache';
 import { buildGeoContext } from '../utils/geoContext';
 import { needsEmailConfirmation } from '../utils/profile';
 
@@ -20,7 +21,7 @@ const ProjectTopicBar = ({ className = '' }) => {
   const loadProjectTopic = async () => {
     try {
       setLoadingTopic(true);
-      const response = await projectAPI.getProjects();
+      const response = await fetchProjectsShared();
       const projects = response.data.data || [];
       if (projects.length > 0) {
         const latestProject = projects[0];
@@ -69,6 +70,7 @@ const ProjectTopicBar = ({ className = '' }) => {
           topic: tempTopic,
           ...(geoContext ? { geoContext } : {}),
         });
+        invalidateProjectCache();
         setProjectTopic(tempTopic);
       } else {
         const response = await projectAPI.createProject({
@@ -77,6 +79,7 @@ const ProjectTopicBar = ({ className = '' }) => {
           department: user.department || 'General',
           ...(geoContext ? { geoContext } : {}),
         });
+        invalidateProjectCache();
         setProjectId(response.data.data._id);
         setProjectTopic(tempTopic);
         window.dispatchEvent(new CustomEvent('projectTopicRefresh'));

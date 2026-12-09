@@ -17,6 +17,8 @@ const {
   excerptForEdit,
   applyChapterReplacements,
   parseRevisePayload,
+  chapterMentionIntent,
+  buildEditContextBlock,
   CHAPTER_TITLES,
   wordList
 } = require('../services/chapterFlow');
@@ -50,9 +52,10 @@ const {
 } = require('../services/preliminaryFlow');
 const { formatGeoContextForPrompt } = require('../utils/geoContext');
 const {
-  aggregateSurveyResults,
-  formatSurveyResultsForPrompt
-} = require('../services/surveyService');
+  buildDatasetFromSurvey,
+  buildAnalysisReport,
+  formatAnalysisForPrompt
+} = require('../services/analysisService');
 const {
   syncSurveyFromChapterThree,
   questionnaireCard
@@ -65,6 +68,10 @@ const {
   syncChapterSavedContent,
   syncPreliminarySavedContent
 } = require('../services/savedContentSync');
+const {
+  recordTopicGeneratorEvent,
+  topicsFromResponse
+} = require('../services/topicGeneratorEvents');
 
 // Generated work is mirrored into Saved content so the editor and the Saved
 // Content screen always agree. A failure here never fails the AI response.
@@ -112,7 +119,14 @@ const loadSurveyResultsSummary = async (project) => {
       // eslint-disable-next-line no-await-in-loop
       const responses = await SurveyResponse.find({ survey: survey._id }).select('answers');
       if (!responses.length) continue;
-      blocks.push(formatSurveyResultsForPrompt(aggregateSurveyResults(survey, responses)));
+      // The analysis report carries the descriptives, reliability, and the
+      // hypothesis tests configured for this questionnaire, so Chapter 4 can
+      // report real statistics instead of only percentages.
+      const report = buildAnalysisReport(
+        buildDatasetFromSurvey(survey, responses),
+        { hypothesisTests: survey.hypothesisTests || [] }
+      );
+      blocks.push(formatAnalysisForPrompt(report));
     }
     return blocks.filter(Boolean).join('\n\n');
   } catch (error) {
@@ -163,6 +177,17 @@ const generateProjectTopics = async (req, res) => {
       domain: domain || 'General',
       keywords: Array.isArray(keywords) ? keywords : [],
       count: parseInt(count) || 5
+    });
+
+    await recordTopicGeneratorEvent({
+      req,
+      user: req.user,
+      source: 'ai_generate',
+      university: req.user?.university,
+      faculty: req.user?.faculty,
+      department,
+      focus: [domain, ...(Array.isArray(keywords) ? keywords : [])].filter(Boolean).join(' '),
+      topics
     });
 
     res.json({
@@ -1098,6 +1123,18 @@ const aiChatTopicGeneration = async (req, res) => {
     const { chatTopicGeneration } = require('../services/aiService');
     const response = await chatTopicGeneration(messages, userContext);
 
+    const lastUserMessage = [...messages].reverse().find((message) => message.role === 'user');
+    await recordTopicGeneratorEvent({
+      req,
+      user,
+      source: 'ai_chat',
+      university: user.university,
+      faculty: user.faculty,
+      department: user.department,
+      focus: lastUserMessage?.content,
+      topics: topicsFromResponse(response)
+    });
+
     const timestamp = new Date();
 
     res.json({
@@ -1183,6 +1220,19 @@ const logTopicBankServe = async (req, res) => {
       taskType: 'TOPIC_BANK'
     });
 
+    // Keep the "which topics, which department" view separate from token logs.
+    await recordTopicGeneratorEvent({
+      req,
+      user: req.user,
+      source: 'bank',
+      university: clip(req.body?.university, 180),
+      faculty: clip(req.body?.faculty, 160),
+      department: clip(req.body?.department, 140),
+      focus: clip(req.body?.focus, 240),
+      topics: req.body?.topics,
+      usedAiGap: Boolean(req.body?.usedAiGap)
+    });
+
     res.json({ success: true });
   } catch (error) {
     console.error('Topic bank log error:', error);
@@ -1231,6 +1281,18 @@ const supplementProjectTopics = async (req, res) => {
       areas,
       institutions,
       localTopics
+    });
+
+    await recordTopicGeneratorEvent({
+      req,
+      user: req.user,
+      source: 'gap',
+      university: clip(req.body.university, 180),
+      faculty: clip(req.body.faculty, 160),
+      department,
+      focus,
+      topics,
+      usedAiGap: true
     });
 
     res.json({
@@ -1295,14 +1357,17 @@ const aiReviseChapter = async (req, res) => {
     const timestamp = new Date();
 
     if (strictChapter && pinnedChapter) {
-      const explicit = listedChapterNumbers(message);
-      if (explicit.length && explicit[0] !== pinnedChapter) {
-        const target = explicit[0];
-        const response = `This page edits only Chapter ${pinnedChapter}. Open Chapter ${target} to change that one. Chapter ${pinnedChapter} was left untouched.`;
+      // Naming another chapter is not the same as asking to change it. Only a
+      // message that points AT that chapter (or leaves it genuinely unclear)
+      // is stopped; "use my chapter 1 objectives" is evidence, not a target.
+      const intent = chapterMentionIntent(message, pinnedChapter);
+      const otherTarget = intent.target && intent.target !== pinnedChapter ? intent.target : null;
+      if (otherTarget) {
+        const response = `This page edits only Chapter ${pinnedChapter}. Open Chapter ${otherTarget} to change that one. Chapter ${pinnedChapter} was left untouched.`;
         return res.json({
           success: true,
           message: 'Different chapter requested',
-          data: { response, timestamp, updated: false, chapterNumber: target }
+          data: { response, timestamp, updated: false, chapterNumber: otherTarget }
         });
       }
     }
@@ -1327,13 +1392,25 @@ const aiReviseChapter = async (req, res) => {
       });
     }
 
-    const mentioned = listedChapterNumbers(message).filter((number) => number !== chapterNumber);
-    const contextNote = mentioned.map((number) => {
-      const related = chapterRecord(project, number);
-      if (!related) return '';
-      const summary = String(related.summary || related.content || '').replace(/\s+/g, ' ').trim().slice(0, 700);
-      return summary ? `Chapter ${number} is already saved. Use it only as context. Do not edit it.\n${summary}` : '';
-    }).filter(Boolean).join('\n\n');
+    // Every edit sees the rest of the project: the Chapter 1 anchor plus a clean
+    // summary of each saved chapter. This is what lets "make this answer all my
+    // objectives" or "keep this consistent with Chapter 2" actually work, instead
+    // of sending a 700-character slice of raw text that cut sentences in half.
+    if (backfillStoredBriefs(project)) {
+      try {
+        await project.save();
+      } catch (briefError) {
+        console.error('Failed to store chapter briefs before edit:', briefError.message);
+      }
+    }
+    // Chapter 4 is the one chapter that must report real questionnaire figures,
+    // so load them for the edit too. Without this, a Chapter 4 edit could only
+    // invent its means.
+    const surveyResultsSummary = chapterNumber === 4
+      ? await loadSurveyResultsSummary(project)
+      : '';
+    const contextNote = buildEditContextBlock(project, chapterNumber, { surveyResultsSummary });
+    const referenced = chapterMentionIntent(message, chapterNumber).referenced;
 
     const excerpt = excerptForEdit(stored, message);
     let payload;
@@ -1346,6 +1423,7 @@ const aiReviseChapter = async (req, res) => {
         content: excerpt.text,
         instruction: message,
         contextNote,
+        referenced,
         trimmed: excerpt.trimmed
       });
       payload = parseRevisePayload(raw);
@@ -1456,17 +1534,6 @@ const aiReviseChapter = async (req, res) => {
       error: error.message
     });
   }
-};
-
-const listedChapterNumbers = (text) => {
-  const numbers = [];
-  const matches = normalizeText(text).matchAll(/\b(?:chapter|section)\s+([1-5]|one|two|three|four|five)\b/g);
-  for (const match of matches) {
-    const word = match[1];
-    const number = { one: 1, two: 2, three: 3, four: 4, five: 5 }[word] || Number(word);
-    if (number >= 1 && number <= 5 && !numbers.includes(number)) numbers.push(number);
-  }
-  return numbers;
 };
 
 // @desc    Get available AI models

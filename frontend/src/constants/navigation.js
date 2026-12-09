@@ -65,7 +65,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Project topics', to: '/final-year-project-topics' },
       { label: 'Topics', to: '/topics' },
       { label: 'Dashboard', to: '/dashboard' },
-      { label: 'Saved content', to: '/saved-content' },
+      { label: 'Project editor', to: '/edit-project' },
       { label: 'Features', to: '/features' },
     ],
   },

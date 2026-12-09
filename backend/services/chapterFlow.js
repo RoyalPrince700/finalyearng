@@ -196,6 +196,28 @@ const clampWords = (text, maxWords) => wordList(text).slice(0, maxWords).join(' 
 
 const fitText = (text, maxWords, maxChars) => clampWords(text, maxWords).slice(0, maxChars);
 
+/**
+ * Drop a dangling final clause, e.g. "...sampling. 3.5 Instrument for Data
+ * Collection A structured questionnaire titled". A summary that stops in the
+ * middle of a clause reads as broken text in the prompt, so the incomplete tail
+ * is removed when there is already a complete sentence to end on. A long tail is
+ * left alone: it is more likely real content than a leftover fragment.
+ */
+const sentenceTrim = (text, maxTail = 160) => {
+  const value = String(text || '').trim();
+  if (!value || /[.!?]$/.test(value)) return value;
+  const lastStop = Math.max(
+    value.lastIndexOf('. '),
+    value.lastIndexOf('? '),
+    value.lastIndexOf('! ')
+  );
+  if (lastStop < 0) return value;
+  const tail = value.slice(lastStop + 1).trim();
+  if (tail.length >= maxTail) return value;
+  const head = value.slice(0, lastStop + 1).trim();
+  return head.length >= 40 ? head : value;
+};
+
 const isHeadingLine = (line) => {
   const value = String(line || '').trim();
   if (!value || value.length > 140) return false;
@@ -398,7 +420,9 @@ const firstBodyParagraph = (content) => {
 
 const extractChapterSummary = (content) => {
   const withoutReferences = String(content || '').split(/\n\s*references\b/i)[0];
-  const opening = clampWords(firstBodyParagraph(withoutReferences), 55);
+  // The opening paragraph is cut at a sentence end: clamping it to a word count
+  // is what stored "A structured questionnaire titled" as a whole summary line.
+  const opening = sentenceTrim(clampWords(firstBodyParagraph(withoutReferences), 55));
   const objectives = clampWords(extractLabeledSection(withoutReferences, /objectives/i), 45);
   const questions = clampWords(extractLabeledSection(withoutReferences, /research questions/i), 30);
   const conclusion = clampWords(extractLabeledSection(withoutReferences, /conclusion/i), 40);
@@ -416,14 +440,512 @@ const chapterOneBrief = (chapters) => {
   };
 };
 
-const earlierChapterSummaries = (chapters, beforeNumber) => (chapters || [])
+const earlierChapterSummaries = (chapters, beforeNumber, options = {}) => (chapters || [])
   .filter((chapter) => Number(chapter?.chapterNumber) > 0 && Number(chapter.chapterNumber) < beforeNumber)
+  // Chapter 1 is already supplied as the anchor in a cleaner form, so repeating
+  // it as a truncated summary only wastes the window and adds a broken sentence.
+  .filter((chapter) => !(options.skipChapterOne && Number(chapter.chapterNumber) === 1))
   .filter((chapter) => chapter.summary || chapter.content)
   .sort((left, right) => left.chapterNumber - right.chapterNumber)
   .map((chapter) => {
-    const summary = chapter.summary || extractChapterSummary(chapter.content);
-    return `Chapter ${chapter.chapterNumber}: ${summary}`;
-  });
+    const summary = String(chapter.summary || extractChapterSummary(chapter.content) || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!summary) return '';
+    // Cut at a sentence end: a fixed word limit used to leave "... despite".
+    return `Chapter ${chapter.chapterNumber}: ${cleanSummaryLine(summary)}`;
+  })
+  .filter(Boolean);
+
+/* ------------------------------------------------------------------------- */
+/* Does a message point AT another chapter, or merely REFERENCE it?           */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * A message on the Chapter 3 page can name Chapter 1 for two very different
+ * reasons:
+ *
+ *   "rewrite chapter 1"                      -> that chapter is the target
+ *   "use my chapter 1 objectives to ..."     -> Chapter 1 is only evidence
+ *
+ * The first must still be refused (this page writes one chapter), the second
+ * must go through, with the other chapter supplied as context. Words alone
+ * cannot always decide, so the rule is:
+ *   1. "this chapter" / "here" means the page's chapter is the target;
+ *   2. a write verb attached to a chapter number ("rewrite chapter 2",
+ *      "in chapter 2 tighten ...") makes that chapter the target;
+ *   3. vocabulary from Chapter 1's own sections (objectives, aim, research
+ *      questions, hypotheses, align, based on ...) makes it evidence;
+ *   4. anything else stays ambiguous, and the caller still asks.
+ */
+const CHAPTER_MENTION_PATTERN = /\b(?:chapter|chap|ch)\.?\s+(?:number\s+)?([1-5]|one|two|three|four|five)\b/gi;
+
+const CHAPTER_WORD_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5 };
+
+const thisChapterCue = /\b(?:this|the|current)\s+chapter\b|\bthis\s+section\b|\bhere\b|\bon\s+this\s+page\b/i;
+
+const referenceCue = /\b(?:objectives?|aim|research\s+questions?|hypothes[ei]s|scope|significance|align|aligned|aligning|match|matching|consistent|consistency|context|based\s+on|according\s+to|refer(?:ring)?\s+to|reference|reflect|tailor(?:ed)?|consider|follow|guided\s+by|in\s+line\s+with|use|using|from)\b/i;
+
+const writeVerbCue = /\b(?:rewrite|redraft|write|edit|change|update|revise|fix|correct|expand|shorten|tighten|trim|replace|remove|add|insert|improve|polish|restructure|reorgani[sz]e|delete)\b/i;
+
+const chapterNumbersIn = (text) => {
+  const found = [];
+  for (const match of String(text || '').matchAll(CHAPTER_MENTION_PATTERN)) {
+    const token = String(match[1] || '').toLowerCase();
+    const number = CHAPTER_WORD_NUMBERS[token] || Number(token);
+    if (number >= 1 && number <= 5 && !found.includes(number)) found.push(number);
+  }
+  return found;
+};
+
+/** Is a write verb aimed straight at chapter N? ("rewrite chapter 2", "in chapter 2, tighten ...") */
+const writeVerbAimedAt = (text, number) => {
+  const raw = String(text || '');
+  const word = Object.keys(CHAPTER_WORD_NUMBERS).find((token) => CHAPTER_WORD_NUMBERS[token] === number);
+  const named = new RegExp(`\\b(?:chapter|chap|ch)\\.?\\s+(?:number\\s+)?(?:${number}|${word})\\b`, 'i');
+  const match = named.exec(raw);
+  if (!match) return false;
+
+  const before = raw.slice(0, match.index).slice(-48);
+  const after = raw.slice(match.index + match[0].length).slice(0, 18);
+
+  // "Based on chapter 1, tighten 3.4": the framing word marks Chapter 1 as
+  // evidence, and the verb that follows belongs to the chapter being edited.
+  if (referenceCue.test(before)) return false;
+
+  // "rewrite chapter 2" (verb first) or "in chapter 2, tighten..." (verb next).
+  return writeVerbCue.test(before) || writeVerbCue.test(after);
+};
+
+/**
+ * Classify the chapter numbers a message names.
+ *   target     - the chapter the student wants written (may not be this page's)
+ *   referenced - chapters quoted only as evidence
+ *   ambiguous  - mentions that could be either; the caller should ask
+ */
+const chapterMentionIntent = (text, currentChapter) => {
+  const mentioned = chapterNumbersIn(text);
+  const current = Number(currentChapter) || 0;
+  const others = mentioned.filter((number) => number !== current);
+
+  if (!others.length) {
+    return { target: current || null, referenced: [], ambiguous: [] };
+  }
+
+  if (thisChapterCue.test(String(text || ''))) {
+    return { target: current || null, referenced: others, ambiguous: [] };
+  }
+
+  const aimed = others.filter((number) => writeVerbAimedAt(text, number));
+  if (aimed.length) {
+    return {
+      target: aimed[0],
+      referenced: others.filter((number) => number !== aimed[0]),
+      ambiguous: []
+    };
+  }
+
+  if (referenceCue.test(String(text || ''))) {
+    return { target: current || null, referenced: others, ambiguous: [] };
+  }
+
+  return { target: null, referenced: [], ambiguous: others };
+};
+
+/**
+ * One summary line, cut at a sentence end rather than mid-word or mid-sentence.
+ * A hard character cut is what turned "despite the emphasis..." into a fragment
+ * and "A structured questionnaire titled" into a dangling clause.
+ */
+const cleanSummaryLine = (text, maxWords = 110, maxChars = 900) => {
+  const full = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!full) return '';
+  const words = full.split(' ').filter(Boolean);
+  if (words.length <= maxWords && full.length <= maxChars) return sentenceTrim(full);
+
+  // Add whole sentences while both budgets allow, so the result never ends on a
+  // half sentence. A sentence that alone exceeds the budget falls through to a
+  // word-boundary cut instead.
+  const sentences = full.match(/[^.!?]*[.!?]+/g) || [];
+  let out = '';
+  for (const sentence of sentences) {
+    const next = `${out} ${sentence}`.trim();
+    if (next.length > maxChars) break;
+    if (next.split(' ').filter(Boolean).length > maxWords) break;
+    out = next;
+  }
+  if (out.length >= Math.min(200, Math.floor(maxChars / 3))) return out;
+
+  const slice = words.slice(0, maxWords).join(' ').slice(0, maxChars);
+  const lastSpace = slice.lastIndexOf(' ');
+  return sentenceTrim(lastSpace > 0 ? slice.slice(0, lastSpace) : slice);
+};
+
+/**
+ * Every section whose heading matches, joined. Unlike extractLabeledSection,
+ * which stops at the first match, this collects all of them, so Chapter 4's
+ * findings are picked up whether they are under "Presentation of Results",
+ * "Answer to Research Question One", or "Discussion of Findings".
+ */
+const extractMatchingSections = (content, labelPattern) => {
+  const lines = String(content || '').split(/\r?\n/);
+  const picked = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].trim();
+    if (!line || !isHeadingLine(line) || !labelPattern.test(line)) continue;
+    for (let next = index + 1; next < lines.length; next += 1) {
+      const body = lines[next].trim();
+      if (!body) continue;
+      if (isHeadingLine(body)) break;
+      picked.push(body);
+    }
+  }
+  return picked.join(' ').replace(/\s+/g, ' ').trim();
+};
+
+/**
+ * The sections an abstract is required to report, chapter by chapter. This is
+ * deliberately targeted rather than a flat summary: a methodology chapter
+ * summarised as "opening paragraph + objectives + conclusion" never yields the
+ * sample size, the instrument, or the method of analysis, which is exactly what
+ * the abstract must state.
+ */
+const ABSTRACT_SECTIONS = {
+  3: [
+    ['Research design', /\bdesign\b/i],
+    ['Study area', /\b(?:area\s+of\s+the\s+study|study\s+area|scope)\b/i],
+    ['Population', /\bpopulation\b/i],
+    ['Sample', /\bsampl/i],
+    ['Instrument', /\binstrument\b/i],
+    ['Data analysis', /\banalysis\b/i]
+  ],
+  4: [
+    ['Findings', /\b(?:findings?|results?|answer\s+to\s+research\s+question)\b/i]
+  ],
+  5: [
+    ['Summary of findings', /\bsummary\b/i],
+    ['Conclusion', /\bconclusion\b/i],
+    ['Recommendations', /\brecommendation/i]
+  ]
+};
+
+/**
+ * What the abstract needs from Chapters 2-5, in the order an abstract reports it.
+ * Chapter 1 is handled by the anchor, which already carries the problem, aim,
+ * objectives and research questions verbatim.
+ */
+const buildAbstractEvidence = (project) => {
+  const blocks = [];
+
+  // Import order is arbitrary (a student can paste Chapter 5 first), but an
+  // abstract reports the chapters in order, so sort before reading.
+  const chapters = [...(project?.chapters || [])].sort(
+    (left, right) => Number(left?.chapterNumber) - Number(right?.chapterNumber)
+  );
+
+  for (const chapter of chapters) {
+    const number = Number(chapter?.chapterNumber);
+    if (!(number > 1) || !String(chapter?.content || '').trim()) continue;
+
+    const spec = ABSTRACT_SECTIONS[number];
+    if (!spec) {
+      const summary = String(chapter.summary || extractChapterSummary(chapter.content) || '').replace(/\s+/g, ' ').trim();
+      if (summary) blocks.push(`Chapter ${number}: ${cleanSummaryLine(summary, 70, 500)}`);
+      continue;
+    }
+
+    const lines = spec
+      .map(([label, pattern]) => {
+        const section = extractMatchingSections(chapter.content, pattern);
+        if (!section) return '';
+        return `${label}: ${cleanSummaryLine(section, number === 4 ? 90 : 45, number === 4 ? 700 : 380)}`;
+      })
+      .filter(Boolean);
+
+    // A chapter with none of the expected headings still contributes something:
+    // its extracted summary, or failing that the body text with the headings
+    // stripped, so a non-standard structure never leaves the abstract empty.
+    if (!lines.length) {
+      const body = String(chapter.content || '')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line && !isHeadingLine(line))
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const fallback = String(
+        chapter.summary
+        || extractChapterSummary(chapter.content)
+        || body
+        || ''
+      ).replace(/\s+/g, ' ').trim();
+      if (fallback) blocks.push(`Chapter ${number} notes: ${cleanSummaryLine(fallback, 70, 500)}`);
+      continue;
+    }
+    blocks.push(`Chapter ${number} (${CHAPTER_TITLES[number] || `Chapter ${number}`}):`, ...lines);
+  }
+
+  return blocks.join('\n').slice(0, 6000).trim();
+};
+
+/**
+ * What Chapter 3 (Methodology) is required to contain, and the parts of it that
+ * must come from Chapter 1.
+ *
+ * Chapter 3 is the chapter most likely to be marked down for missing pieces:
+ * no research design, no sample size justification, no validity, no reliability,
+ * and a data analysis section that never says which test answers which
+ * hypothesis. The Chapter 1 anchor alone does not prevent that, so the standard
+ * section order is stated explicitly, together with the Chapter 1 facts each
+ * section has to stay consistent with.
+ */
+const METHODOLOGY_SECTIONS = [
+  ['3.1 Research Design', 'name the design and justify it in one or two sentences.'],
+  ['3.2 Area of the Study', 'state the study area from above and nothing outside it.'],
+  ['3.3 Population of the Study', 'state the population and its source.'],
+  ['3.4 Sample and Sampling Technique', 'name the technique, give the sample size, and justify the size.'],
+  ['3.5 Instrument for Data Collection', 'describe the instrument and what each part measures.'],
+  ['3.6 Validation of the Instrument', 'say who validated it and how.'],
+  ['3.7 Reliability of the Instrument', 'name the method and report a reliability coefficient.'],
+  ['3.8 Method of Data Analysis', 'name the statistic for every research question and the test for every hypothesis.'],
+  ['3.9 Ethical Considerations', 'consent, confidentiality, and voluntary participation.']
+];
+
+const listOr = (items) => (Array.isArray(items) ? items : [])
+  .map((item) => String(item || '').replace(/\s+/g, ' ').trim())
+  .filter(Boolean);
+
+/**
+ * The Chapter 1 facts later chapters must stay consistent with. The stored
+ * anchor is used when it is complete; otherwise Chapter 1's own text is read
+ * with the same extractor, so an older project still gets the requirements and
+ * a lead-in line like "The specific objectives are:" is never taken as one.
+ */
+const chapterOneAnchors = (chapter1Summary, chapters = []) => {
+  const summary = chapter1Summary && typeof chapter1Summary === 'object' ? chapter1Summary : {};
+  const chapterOne = (chapters || []).find((chapter) => Number(chapter?.chapterNumber) === 1);
+
+  const ready = {
+    objectives: listOr(summary.objectives),
+    questions: listOr(summary.researchQuestions),
+    hypotheses: listOr(summary.hypotheses),
+    scope: String(summary.scopeAndPopulation || '').replace(/\s+/g, ' ').trim()
+  };
+
+  if (!chapterOne || !String(chapterOne.content || '').trim()) return ready;
+  if (ready.objectives.length && ready.questions.length && ready.hypotheses.length && ready.scope) return ready;
+
+  const fromChapter = extractChapter1Summary(String(chapterOne.content));
+  return {
+    objectives: ready.objectives.length ? ready.objectives : listOr(fromChapter.objectives),
+    questions: ready.questions.length ? ready.questions : listOr(fromChapter.researchQuestions),
+    hypotheses: ready.hypotheses.length ? ready.hypotheses : listOr(fromChapter.hypotheses),
+    scope: ready.scope || String(fromChapter.scopeAndPopulation || '').replace(/\s+/g, ' ').trim()
+  };
+};
+
+const buildMethodologyBlueprint = (chapter1Summary, chapters = []) => {
+  const { objectives, questions, hypotheses, scope } = chapterOneAnchors(chapter1Summary, chapters);
+
+  const lines = [
+    'Chapter 3 standard (write these sections, in this order, as plain numbered headings):',
+    ...METHODOLOGY_SECTIONS.map(([heading, guidance]) => `${heading}: ${guidance}`),
+    'If this is a software build, a laboratory experiment, or a secondary-data study rather than a survey, keep the equivalent sections your department expects (for example system analysis and design, implementation, and testing), and still state the design, the data source or population, the instrument or tools, the validation, and the method of analysis.'
+  ];
+
+  const tied = [];
+  if (scope) {
+    tied.push(`The population in 3.3 must be exactly this, taken from Chapter 1: ${cleanSummaryLine(scope, 70, 400)} Do not change the figure, the institutions, or the local government areas.`);
+  }
+  if (objectives.length) {
+    tied.push('The design in 3.1 and the instrument in 3.5 must be able to answer every Chapter 1 objective. If the study uses a questionnaire, give one section per objective.');
+  }
+  if (questions.length) {
+    tied.push('3.8 must answer every Chapter 1 research question with a named statistic, usually mean and standard deviation.');
+  }
+  if (hypotheses.length) {
+    tied.push('3.8 must test every Chapter 1 hypothesis with a named inferential test (chi-square, t-test, ANOVA, Pearson correlation, or regression) at the 0.05 level of significance, and say which test answers which hypothesis.');
+  }
+  tied.push('Do not invent a population, sample size, or study area that is not in the Chapter 1 anchor above.');
+
+  lines.push('', 'Chapter 3 requirements tied to Chapter 1:', ...tied);
+
+  if (objectives.length) {
+    lines.push('', 'Chapter 1 objectives that the instrument must cover, in this order:', ...objectives.map((item, index) => `${index + 1}. ${item}`));
+  }
+  if (questions.length) {
+    lines.push('', 'Chapter 1 research questions that 3.8 must answer:', ...questions.map((item, index) => `${index + 1}. ${item}`));
+  }
+  if (hypotheses.length) {
+    lines.push('', 'Chapter 1 hypotheses that 3.8 must test:', ...hypotheses.map((item, index) => `${index + 1}. ${item}`));
+  }
+
+  return lines.join('\n').trim();
+};
+
+/**
+ * What Chapter 4 (Results and Analysis) is required to contain.
+ *
+ * The usual failure is a chapter that lists percentages and stops: no
+ * demographic table, no mean and standard deviation per research question, no
+ * decision rule, no test of hypotheses, and a discussion that never returns to
+ * Chapter 2. The data alone does not prevent that, so the section order and the
+ * reporting rules are stated explicitly.
+ */
+const RESULTS_SECTIONS = [
+  ['4.1 Introduction', 'state the response rate and how the data are presented.'],
+  ['4.2 Presentation of Results', 'demographics of respondents in a table with frequency and percentage.'],
+  ['4.3 Answer to Research Questions', 'one subsection per research question, each with a table of mean, standard deviation and decision.'],
+  ['4.4 Test of Hypotheses', 'one subsection per hypothesis, stating the test, the statistic, the degrees of freedom, the p-value, and the decision at 0.05.'],
+  ['4.5 Discussion of Findings', 'one paragraph per research question, comparing the finding with the Chapter 2 literature.']
+];
+
+const buildResultsBlueprint = ({ chapter1Summary, chapters = [], hasLiveResults = false } = {}) => {
+  const { questions, hypotheses, objectives, scope } = chapterOneAnchors(chapter1Summary, chapters);
+
+  const lines = [
+    'Chapter 4 standard (write these sections, in this order, as plain numbered headings):',
+    ...RESULTS_SECTIONS.map(([heading, guidance]) => `${heading}: ${guidance}`),
+    'Present every result in a table and then describe the table in sentences. Do not report a figure in prose that is absent from its table.'
+  ];
+
+  const report = [];
+  if (hasLiveResults) {
+    report.push('The real questionnaire figures supplied in this prompt are the only results you may report. Every count, percentage, mean and standard deviation in the chapter must match them exactly.');
+    report.push('Do not invent extra respondents, extra questions, or different percentages to make a finding stronger.');
+  } else {
+    report.push('No questionnaire responses were collected for this project yet. Do NOT invent respondents, frequencies, percentages, means, or a significant test result.');
+    report.push('Write the structure and the tables with their headings, and state plainly that the data are presented as collected by the researcher. Never write a number that is not supplied in this prompt.');
+  }
+  report.push('The mean and standard deviation are what answers a research question: the criterion mean is 2.50 for a four-point scale and 3.00 for a five-point scale. State the criterion mean once, then apply it item by item.');
+  report.push('A hypothesis is only decided from the test statistic and its p-value. Do not declare a hypothesis rejected or accepted unless the numbers to support it are supplied, and never write a p-value that was not computed.');
+  report.push('In the discussion, name the research question each finding answers and how it agrees or disagrees with the literature reviewed in Chapter 2.');
+
+  lines.push('', 'Chapter 4 reporting rules:', ...report);
+
+  if (scope) {
+    lines.push('', `Respondents (from Chapter 1): ${cleanSummaryLine(scope, 60, 350)} Report the number of questionnaires distributed and the number returned.`);
+  }
+  if (questions.length) {
+    lines.push(
+      '',
+      'Chapter 1 research questions that 4.3 must answer, one subsection each, in this order:',
+      ...questions.map((item, index) => `${index + 1}. ${item}`)
+    );
+  }
+  if (hypotheses.length) {
+    lines.push(
+      '',
+      'Chapter 1 hypotheses that 4.4 must test, one subsection each, in this order:',
+      ...hypotheses.map((item, index) => `${index + 1}. ${item}`)
+    );
+  }
+  if (objectives.length) {
+    lines.push(
+      '',
+      'Chapter 1 objectives that 4.5 must refer back to:',
+      ...objectives.map((item, index) => `${index + 1}. ${item}`)
+    );
+  }
+
+  return lines.join('\n').trim();
+};
+
+const standardSectionGaps = (content, sections) => {
+  const text = String(content || '');
+  if (wordList(text).length < 80) return [];
+  return sections
+    .filter(([heading]) => {
+      const label = heading.replace(/^\d+(?:\.\d+)*\s+/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return !new RegExp(label, 'i').test(text);
+    })
+    .map(([heading]) => heading);
+};
+
+/**
+ * Which standard methodology sections a saved Chapter 3 does not yet contain.
+ * Headings are matched by title only, so different numbering still counts.
+ */
+const missingMethodologySections = (content) => standardSectionGaps(content, METHODOLOGY_SECTIONS);
+
+/** The same check for a saved Chapter 4. */
+const missingResultsSections = (content) => standardSectionGaps(content, RESULTS_SECTIONS);
+
+/**
+ * The read-only part of the project that an edit on one chapter should see:
+ * the Chapter 1 anchor (aim, objectives, research questions, hypotheses,
+ * scope) plus a clean summary of every other saved chapter.
+ *
+ * Summaries are used rather than raw text because each one already carries the
+ * chapter's opening, objectives and conclusion in a few sentences, and because
+ * slicing raw text cuts sentences in half and can drop objectives entirely.
+ * Chapter 1 is not repeated as a summary: the anchor above already carries
+ * everything that matters from it.
+ */
+const buildEditContextBlock = (project, chapterNumber, { surveyResultsSummary = '' } = {}) => {
+  const current = Number(chapterNumber);
+  // Editing Chapter 1 itself: its own text is already in the prompt, and the
+  // anchor would only repeat it. Later chapters still provide summaries.
+  const anchor = current === 1 ? '' : formatChapter1SummaryForPrompt(project?.chapter1Summary);
+
+  const summaries = (project?.chapters || [])
+    .filter((chapter) => Number(chapter?.chapterNumber) > 1)
+    .filter((chapter) => Number(chapter.chapterNumber) !== current)
+    .filter((chapter) => String(chapter?.content || '').trim())
+    .sort((left, right) => left.chapterNumber - right.chapterNumber)
+    .map((chapter) => {
+      const text = String(chapter.summary || extractChapterSummary(chapter.content) || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!text) return '';
+      return `Chapter ${chapter.chapterNumber}: ${cleanSummaryLine(text)}`;
+    })
+    .filter(Boolean);
+
+  const parts = [];
+  if (anchor) parts.push(anchor);
+  // A methodology edit must not silently lose a required section or change the
+  // Chapter 1 population, so the standard travels with the edit too.
+  if (current === 3) {
+    parts.push(buildMethodologyBlueprint(project?.chapter1Summary, project?.chapters || []));
+    // A saved chapter that predates the standard is the common case, and a
+    // parser cannot add a section that is not there. Name the gaps so a
+    // "make this robust" request can actually close them.
+    const saved = (project?.chapters || []).find((chapter) => Number(chapter?.chapterNumber) === 3);
+    const missing = missingMethodologySections(saved?.content);
+    if (missing.length) {
+      parts.push(
+        `The saved Chapter 3 does not yet contain: ${missing.join('; ')}. `
+        + 'If the student asks for a fuller or more robust methodology, add those sections in order, '
+        + 'using the existing headings as anchors for the replacements.'
+      );
+    }
+  }
+  if (current === 4) {
+    const saved = (project?.chapters || []).find((chapter) => Number(chapter?.chapterNumber) === 4);
+    const live = String(surveyResultsSummary || '').trim();
+    // Real figures travel with the edit, so "make 4.3 sharper" cannot silently
+    // invent a mean that contradicts the questionnaire.
+    if (live) parts.push(live);
+    parts.push(buildResultsBlueprint({
+      chapter1Summary: project?.chapter1Summary,
+      chapters: project?.chapters || [],
+      hasLiveResults: Boolean(live)
+    }));
+    const missing = missingResultsSections(saved?.content);
+    if (missing.length) {
+      parts.push(
+        `The saved Chapter 4 does not yet contain: ${missing.join('; ')}. `
+        + 'If the student asks for a fuller or more robust analysis, add those sections in order, '
+        + 'using the existing headings as anchors for the replacements.'
+      );
+    }
+  }
+  if (summaries.length) {
+    parts.push('Summaries of the other saved chapters (read-only):', ...summaries);
+  }
+  return parts.join('\n\n').slice(0, 9000).trim();
+};
 
 const buildChapterUserPrompt = ({
   topic,
@@ -437,7 +959,6 @@ const buildChapterUserPrompt = ({
   alignmentRule = ''
 }) => {
   const brief = chapterOneBrief(chapters);
-  const summaries = earlierChapterSummaries(chapters, chapterNumber);
   const title = CHAPTER_TITLES[chapterNumber] || `Chapter ${chapterNumber}`;
   const domainLabel = String(domain || '').trim();
   const geoBlock = formatGeoContextForPrompt(geoContext);
@@ -450,6 +971,9 @@ const buildChapterUserPrompt = ({
         }
         : null
     );
+  // With the anchor in place, Chapter 1 no longer needs to appear again as a
+  // summary; only the other completed chapters are useful background.
+  const summaries = earlierChapterSummaries(chapters, chapterNumber, { skipChapterOne: Boolean(blueprint) });
 
   const lines = [
     `Project topic: ${normalizeProjectTopic(topic, geoContext)}`,
@@ -499,6 +1023,16 @@ const buildChapterUserPrompt = ({
       : 'Keep the study setting and local references consistent with the project topic; do not invent unrelated Nigerian states or institutions.',
     Number(chapterNumber) === 4 && String(surveyResultsSummary || '').trim()
       ? 'When live questionnaire results are included above, report those real counts and percentages in Chapter 4. Do not invent conflicting figures.'
+      : '',
+    Number(chapterNumber) === 3
+      ? buildMethodologyBlueprint(chapter1Summary, chapters)
+      : '',
+    Number(chapterNumber) === 4
+      ? buildResultsBlueprint({
+        chapter1Summary,
+        chapters,
+        hasLiveResults: Boolean(String(surveyResultsSummary || '').trim())
+      })
       : '',
     Number(chapterNumber) === 3
       ? [
@@ -659,6 +1193,11 @@ const CHAPTER_NAME_PATTERNS = [
  */
 const resolveEditChapter = (text, fallback) => {
   const normalized = normalizeText(text);
+  // The chapter named FIRST is the one being edited. The list used to be sorted
+  // numerically, so "in chapter 4, keep chapter 1 consistent" resolved to
+  // Chapter 1 and the wrong chapter was rewritten.
+  const inTextOrder = chapterNumbersIn(normalized);
+  if (inTextOrder.length) return inTextOrder[0];
   const listed = listedChapters(normalized);
   if (listed.length) return listed[0];
   for (const [chapter, pattern] of CHAPTER_NAME_PATTERNS) {
@@ -777,5 +1316,15 @@ module.exports = {
   resolveEditChapter,
   excerptForEdit,
   applyChapterReplacements,
-  parseRevisePayload
+  parseRevisePayload,
+  chapterNumbersIn,
+  chapterMentionIntent,
+  buildEditContextBlock,
+  buildAbstractEvidence,
+  buildMethodologyBlueprint,
+  buildResultsBlueprint,
+  missingMethodologySections,
+  missingResultsSections,
+  chapterOneAnchors,
+  cleanSummaryLine
 };

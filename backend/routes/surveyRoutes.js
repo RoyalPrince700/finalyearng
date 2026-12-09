@@ -9,6 +9,7 @@ const {
   publishSurvey,
   unpublishSurvey,
   getSurveyResults,
+  getSurveyResponses,
   getPublicSurvey,
   submitPublicSurvey
 } = require('../controllers/surveyController');
@@ -31,6 +32,7 @@ router.post('/project/:projectId', createSurvey);
 router.patch('/:surveyId/publish', publishSurvey);
 router.patch('/:surveyId/unpublish', unpublishSurvey);
 router.get('/:surveyId/results', getSurveyResults);
+router.get('/:surveyId/responses', getSurveyResponses);
 router.patch('/:surveyId', updateSurvey);
 router.delete('/:surveyId', deleteSurvey);
 
