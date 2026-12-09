@@ -35,5 +35,7 @@ const aiRequestLogSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 aiRequestLogSchema.index({ createdAt: -1 });
+// Rolling per-user token budget reads the last 24 hours for one user.
+aiRequestLogSchema.index({ user: 1, createdAt: -1 });
 
 module.exports = mongoose.model('AiRequestLog', aiRequestLogSchema);

@@ -107,8 +107,12 @@ sharing the app's palette, fonts and logo geometry.
 ```bash
 npm run motion:install        # once
 npm run motion:studio         # open Remotion Studio
-npm run motion:render -- BrandIntro out/BrandIntro.mp4
+npm run motion:render -- LaunchFilm out/LaunchFilm.mp4
 ```
+
+The headline piece is `LaunchFilm` — a 42s launch film structured from published
+breakdowns of OpenAI, Google and Anthropic launch videos (see
+`remotion/src/compositions/launch-film/RESEARCH.md`).
 
 See `remotion/README.md` for the composition list, sizes and render recipes.
 

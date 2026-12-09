@@ -11,7 +11,7 @@ const {
 } = require('./chapterFlow');
 const AiRequestLog = require('../models/AiRequestLog');
 const { aiRequestContext } = require('../middleware/aiRequestGuard');
-const { assertUserQuota, assertDeepSeekQuota } = require('./aiQuota');
+const { assertUserQuota, assertDeepSeekQuota, assertUserTokenQuota } = require('./aiQuota');
 const { normalizeProjectTopic, polishAcademicChapter } = require('./academicIntegrity');
 
 const envPath = path.join(__dirname, '..', '.env');
@@ -468,6 +468,8 @@ const generateWithFallback = async (model = DEFAULT_MODEL, messages, taskType = 
 
   // Every model call (chapter, regen/edit, or chat turn) spends one shared daily turn.
   const userId = aiRequestContext.getStore()?.userId;
+  // 50,000 tokens per rolling 24 hours. Once reached, the user retries after 24 hours.
+  await assertUserTokenQuota(userId);
   await assertUserQuota(userId);
 
   const request = {

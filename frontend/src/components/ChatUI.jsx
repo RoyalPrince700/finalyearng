@@ -197,6 +197,20 @@ const ChatUI = ({
         }
         if (result?.quotaError) {
           applyQuotaError(result.quotaError);
+          // Say why no answer arrived, right where the reply would have been.
+          const quotaNotice = {
+            role: 'assistant',
+            content: result.quotaError.message,
+            timestamp: new Date(),
+            isError: true,
+            quotaNotice: true
+          };
+          setMessages((prev) => {
+            const last = prev[prev.length - 1];
+            const alreadyShown = last?.isError
+              && String(last.content || '').trim() === String(quotaNotice.content || '').trim();
+            return alreadyShown ? prev : [...prev, quotaNotice];
+          });
         }
       } else {
         let aiMessage;

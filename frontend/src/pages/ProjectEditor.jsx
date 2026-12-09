@@ -177,7 +177,8 @@ const ProjectEditor = () => {
       await projectAPI.updateProject(id, { outline });
     } catch (err) {
       console.error('Failed to generate outline:', err);
-      setError(err.response?.data?.message || 'Failed to generate project outline. Please try again.');
+      const quota = readQuotaError(err);
+      setError(quota?.message || err.response?.data?.message || 'Failed to generate project outline. Please try again.');
     } finally {
       generationLock.current = false;
       setOutlining(false);

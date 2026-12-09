@@ -14,6 +14,8 @@ const {
   submitPublicSurvey
 } = require('../controllers/surveyController');
 const { protect, requireVerifiedEmail } = require('../middleware/auth');
+const { attachAiUserContext } = require('../middleware/aiRequestGuard');
+const { enforceAiTokenQuota } = require('../middleware/aiQuotaGuard');
 
 const router = express.Router();
 
@@ -24,8 +26,11 @@ router.post('/public/:slug/submit', submitPublicSurvey);
 // Authenticated student endpoints
 router.use(protect);
 router.use(requireVerifiedEmail);
+// Questionnaire generation can spend AI tokens, so attribute them to the user
+// and refuse the request once the day's token quota is used.
+router.use(attachAiUserContext);
 
-router.post('/generate/:projectId', generateSurvey);
+router.post('/generate/:projectId', enforceAiTokenQuota, generateSurvey);
 router.post('/from-chapter/:projectId', importSurveyFromChapter);
 router.get('/project/:projectId', getProjectSurvey);
 router.post('/project/:projectId', createSurvey);

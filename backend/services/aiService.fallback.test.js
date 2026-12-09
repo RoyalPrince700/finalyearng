@@ -12,6 +12,7 @@ jest.mock('../models/AiRequestLog', () => ({
 
 jest.mock('./aiQuota', () => ({
   assertUserQuota: jest.fn().mockResolvedValue({ allowed: true }),
+  assertUserTokenQuota: jest.fn().mockResolvedValue({ allowed: true }),
   assertDeepSeekQuota: jest.fn().mockResolvedValue({ allowed: true })
 }));
 

@@ -1,15 +1,26 @@
 const AiQuotaCounter = require('../models/AiQuotaCounter');
+const AiRequestLog = require('../models/AiRequestLog');
 
 /** Unified free budget: 2 chapter generations + 1 regen/edit (every AI chat turn counts). */
 const DEFAULT_USER_DAILY_TURNS = 3;
 const DEFAULT_DEEPSEEK_DAILY_GLOBAL = 200;
+
+/**
+ * Token budget: a user may consume at most 50,000 tokens inside any rolling
+ * 24-hour window. On reaching it they must retry after 24 hours.
+ */
+const DEFAULT_USER_TOKEN_LIMIT = 50_000;
+const TOKEN_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** Only real model spend counts. "bank" logs store topic counts, not tokens. */
+const TOKEN_COUNTED_PROVIDERS = Object.freeze(['gemini', 'deepseek']);
 
 /** TESTING: skip per-user daily turn limit. Set false when testing is done. */
 const DISABLE_USER_QUOTA_FOR_TESTING = true;
 
 const QUOTA_CODES = Object.freeze({
   DAILY_QUOTA_EXCEEDED: 'DAILY_QUOTA_EXCEEDED',
-  DEEPSEEK_DAILY_LIMIT: 'DEEPSEEK_DAILY_LIMIT'
+  DEEPSEEK_DAILY_LIMIT: 'DEEPSEEK_DAILY_LIMIT',
+  TOKEN_QUOTA_EXCEEDED: 'TOKEN_QUOTA_EXCEEDED'
 });
 
 class AiQuotaError extends Error {
@@ -30,7 +41,8 @@ const readPositiveInt = (value, fallback) => {
 
 const quotaLimits = () => ({
   userDailyTurns: readPositiveInt(process.env.AI_DAILY_USER_TURNS, DEFAULT_USER_DAILY_TURNS),
-  deepseekDailyGlobal: readPositiveInt(process.env.AI_DAILY_DEEPSEEK_GLOBAL, DEFAULT_DEEPSEEK_DAILY_GLOBAL)
+  deepseekDailyGlobal: readPositiveInt(process.env.AI_DAILY_DEEPSEEK_GLOBAL, DEFAULT_DEEPSEEK_DAILY_GLOBAL),
+  userTokensPer24h: readPositiveInt(process.env.AI_USER_TOKEN_LIMIT, DEFAULT_USER_TOKEN_LIMIT)
 });
 
 /** Calendar day in West Africa Time (UTC+1), matching Nigerian students. */
@@ -67,10 +79,26 @@ const hoursUntilReset = (now = new Date()) => {
 };
 
 const dailyQuotaMessage = (hours) =>
-  `You've reached your free daily generation limit. Your quota resets in ${hours} hours—come back tomorrow to proceed with your next chapter!`;
+  `You have used your free AI generations for the day, so this request was not sent. Your quota resets in ${hours} hours—come back tomorrow to continue.`;
 
 const deepseekLimitMessage = () =>
   'The backup AI is at its daily safety limit. Please try again tomorrow, or retry later when the primary model is available.';
+
+const formatTokenLimit = (limit) => Number(limit || 0).toLocaleString('en-US');
+
+/** Clock time in West Africa Time, e.g. "4:15 pm", for the retry notice. */
+const lagosTimeLabel = (date = new Date()) => new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Lagos',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true
+}).format(new Date(date));
+
+const tokenQuotaMessage = (hours, limit, retryAt = null) => {
+  const wait = `${hours} hour${hours === 1 ? '' : 's'}`;
+  const after = retryAt ? `, after ${lagosTimeLabel(retryAt)} (West Africa Time)` : '';
+  return `You have used your ${formatTokenLimit(limit)}-token AI quota for the day, so this request was not sent. It frees up in about ${wait}${after}. Please try again then.`;
+};
 
 const userKey = (userId, dayKey) => `user:${userId}:${dayKey}`;
 const deepseekKey = (dayKey) => `deepseek:${dayKey}`;
@@ -138,6 +166,74 @@ const claimDeepSeekTurn = async () => {
   });
 };
 
+const tokenUsageWindowStart = (now = new Date()) => new Date(now.getTime() - TOKEN_WINDOW_MS);
+
+/** Tokens a user spent on real model calls in the rolling 24-hour window. */
+const getUserTokenUsage = async (userId, now = new Date()) => {
+  const windowStart = tokenUsageWindowStart(now);
+  if (!userId) return { used: 0, logs: [], windowStart };
+
+  const logs = await AiRequestLog.find({
+    user: userId,
+    provider_used: { $in: TOKEN_COUNTED_PROVIDERS },
+    createdAt: { $gte: windowStart }
+  })
+    .select('input_tokens output_tokens createdAt')
+    .sort({ createdAt: 1 })
+    .lean();
+
+  const used = logs.reduce(
+    (sum, log) => sum + (Number(log?.input_tokens) || 0) + (Number(log?.output_tokens) || 0),
+    0
+  );
+  return { used, logs, windowStart };
+};
+
+/**
+ * The moment enough of the oldest usage ages out of the 24-hour window for the
+ * user to fall back under the limit. Retrying earlier would just be blocked again.
+ */
+const tokenRetryAt = (logs, used, limit) => {
+  let remaining = used;
+  for (const log of logs) {
+    remaining -= (Number(log?.input_tokens) || 0) + (Number(log?.output_tokens) || 0);
+    if (remaining < limit) {
+      return new Date(new Date(log.createdAt).getTime() + TOKEN_WINDOW_MS);
+    }
+  }
+  return new Date(Date.now() + TOKEN_WINDOW_MS);
+};
+
+const assertUserTokenQuota = async (userId) => {
+  const limit = quotaLimits().userTokensPer24h;
+  if (!userId) {
+    return { allowed: true, skipped: true, used: 0, limit };
+  }
+
+  const { used, logs } = await getUserTokenUsage(userId);
+  if (used < limit) {
+    return { allowed: true, used, limit, remaining: limit - used };
+  }
+
+  const retryAt = tokenRetryAt(logs, used, limit);
+  const hoursRemaining = Math.max(
+    1,
+    Math.ceil((retryAt.getTime() - Date.now()) / (60 * 60 * 1000))
+  );
+  throw new AiQuotaError(
+    QUOTA_CODES.TOKEN_QUOTA_EXCEEDED,
+    tokenQuotaMessage(hoursRemaining, limit, retryAt),
+    {
+      used,
+      limit,
+      hoursRemaining,
+      retryAt: retryAt.toISOString(),
+      retryTimeLabel: lagosTimeLabel(retryAt),
+      resetsAt: retryAt.toISOString()
+    }
+  );
+};
+
 const assertUserQuota = async (userId) => {
   // TESTING: unlimited chapter/chat turns while DISABLE_USER_QUOTA_FOR_TESTING is true.
   if (DISABLE_USER_QUOTA_FOR_TESTING) {
@@ -187,6 +283,9 @@ const respondIfQuotaError = (res, error) => {
 module.exports = {
   DEFAULT_USER_DAILY_TURNS,
   DEFAULT_DEEPSEEK_DAILY_GLOBAL,
+  DEFAULT_USER_TOKEN_LIMIT,
+  TOKEN_WINDOW_MS,
+  TOKEN_COUNTED_PROVIDERS,
   QUOTA_CODES,
   AiQuotaError,
   quotaLimits,
@@ -195,8 +294,14 @@ module.exports = {
   hoursUntilReset,
   dailyQuotaMessage,
   deepseekLimitMessage,
+  tokenQuotaMessage,
+  lagosTimeLabel,
+  tokenUsageWindowStart,
+  getUserTokenUsage,
+  tokenRetryAt,
   claimUserTurn,
   claimDeepSeekTurn,
+  assertUserTokenQuota,
   assertUserQuota,
   assertDeepSeekQuota,
   respondIfQuotaError

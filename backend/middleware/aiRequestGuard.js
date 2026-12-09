@@ -56,6 +56,16 @@ const resetAiRequestGuard = () => {
   recent.clear();
 };
 
+/**
+ * Put the signed-in user in the AI request context. Token accounting and the
+ * 50,000-token quota both read this store, so every route that can spend AI
+ * tokens must run through it (aiRoutes gets it from dedupeAiRequest).
+ */
+const attachAiUserContext = (req, res, next) => {
+  const userId = req.user?.id || req.user?._id || null;
+  aiRequestContext.run({ userId }, () => next());
+};
+
 const dedupeAiRequest = (req, res, next) => {
   if (req.method !== 'POST') return next();
 
@@ -83,6 +93,7 @@ const dedupeAiRequest = (req, res, next) => {
 module.exports = {
   DEDUPE_WINDOW_MS,
   aiRequestContext,
+  attachAiUserContext,
   claimAiRequest,
   resetAiRequestGuard,
   dedupeAiRequest
