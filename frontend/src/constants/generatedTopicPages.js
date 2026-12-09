@@ -3,9 +3,9 @@
  * One path segment stays a written department or topic page.
  * Two segments are a generated set for one institution and department.
  */
-import { INSTITUTION_SHORT_NAMES } from "./topicBank/abbreviations.js";
 import {
   INSTITUTIONS,
+  acronymFor,
   campusFor,
   departmentsFor,
   facultiesFor,
@@ -19,7 +19,7 @@ import { TOPIC_INDEX_PATH, TOPICS_UPDATED, breadcrumbJsonLd } from "./projectTop
 import { INDEX_ROBOTS, SITE_NAME, SITE_URL } from "./site.js";
 
 const institutionSlugFor = (name) => {
-  const short = INSTITUTION_SHORT_NAMES[name];
+  const short = acronymFor(name);
   return short ? short.toLowerCase() : slugifyDepartment(name);
 };
 
@@ -71,7 +71,7 @@ const landingFrom = (university, department, facultyHint = "") => {
   }
   const instSlug = institutionSlugFor(university);
   const campus = campusFor(university);
-  const short = INSTITUTION_SHORT_NAMES[university] || "";
+  const short = acronymFor(university);
   const path = `/project-topics/${instSlug}/${departmentSlug}`;
   const needsFaculty = matches.length > 1 && placement.faculty !== matches[0].faculty;
   const canonical = needsFaculty
@@ -229,12 +229,8 @@ export const resolveGenerated = (pathname, searchParams) => {
   return landingFrom(institution.name, placement.department, placement.faculty);
 };
 
-export const generatedIntro = (page) => {
-  const place = page.campus?.town
-    ? `${page.campus.town}, ${page.campus.stateLabel}`
-    : page.university;
-  return `${page.department} students at ${page.university} can start from the titles on this page. The campus is in ${place}. Some topics name a local government near that campus, and the rest are not tied to one place. Use a title as a starting point and confirm it with your supervisor.`;
-};
+export const generatedIntro = (page) =>
+  `${page.department} project topics for ${page.university} students. Confirm any title with your supervisor before you register it.`;
 
 export const relatedGenerated = (page, count = 6) =>
   INDEXABLE_GENERATED.filter(

@@ -349,9 +349,25 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           {!collapsed && <span>Questionnaire</span>}
         </NavLink>
 
+        <NavLink
+          to="/settings"
+          onClick={handleGuardedNav}
+          title="Settings"
+          className={({ isActive }) =>
+            `${baseNavItemClasses} ${navLayoutClasses} ${
+              isActive
+                ? 'bg-white text-neutral-950 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-white dark:ring-neutral-800'
+                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white'
+            }`
+          }
+        >
+          <LuSettings className="w-4 h-4" />
+          {!collapsed && <span>Settings</span>}
+        </NavLink>
+
         {/* Conversations list directly in main sidebar */}
         {!collapsed && (
-          <div className="mt-8">
+          <div className="mt-12">
             <div className="mb-2 px-3 text-xs font-medium uppercase tracking-[0.14em] text-neutral-500">
               Conversations
             </div>
@@ -410,20 +426,6 @@ const Sidebar = ({ collapsed = false, onToggle, isMobileOpen, onMobileClose }) =
           </div>
         )}
 
-        <NavLink
-          to="/settings"
-          onClick={handleGuardedNav}
-          className={({ isActive }) =>
-            `${baseNavItemClasses} ${navLayoutClasses} ${
-              isActive
-                ? 'bg-white text-neutral-950 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-white dark:ring-neutral-800'
-                : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-950 dark:hover:bg-neutral-900 dark:hover:text-white'
-            }`
-          }
-        >
-          <LuSettings className="w-4 h-4" />
-          {!collapsed && <span>Settings</span>}
-        </NavLink>
       </nav>
 
       <div

@@ -132,7 +132,7 @@ const DepartmentTopics = () => {
             ))}
           </div>
           <p className="mt-6 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-            {total} {total === 1 ? 'topic' : 'topics'} in this department. Faculty names differ by university, so confirm the department against your own faculty list. Updated {TOPICS_UPDATED_LABEL}.
+            {total} {total === 1 ? 'topic' : 'topics'} · Updated {TOPICS_UPDATED_LABEL}
           </p>
         </div>
       </article>

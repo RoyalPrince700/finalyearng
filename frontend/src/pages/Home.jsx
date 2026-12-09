@@ -350,7 +350,7 @@ const Home = () => {
               <div className="max-w-3xl">
                 <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Coverage</p>
                 <h2 className="mt-3 text-3xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
-                  Faculties and departments from {universityCount}+ Nigerian universities.
+                  Faculties and departments from 70+ Nigerian universities.
                 </h2>
                 <p className="mt-5 text-base leading-7 text-neutral-600 dark:text-neutral-300 sm:text-lg">
                   Open your university for its faculties, departments and project topics. You can pick the same institution when you sign up so drafts match that context.
@@ -358,7 +358,7 @@ const Home = () => {
               </div>
               <dl className="grid grid-cols-2 gap-x-10 gap-y-6 sm:grid-cols-4 lg:grid-cols-2">
                 {[
-                  [`${universityCount}+`, 'Universities'],
+                  ['70+', 'Universities'],
                   ['5', 'Chapters covered'],
                   ['DOCX/PDF', 'Export formats'],
                   ['24/7', 'Availability'],
@@ -398,7 +398,7 @@ const Home = () => {
               to="/universities"
               className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
             >
-              Browse all {universityCount} universities
+              Browse all {universityCount} university pages
               <LuArrowUpRight className="h-4 w-4" aria-hidden />
             </Link>
           </p>

@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { INSTITUTIONS, facultiesFor, departmentsFor } from '../constants/topicBank/institutions';
+import { facultiesFor, departmentsFor, institutionOptionsFor } from '../constants/topicBank/institutions';
 import { AuthCombobox } from '../components/AuthPage';
 import { isPlaceholderProfileValue } from '../utils/profile';
 import { LuSave, LuUser, LuMail, LuBuilding, LuBookOpen, LuGraduationCap, LuTriangleAlert, LuTrash2, LuEye, LuEyeOff, LuSun, LuMoon, LuMonitor, LuX } from 'react-icons/lu';
@@ -10,7 +10,6 @@ import SuccessModal from '../components/SuccessModal';
 import DeleteAccountModal from '../components/DeleteAccountModal';
 import { useNotify } from '../context/NotificationContext';
 
-const UNIVERSITY_NAMES = INSTITUTIONS.map((institution) => institution.name);
 const displayAcademic = (value) => (isPlaceholderProfileValue(value) ? '' : value || '');
 
 const withCurrent = (options, current) => {
@@ -51,7 +50,7 @@ const Settings = () => {
   });
 
   const universityOptions = useMemo(
-    () => withCurrent(UNIVERSITY_NAMES, formData.university),
+    () => institutionOptionsFor(formData.university),
     [formData.university]
   );
   const facultyOptions = useMemo(

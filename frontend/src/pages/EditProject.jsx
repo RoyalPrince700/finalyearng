@@ -3,16 +3,12 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   LuCheck,
   LuDownload,
-  LuFileUp,
-  LuLink,
   LuLoader,
-  LuRefreshCw,
   LuUpload,
 } from 'react-icons/lu';
 import ChatUI from '../components/ChatUI';
 import { aiAPI, projectAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
-import { useNotify } from '../context/NotificationContext';
 import { noteQuestionnaireFromChapter } from '../utils/chapterFlow';
 import {
   MAX_CHAPTER_CHARS,
@@ -221,7 +217,6 @@ const firstSavedPageKey = (project) =>
 
 const EditProject = () => {
   const { user } = useAuth();
-  const notify = useNotify();
   const navigate = useNavigate();
   const location = useLocation();
   const { chapterNumber: chapterParam, pageKey: pageParam } = useParams();
@@ -636,9 +631,6 @@ const EditProject = () => {
     }
   }, []);
 
-  const saveChapterContent = async (content, number = activeChapter) =>
-    queueSave(() => persistChapter(content, number, { silent: false }));
-
   /**
    * Save the latest editor text if it differs from the stored chapter.
    * Returns 'unchanged' | 'saved' | 'failed' | 'skipped'.
@@ -746,9 +738,6 @@ const EditProject = () => {
       if (!silent) setSavingPage(false);
     }
   }, []);
-
-  const savePageContent = async (content, key = activePageKey) =>
-    queuePageSave(() => persistPage(content, key, { silent: false }));
 
   /** Save the page in the editor if it differs from the stored copy. */
   const flushPageSave = useCallback(async (key = activePageKey, content = pageDraftRef.current) => {
@@ -1006,17 +995,6 @@ const EditProject = () => {
     setStatusNote(`Chapter ${chapterNumber} downloaded as Word (.docx).`);
   };
 
-  const copyChapterLink = async () => {
-    const number = activeChapterRef.current;
-    const url = `${window.location.origin}${chapterPath(number)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setStatusNote(`Chapter ${number} link copied: ${chapterPath(number)}`);
-    } catch (clipboardError) {
-      setStatusNote(`Chapter ${number} link: ${chapterPath(number)}`);
-    }
-  };
-
   // Download exactly what is in the preliminary editor (including unsaved edits).
   const exportPageContent = useCallback(() => {
     const key = activePageRef.current;
@@ -1025,45 +1003,42 @@ const EditProject = () => {
     return storedPageContent(projectRef.current, key);
   }, [draftForPage]);
 
-  const pageBasename = (label) =>
-    `${resolveProjectDownloadName(project?.topic, project?.title) || 'finalyearng'}-${label}`;
-
-  const downloadPageDraft = () => {
+  // The preliminary editor downloads every saved page as one Word file, so the
+  // student never has to pick pages or press a second "all pages" button. Any
+  // text still in the editor is saved first so the file matches the screen.
+  const downloadPreliminaryPages = async () => {
     const key = activePageRef.current;
-    const content = String(draftForPage(key) || '').trim();
-    const label = PRELIMINARY_BY_KEY[key]?.label || 'Preliminary';
-    if (content.length < MIN_PAGE_CHARS) {
-      setError('Add page text in the editor before downloading.');
-      return;
+    const draft = draftForPage(key);
+    setError('');
+    if (String(draft || '').trim().length >= MIN_PAGE_CHARS) {
+      const flushResult = await flushPageSave(key, draft);
+      if (flushResult === 'failed') {
+        setError('Could not save the page in the editor, so nothing was downloaded. Check your connection and try again.');
+        return;
+      }
     }
 
-    flushPageSave(key, content);
-    handleDownloadDocx(content, pageBasename(label));
-    setStatusNote(`${label} downloaded as Word (.docx).`);
-  };
-
-  const downloadAllPreliminaryPages = async () => {
+    const orderOf = (pageKey) => {
+      const index = PRELIMINARY_PAGES.findIndex((item) => item.key === pageKey);
+      return index < 0 ? PRELIMINARY_PAGES.length : index;
+    };
     const pages = [...(projectRef.current?.preliminaryPages || [])]
-      .filter((pg) => String(pg?.content || '').trim().length >= MIN_PAGE_CHARS)
-      .sort((left, right) => (left.order || 0) - (right.order || 0));
+      .filter((page) => String(page?.content || '').trim().length >= MIN_PAGE_CHARS)
+      .sort((left, right) =>
+        orderOf(left.key) - orderOf(right.key) || (left.order || 0) - (right.order || 0)
+      );
     if (!pages.length) {
-      setError('Save at least one preliminary page before downloading them all.');
+      setError('Save at least one preliminary page before downloading.');
       return;
     }
-    const name = resolveProjectDownloadName(project?.topic, project?.title) || 'finalyearng';
-    await handleDownloadDocxPages(pages, `${name}-Preliminary-Pages`);
-    setStatusNote(`Downloaded ${pages.length} preliminary pages as one Word (.docx) document.`);
-  };
 
-  const copyPageLink = async () => {
-    const key = activePageRef.current;
-    const url = `${window.location.origin}${preliminaryPath(key)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setStatusNote(`${PRELIMINARY_BY_KEY[key]?.label || 'Page'} link copied: ${preliminaryPath(key)}`);
-    } catch (clipboardError) {
-      setStatusNote(`${PRELIMINARY_BY_KEY[key]?.label || 'Page'} link: ${preliminaryPath(key)}`);
-    }
+    const name =
+      resolveProjectDownloadName(projectRef.current?.topic, projectRef.current?.title) ||
+      'finalyearng';
+    await handleDownloadDocxPages(pages, `${name}-Preliminary-Pages`);
+    setStatusNote(
+      `Downloaded ${pages.length} preliminary page${pages.length === 1 ? '' : 's'} as one Word (.docx) document.`
+    );
   };
 
   /**
@@ -1121,20 +1096,6 @@ const EditProject = () => {
   const pageNamedInMessage = (message) => {
     const lowered = String(message || '').toLowerCase();
     return PRELIMINARY_PAGES.find((page) => lowered.includes(page.label.toLowerCase()))?.key || '';
-  };
-
-  // The toolbar button is easy to hit, so ask before replacing page text.
-  const requestRegenerate = async (key) => {
-    const label = PRELIMINARY_BY_KEY[key]?.label || 'this page';
-    const hasText = String(draftForPage(key) || '').trim().length >= MIN_PAGE_CHARS;
-    if (hasText) {
-      const confirmed = await notify.confirm(
-        `Regenerate the ${label}? Your current text for this page will be replaced.`,
-        { title: `Regenerate ${label}`, confirmText: 'Regenerate' }
-      );
-      if (!confirmed) return;
-    }
-    regeneratePage(key);
   };
 
   // Chat in the preliminary editor. Manual editing is the main path; the chat
@@ -1372,23 +1333,24 @@ const EditProject = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-white dark:bg-neutral-950 lg:flex-row">
+      {/* Desktop gives the editor the larger share; the chat only needs a
+          readable column, so it keeps the remaining space. */}
       <aside
         className={`${
           panelOpen ? 'flex' : 'hidden'
-        } w-full shrink-0 flex-col border-b border-neutral-200 dark:border-neutral-800 lg:flex lg:w-[380px] lg:border-b-0 lg:border-r`}
+        } w-full shrink-0 flex-col border-b border-neutral-200 dark:border-neutral-800 lg:flex lg:w-[46%] lg:min-w-[360px] lg:max-w-[820px] lg:border-b-0 lg:border-r lg:border-r-neutral-300 lg:shadow-[6px_0_18px_-18px_rgba(0,0,0,0.35)] dark:lg:border-r-neutral-700`}
       >
-        <div className="border-b border-neutral-200 px-4 py-4 dark:border-neutral-800">
-          <h1 className="text-lg font-semibold text-neutral-950 dark:text-white">Edit project</h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            {isPreliminaryRoute
-              ? 'Edit any preliminary page directly. Changes save automatically.'
-              : 'Add chapters you already wrote, then ask the AI to change the part you name.'}
-          </p>
-          {project?.topic ? (
-            <p className="mt-3 line-clamp-2 text-xs text-neutral-600 dark:text-neutral-300">
-              {project.topic}
-            </p>
-          ) : null}
+        <div className="border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h1 className="shrink-0 text-sm font-semibold text-neutral-950 dark:text-white">
+              Edit project
+            </h1>
+            {project?.topic ? (
+              <p className="min-w-0 flex-1 break-words text-right text-xs leading-snug text-neutral-500 dark:text-neutral-400">
+                {project.topic}
+              </p>
+            ) : null}
+          </div>
         </div>
 
         {/* Chapters and preliminary pages are two editors; the URL decides which. */}
@@ -1421,7 +1383,7 @@ const EditProject = () => {
         </div>
 
         {isPreliminaryRoute ? (
-          <div className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-2 py-2 dark:border-neutral-800">
+          <div className="grid grid-cols-3 gap-1.5 border-b border-neutral-200 px-2 py-2 sm:grid-cols-4 lg:grid-cols-5 dark:border-neutral-800">
             {PRELIMINARY_PAGES.map((page) => {
               const state = savedPages[page.key];
               const selected = activePageKey === page.key;
@@ -1430,24 +1392,29 @@ const EditProject = () => {
                   key={page.key}
                   to={preliminaryPath(page.key)}
                   aria-current={selected ? 'page' : undefined}
-                  title={`Open the ${page.label} in its own page`}
-                  className={`flex min-w-[4.5rem] flex-col items-center rounded-xl px-2 py-2 text-xs transition-colors ${
+                  title={`Open the ${page.label} in its own page${
+                    state.saved ? ` (${state.wordCount} words)` : ''
+                  }`}
+                  className={`flex min-w-0 flex-col items-center justify-center rounded-xl px-2 py-2.5 text-[11px] leading-tight transition-colors ${
                     selected
                       ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
                       : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                   }`}
                 >
-                  <span className="font-medium">{page.short}</span>
-                  <span className={`mt-1 inline-flex items-center gap-1 ${selected ? 'opacity-90' : 'opacity-70'}`}>
-                    {state.saved ? <LuCheck className="h-3 w-3" /> : null}
-                    {state.saved ? `${state.wordCount}w` : 'Empty'}
+                  <span className="w-full truncate text-center font-medium">{page.short}</span>
+                  <span className={`mt-0.5 inline-flex max-w-full items-center justify-center text-[10px] leading-none ${selected ? 'opacity-90' : 'opacity-60'}`}>
+                    {state.saved ? (
+                      <LuCheck className="h-3 w-3" aria-label="Saved" />
+                    ) : (
+                      <span className="truncate">Empty</span>
+                    )}
                   </span>
                 </Link>
               );
             })}
           </div>
         ) : (
-          <div className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-2 py-2 dark:border-neutral-800">
+          <div className="grid grid-cols-3 gap-1.5 border-b border-neutral-200 px-2 py-2 sm:grid-cols-5 dark:border-neutral-800">
             {CHAPTER_META.map((meta) => {
               const state = savedChapters[meta.number];
               const selected = activeChapter === meta.number;
@@ -1456,17 +1423,22 @@ const EditProject = () => {
                   key={meta.number}
                   to={chapterPath(meta.number)}
                   aria-current={selected ? 'page' : undefined}
-                  title={`Open Chapter ${meta.number} in its own page`}
-                  className={`flex min-w-[4.5rem] flex-col items-center rounded-xl px-2 py-2 text-xs transition-colors ${
+                  title={`Open Chapter ${meta.number} in its own page${
+                    state.saved ? ` (${state.wordCount} words)` : ''
+                  }`}
+                  className={`flex min-w-0 flex-col items-center justify-center rounded-xl px-2 py-2.5 text-[11px] leading-tight transition-colors ${
                     selected
                       ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
                       : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                   }`}
                 >
-                  <span className="font-medium">Ch {meta.number}</span>
-                  <span className={`mt-1 inline-flex items-center gap-1 ${selected ? 'opacity-90' : 'opacity-70'}`}>
-                    {state.saved ? <LuCheck className="h-3 w-3" /> : null}
-                    {state.saved ? `${state.wordCount}w` : 'Empty'}
+                  <span className="w-full truncate text-center font-medium">Ch {meta.number}</span>
+                  <span className={`mt-0.5 inline-flex max-w-full items-center justify-center text-[10px] leading-none ${selected ? 'opacity-90' : 'opacity-60'}`}>
+                    {state.saved ? (
+                      <LuCheck className="h-3 w-3" aria-label="Saved" />
+                    ) : (
+                      <span className="truncate">Empty</span>
+                    )}
                   </span>
                 </Link>
               );
@@ -1475,31 +1447,11 @@ const EditProject = () => {
         )}
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-          <div>
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="text-sm font-medium text-neutral-950 dark:text-white">
-                {isPreliminaryRoute
-                  ? activePageMeta.label
-                  : `Chapter ${activeMeta.number}: ${activeMeta.title}`}
-              </h2>
-              <button
-                type="button"
-                onClick={isPreliminaryRoute ? copyPageLink : copyChapterLink}
-                title={isPreliminaryRoute
-                  ? `Copy the unique link for the ${activePageMeta.label}`
-                  : `Copy the unique link for Chapter ${activeMeta.number}`}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-300 px-2 py-1 text-[11px] text-neutral-700 transition hover:border-neutral-950 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white"
-              >
-                <LuLink className="h-3 w-3" />
-                Copy link
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              {isPreliminaryRoute
-                ? `${preliminaryPath(activePageKey)} — this page only saves the ${activePageMeta.label}. Changes save automatically.`
-                : `${chapterPath(activeMeta.number)} — this page only saves Chapter ${activeMeta.number}. Changes save automatically.`}
-            </p>
-          </div>
+          <h2 className="text-sm font-medium text-neutral-950 dark:text-white">
+            {isPreliminaryRoute
+              ? activePageMeta.label
+              : `Chapter ${activeMeta.number}: ${activeMeta.title}`}
+          </h2>
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -1513,70 +1465,27 @@ const EditProject = () => {
             </button>
 
             {isPreliminaryRoute ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => savePageContent(draftForPage(activePageKey))}
-                  disabled={savingPage || readingFile || pageDraftText.trim().length < MIN_PAGE_CHARS}
-                  className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-3 py-1.5 text-xs text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
-                >
-                  {savingPage ? <LuLoader className="h-3.5 w-3.5 animate-spin" /> : <LuFileUp className="h-3.5 w-3.5" />}
-                  {activePageSaved.saved ? 'Update page' : 'Save page'}
-                </button>
-                <button
-                  type="button"
-                  onClick={downloadPageDraft}
-                  disabled={savingPage || readingFile || pageDraftText.trim().length < MIN_PAGE_CHARS}
-                  title="Download the page text currently in the editor as Word (.docx)"
-                  className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-800 transition hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white"
-                >
-                  <LuDownload className="h-3.5 w-3.5" />
-                  Download
-                </button>
-                <button
-                  type="button"
-                  onClick={() => requestRegenerate(activePageKey)}
-                  disabled={savingPage || readingFile}
-                  title={`Ask the AI to write a fresh ${activePageMeta.label}. Your current text will be replaced.`}
-                  className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-800 transition hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white"
-                >
-                  {savingPage ? <LuLoader className="h-3.5 w-3.5 animate-spin" /> : <LuRefreshCw className="h-3.5 w-3.5" />}
-                  Regenerate
-                </button>
-                {savedPageCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={downloadAllPreliminaryPages}
-                    title="Download every saved preliminary page as one Word (.docx) document"
-                    className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-800 transition hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white"
-                  >
-                    <LuDownload className="h-3.5 w-3.5" />
-                    All pages
-                  </button>
-                ) : null}
-              </>
+              <button
+                type="button"
+                onClick={downloadPreliminaryPages}
+                disabled={readingFile || savingPage}
+                title="Download every saved preliminary page as one Word (.docx) document"
+                className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-800 transition hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white"
+              >
+                {savingPage ? <LuLoader className="h-3.5 w-3.5 animate-spin" /> : <LuDownload className="h-3.5 w-3.5" />}
+                Download
+              </button>
             ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => saveChapterContent(draftForChapter(activeChapter))}
-                  disabled={savingChapter || readingFile || draftText.trim().length < 40}
-                  className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-3 py-1.5 text-xs text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
-                >
-                  {savingChapter ? <LuLoader className="h-3.5 w-3.5 animate-spin" /> : <LuFileUp className="h-3.5 w-3.5" />}
-                  {activeSaved?.saved ? 'Update chapter' : 'Save chapter'}
-                </button>
-                <button
-                  type="button"
-                  onClick={downloadChapterDraft}
-                  disabled={savingChapter || readingFile || draftText.trim().length < 40}
-                  title="Download the chapter text currently in the editor as Word (.docx)"
-                  className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-800 transition hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white"
-                >
-                  <LuDownload className="h-3.5 w-3.5" />
-                  Download
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={downloadChapterDraft}
+                disabled={savingChapter || readingFile || draftText.trim().length < 40}
+                title="Download the chapter text currently in the editor as Word (.docx)"
+                className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-800 transition hover:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:border-white"
+              >
+                <LuDownload className="h-3.5 w-3.5" />
+                Download
+              </button>
             )}
             <input
               ref={fileInputRef}
@@ -1704,13 +1613,14 @@ const EditProject = () => {
               }}
               customChatHandler={handlePreliminaryChat}
               downloadContentForMessage={exportPageContent}
+              downloadPreliminaryPages={downloadPreliminaryPages}
               taskMode="edit"
               promptExamples={PRELIMINARY_PROMPT_EXAMPLES}
               heroChips={PRELIMINARY_HERO_CHIPS}
               heroTitle={`How should I edit the ${activePageMeta.label}?`}
               placeholder={`Ask to regenerate the ${activePageMeta.label}, or edit the text on the left`}
               headerTitle={`Edit ${activePageMeta.label}`}
-              headerSubtitle={`This page edits only the ${activePageMeta.label}. Edits save automatically; downloads here contain only this page.`}
+              headerSubtitle={`This page edits only the ${activePageMeta.label}. Edits save automatically; the DOCX download includes every saved preliminary page.`}
               preliminaryPageKey={activePageKey}
               showHeader
               variant="hero"

@@ -1,7 +1,12 @@
 const Project = require('../models/Project');
 const Survey = require('../models/Survey');
 const SurveyResponse = require('../models/SurveyResponse');
-const { backfillStoredBriefs, hasChapter1SummaryContent } = require('../services/chapterFlow');
+const {
+  applyChapterToProject,
+  backfillStoredBriefs,
+  hasChapter1SummaryContent
+} = require('../services/chapterFlow');
+const { buildChapterBrief, generateChapter } = require('../services/aiService');
 const { respondIfQuotaError } = require('../services/aiQuota');
 const {
   createSurveySlug,
@@ -211,23 +216,50 @@ const upgradeLegacySlug = async (survey, topic = '') => {
   return survey;
 };
 
+// The questionnaire maps questions to the objectives that live in Chapter 1.
+// When the student has no Chapter 1 yet, create it first so a single
+// "Generate" click on the Questionnaire page is enough.
+const ensureChapterOneForQuestionnaire = async (project) => {
+  if (backfillStoredBriefs(project)) {
+    await project.save();
+  }
+  if (hasChapter1SummaryContent(project.chapter1Summary)) {
+    return { created: false };
+  }
+
+  const existingChapterOne = (project.chapters || []).find(
+    (chapter) => Number(chapter?.chapterNumber) === 1
+      && String(chapter?.content || '').trim().length >= 40
+  );
+  if (existingChapterOne) return { created: false };
+
+  const content = await generateChapter({
+    topic: project.topic,
+    chapterNumber: 1,
+    department: project.department,
+    domain: project.domain || '',
+    geoContext: project.geoContext,
+    chapter1Summary: project.chapter1Summary,
+    chapters: project.chapters || []
+  });
+
+  const brief = await buildChapterBrief(content, 1);
+  applyChapterToProject(project, 1, content, brief);
+  await project.save();
+
+  if (!hasChapter1SummaryContent(project.chapter1Summary) && backfillStoredBriefs(project)) {
+    await project.save();
+  }
+
+  return { created: true };
+};
+
 // @desc    Generate or refresh objective-mapped questionnaire for a project
 // @route   POST /api/surveys/generate/:projectId
 // @access  Private
 const generateSurvey = async (req, res) => {
   try {
     const project = await loadOwnedProject(req.params.projectId, req.user.id);
-    if (backfillStoredBriefs(project)) {
-      await project.save();
-    }
-
-    if (!hasChapter1SummaryContent(project.chapter1Summary)) {
-      return res.status(400).json({
-        success: false,
-        code: 'CHAPTER1_SUMMARY_REQUIRED',
-        message: 'Generate or save Chapter 1 first so the questionnaire can map to your objectives.'
-      });
-    }
 
     let survey = null;
     if (req.body?.surveyId) {
@@ -255,6 +287,31 @@ const generateSurvey = async (req, res) => {
           data: { surveyId: survey._id, responseCount }
         });
       }
+    }
+
+    // The questionnaire maps questions to the objectives that live in Chapter 1.
+    // Create Chapter 1 first when it is missing, then build the questionnaire in
+    // this same request so the page only needs one Generate button.
+    let chapterOneCreated = false;
+    try {
+      const ensured = await ensureChapterOneForQuestionnaire(project);
+      chapterOneCreated = Boolean(ensured.created);
+    } catch (chapterError) {
+      console.error('Chapter 1 creation before questionnaire failed:', chapterError);
+      if (respondIfQuotaError(res, chapterError)) return;
+      return res.status(500).json({
+        success: false,
+        code: 'CHAPTER1_GENERATION_FAILED',
+        message: 'Chapter 1 could not be created, so the questionnaire was not generated. Please try again.'
+      });
+    }
+
+    if (!hasChapter1SummaryContent(project.chapter1Summary)) {
+      return res.status(400).json({
+        success: false,
+        code: 'CHAPTER1_SUMMARY_REQUIRED',
+        message: 'Chapter 1 is saved, but its objectives could not be read. Open Chapter 1, confirm the objectives section is saved, then generate the questionnaire again.'
+      });
     }
 
     const generated = await generateObjectiveMappedQuestionnaire({
@@ -285,10 +342,13 @@ const generateSurvey = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Questionnaire generated successfully',
+      message: chapterOneCreated
+        ? 'Chapter 1 and questionnaire generated successfully'
+        : 'Questionnaire generated successfully',
       data: {
         survey,
         source: generated.source,
+        chapter1Created: chapterOneCreated,
         publicPath: `/s/${survey.slug}`
       }
     });

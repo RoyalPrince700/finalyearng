@@ -53,6 +53,18 @@ export const AuthSelect = ({ className = '', ...props }) => (
   <select {...props} className={`${fieldClass} ${className}`} />
 );
 
+/** Combo options can be plain strings or `{ value, label, aliases }` records. */
+const normalizeOption = (option) =>
+  typeof option === 'string' ? { value: option, label: option, aliases: [] } : option;
+
+const optionMatches = (option, query) =>
+  [option.label, option.value, ...(option.aliases || [])].some(
+    (text) => text.toLowerCase() === query,
+  );
+
+const optionSearchText = (option) =>
+  [option.label, option.value, ...(option.aliases || [])].join(' ').toLowerCase();
+
 export const AuthCombobox = ({
   id,
   value,
@@ -79,17 +91,25 @@ export const AuthCombobox = ({
     return () => document.removeEventListener('pointerdown', onPointer);
   }, [open]);
 
+  const normalizedOptions = useMemo(() => options.map(normalizeOption), [options]);
+  const selectedLabel = useMemo(() => {
+    const match = normalizedOptions.find((option) => option.value === value);
+    return match ? match.label : value;
+  }, [normalizedOptions, value]);
+
   const trimmedQuery = query.trim();
   const shown = useMemo(() => {
     const q = trimmedQuery.toLowerCase();
-    return q ? options.filter((option) => option.toLowerCase().includes(q)) : options;
-  }, [options, trimmedQuery]);
+    return q
+      ? normalizedOptions.filter((option) => optionSearchText(option).includes(q))
+      : normalizedOptions;
+  }, [normalizedOptions, trimmedQuery]);
 
-  const exactMatch = useMemo(
-    () => options.some((option) => option.toLowerCase() === trimmedQuery.toLowerCase()),
-    [options, trimmedQuery]
+  const matchedOption = useMemo(
+    () => normalizedOptions.find((option) => optionMatches(option, trimmedQuery.toLowerCase())) || null,
+    [normalizedOptions, trimmedQuery]
   );
-  const canAddCustom = allowCustom && trimmedQuery.length >= 2 && !exactMatch;
+  const canAddCustom = allowCustom && trimmedQuery.length >= 2 && !matchedOption;
 
   const pick = (next) => {
     onChange(next);
@@ -101,9 +121,9 @@ export const AuthCombobox = ({
   // missing school/faculty/department can just be typed without picking Add.
   const commitTypedValue = () => {
     if (!trimmedQuery) return;
-    const match = options.find((option) => option.toLowerCase() === trimmedQuery.toLowerCase());
+    const match = normalizedOptions.find((option) => optionMatches(option, trimmedQuery.toLowerCase()));
     if (match) {
-      onChange(match);
+      onChange(match.value);
       return;
     }
     if (allowCustom && trimmedQuery.length >= 2) {
@@ -121,7 +141,7 @@ export const AuthCombobox = ({
         aria-autocomplete="list"
         disabled={disabled}
         required={required && !value}
-        value={open ? query : value}
+        value={open ? query : selectedLabel}
         placeholder={placeholder}
         onFocus={() => {
           if (disabled) return;
@@ -144,12 +164,9 @@ export const AuthCombobox = ({
             setOpen(false);
           }
           if (event.key === 'Enter' && trimmedQuery) {
-            const match = options.find(
-              (option) => option.toLowerCase() === trimmedQuery.toLowerCase()
-            );
-            if (match) {
+            if (matchedOption) {
               event.preventDefault();
-              pick(match);
+              pick(matchedOption.value);
             } else if (canAddCustom) {
               event.preventDefault();
               pick(trimmedQuery);
@@ -183,22 +200,22 @@ export const AuthCombobox = ({
             <li className="px-3 py-2 text-sm text-neutral-500 dark:text-neutral-400">No match</li>
           )}
           {shown.map((option) => {
-            const selected = option === value;
+            const selected = option.value === value;
             return (
-              <li key={option}>
+              <li key={option.value}>
                 <button
                   type="button"
                   role="option"
                   aria-selected={selected}
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => pick(option)}
+                  onClick={() => pick(option.value)}
                   className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${
                     selected
                       ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
                       : 'text-neutral-800 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-900'
                   }`}
                 >
-                  {option}
+                  {option.label}
                 </button>
               </li>
             );

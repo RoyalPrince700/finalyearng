@@ -143,28 +143,28 @@ export const CATALOGUE_KEYWORDS =
   "final year project topics in Nigeria, undergraduate project topics, Nigerian university project topics, science project topics, arts project topics, commercial project topics, agriculture project topics, law project topics, health science project topics, engineering project topics, pharmacy project topics, environmental sciences project topics, faculty, department, FinalYearNG";
 
 export const CATALOGUE_INTRO =
-  "Browse researchable final year project topics for Nigerian universities, across more than 90 departments. Open any title for an abstract, aim and objectives, a method, and a Chapter 1 outline. Use that outline as a starting point, then confirm the topic with your supervisor.";
+  "Researchable final year project topics across 90+ Nigerian university departments. Open any title for its abstract, objectives, method and Chapter 1 outline.";
 
 export const CATALOGUE_FAQS = [
   {
     question: "How do I choose a good final year project topic?",
     answer:
-      "Choose a question your department already recognises, and one you can finish with the access, time and tools you have. Open the title and read the Chapter 1 outline before you commit. A single site, material, text or dataset gives you something concrete to defend, and your supervisor still has to accept the topic.",
+      "Pick a question your department recognises and that you can finish with the time, access and tools you have. Read the Chapter 1 outline before you commit, and confirm the topic with your supervisor.",
   },
   {
     question: "Are these topics approved for Nigerian universities?",
     answer:
-      "They are research starting points for Nigerian universities, not a senate-approved list. Your department and your supervisor decide what you may register. Match the faculty and department on the page to your own faculty list, and change the place, population or material so the project is yours.",
+      "They are starting points, not a senate-approved list. Your department and supervisor decide what you may register.",
   },
   {
     question: "What do the faculty and department labels mean?",
     answer:
-      "Each topic is tagged with the faculty and department it fits in a typical Nigerian university. Names differ by school. Use the department label, then confirm the faculty your own university uses for that department.",
+      "Each topic is tagged with the faculty and department it fits in a typical Nigerian university. Faculty names differ by school, so check yours.",
   },
   {
     question: "Can I develop a topic in FinalYearNG?",
     answer:
-      "Open a topic and continue in chat. The assistant can help you draft a problem statement, objectives and a method. You remain the author: cite sources you have read, and report only work you carried out.",
+      "Open a topic and continue in chat to draft a problem statement, objectives and a method. You remain the author: cite what you read and report only work you carried out.",
   },
 ];
 

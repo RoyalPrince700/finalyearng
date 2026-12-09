@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { projectAPI } from '../api/api';
-import { INSTITUTIONS, facultiesFor, departmentsFor } from '../constants/topicBank/institutions';
+import { facultiesFor, departmentsFor, institutionOptionsFor } from '../constants/topicBank/institutions';
 import { buildGeoContext } from '../utils/geoContext';
 import { isPlaceholderProfileValue } from '../utils/profile';
 import { AuthCombobox, AuthError, AuthField, AuthInput, AuthSubmit } from './AuthPage';
 
 const realValue = (value) => (isPlaceholderProfileValue(value) ? '' : value || '');
-const UNIVERSITY_NAMES = INSTITUTIONS.map((institution) => institution.name);
 
 const withCurrent = (options, current) => {
   if (current && !options.includes(current)) return [current, ...options];
@@ -28,7 +27,7 @@ const CompleteProfile = () => {
   const [academicSkipped, setAcademicSkipped] = useState(false);
 
   const universityOptions = useMemo(
-    () => withCurrent(UNIVERSITY_NAMES, formData.university),
+    () => institutionOptionsFor(formData.university),
     [formData.university]
   );
   const facultyOptions = useMemo(

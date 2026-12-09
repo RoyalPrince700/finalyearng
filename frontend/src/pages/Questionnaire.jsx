@@ -31,12 +31,6 @@ const Questionnaire = () => {
     };
   }, []);
 
-  const chapterReady = (number) => Boolean(
-    project?.chapters?.some((chapter) => Number(chapter.chapterNumber) === number && String(chapter.content || '').trim().length >= 40)
-  );
-  const chapter1Ready = Boolean(project?.chapter1Summary?.objectives?.length || chapterReady(1));
-  const chapter3Ready = chapterReady(3);
-
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center p-6">
@@ -54,7 +48,7 @@ const Questionnaire = () => {
         <div className="card space-y-3">
           <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">Questionnaire</h1>
           <p className="text-sm text-neutral-600 dark:text-neutral-400">
-            {error || 'Create a project and generate Chapter 3 before the questionnaire can be filled from your instrument.'}
+            {error || 'Create a project first. The questionnaire is generated from your Chapter 1 objectives, and Chapter 1 is created for you if it is missing.'}
           </p>
           <Link to="/chat" className="btn btn-primary w-fit">
             Go to workspace
@@ -83,11 +77,7 @@ const Questionnaire = () => {
 
       {error && <div className="alert alert-error">{error}</div>}
 
-      <SurveyQuestionnairePanel
-        projectId={project._id}
-        chapter1Ready={chapter1Ready}
-        chapter3Ready={chapter3Ready}
-      />
+      <SurveyQuestionnairePanel projectId={project._id} />
     </div>
   );
 };

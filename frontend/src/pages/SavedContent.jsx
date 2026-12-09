@@ -24,14 +24,6 @@ const wordCountOf = (text) =>
     .split(/\s+/)
     .filter(Boolean).length;
 
-// Older documents only have savedAt; newer ones store lastModified.
-const formatSavedAt = (item) => {
-  const raw = item?.lastModified || item?.savedAt || item?.createdAt;
-  const date = raw ? new Date(raw) : null;
-  if (!date || Number.isNaN(date.getTime())) return 'just now';
-  return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
-};
-
 const SavedContent = () => {
   const notify = useNotify();
   const [contents, setContents] = useState([]);
@@ -85,7 +77,7 @@ const SavedContent = () => {
   const handleDelete = async (item) => {
     const label = item.category;
     const confirmed = await notify.confirm(
-      `Remove the saved ${label}? This deletes the saved copy, not the chapter in your project.`,
+      `Remove the saved ${label}?`,
       { title: 'Remove saved content', danger: true, confirmText: 'Remove' }
     );
     if (!confirmed) return;
@@ -130,9 +122,6 @@ const SavedContent = () => {
     <div className="flex flex-col h-full bg-neutral-50 dark:bg-neutral-950 overflow-hidden">
       <header className="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700 px-6 py-4">
         <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">Saved Content</h1>
-        <p className="text-sm text-neutral-500">
-          Your saved sections stay in sync with the project editor — open <strong>Edit project</strong> and they load automatically.
-        </p>
       </header>
 
       <main className="flex-1 overflow-y-auto p-6">
@@ -155,8 +144,7 @@ const SavedContent = () => {
               </div>
               <h3 className="text-lg font-medium text-neutral-900 dark:text-neutral-100 mb-2">No saved content yet</h3>
               <p className="text-neutral-500 max-w-sm mx-auto">
-                When you're chatting with the AI, use the "Save" button to save specific sections here.
-                Chapters and pages you edit in <strong>Edit project</strong> also appear here automatically.
+                Use <strong>Save</strong> in chat to store a section here.
               </p>
             </div>
           ) : (
@@ -184,7 +172,7 @@ const SavedContent = () => {
                           {item.category}
                         </h3>
                         <p className="text-xs text-neutral-500">
-                          Last saved: {formatSavedAt(item)} · {wordCountOf(item.content)} words
+                          {wordCountOf(item.content)} words
                         </p>
                       </div>
                     </div>

@@ -116,7 +116,6 @@ const TopicDetail = () => {
             </div>
           </dl>
           <p className="mt-4 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-            Faculty names vary by university. Confirm this department against your own faculty list before you register the topic.
             Updated {TOPICS_UPDATED_LABEL}.
           </p>
 
@@ -172,9 +171,6 @@ const TopicDetail = () => {
           </div>
 
           <h2 className={sectionTitleClass}>Start this topic in chat</h2>
-          <p className="mt-4 text-base leading-7 text-neutral-600 dark:text-neutral-300">
-            The assistant opens on this title, with the problem, the objectives and a method you can edit.
-          </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <StartChatButton onClick={start} />
             {departmentRecord && (

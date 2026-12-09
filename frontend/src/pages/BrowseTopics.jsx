@@ -39,6 +39,13 @@ import { isAwaitingTopicPick, PROJECT_INFO_RETURN_PATH, reopenProjectInfo } from
 const crumbLinkClass =
   'text-neutral-500 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white';
 
+// Phones: card sections turn into horizontal, snapping swipe rows so the hub
+// page does not become a mile-long stack. From sm upwards they relax back into
+// the regular grid.
+const swipeRowClass =
+  'no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:snap-none sm:overflow-visible sm:px-0 sm:pb-0';
+const swipeCardClass = 'w-[15rem] shrink-0 snap-start sm:w-auto';
+
 export const CatalogueMissing = () => (
   <MarketingPageShell>
     <PageHero
@@ -205,68 +212,8 @@ const visiblePages = (page, totalPages) => {
   return [...pages].filter((number) => number >= 1 && number <= totalPages).sort((a, b) => a - b);
 };
 
-const pickerSelectClass =
-  'h-12 w-full rounded-full border border-neutral-400/50 bg-white px-4 text-sm text-neutral-950 focus:border-neutral-950 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950 dark:text-white dark:focus:border-white disabled:cursor-not-allowed disabled:opacity-60';
-const pickerLabelClass = 'mb-1.5 block text-xs font-medium text-neutral-500 dark:text-neutral-400';
-
-/**
- * Keeps the 90-odd departments out of the page body: the student picks a
- * field first, then a department inside that field, and lands on its page.
- */
-const DepartmentPicker = () => {
-  const navigate = useNavigate();
-  const [fieldSlug, setFieldSlug] = useState('');
-  const fields = useMemo(
-    () => TOPIC_FIELDS.filter((item) => departmentsInField(item.slug).length > 0),
-    [],
-  );
-  const departments = fieldSlug ? departmentsInField(fieldSlug) : [];
-
-  return (
-    <div className="mt-6 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-end">
-      <div className="w-full sm:max-w-xs">
-        <label htmlFor="department-field" className={pickerLabelClass}>
-          Field
-        </label>
-        <select
-          id="department-field"
-          value={fieldSlug}
-          onChange={(event) => setFieldSlug(event.target.value)}
-          className={pickerSelectClass}
-        >
-          <option value="">Choose a field</option>
-          {fields.map((item) => (
-            <option key={item.slug} value={item.slug}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="w-full sm:max-w-xs">
-        <label htmlFor="department-pick" className={pickerLabelClass}>
-          Department
-        </label>
-        <select
-          id="department-pick"
-          value=""
-          disabled={!fieldSlug}
-          onChange={(event) => {
-            const record = departments.find((item) => item.slug === event.target.value);
-            if (record) navigate(departmentPath(record));
-          }}
-          className={pickerSelectClass}
-        >
-          <option value="">{fieldSlug ? 'Choose a department' : 'Choose a field first'}</option>
-          {departments.map((department) => (
-            <option key={department.slug} value={department.slug}>
-              {department.name}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
-};
+const departmentChipClass =
+  'inline-flex whitespace-nowrap rounded-full border border-neutral-400/50 px-3 py-1.5 text-sm text-neutral-800 transition-colors hover:border-neutral-950 hover:text-neutral-950 dark:border-neutral-700 dark:text-neutral-200 dark:hover:border-white dark:hover:text-white';
 
 const Pager = ({ field, view }) => {
   if (view.totalPages < 2) return null;
@@ -464,7 +411,7 @@ const BrowseTopics = () => {
             <Breadcrumbs crumbs={crumbs} />
           </div>
           <form role="search" className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => event.preventDefault()}>
-            <div className="flex h-12 flex-1 items-center gap-2 rounded-full border border-neutral-400/50 bg-neutral-100 px-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="flex h-12 w-full items-center gap-2 rounded-full border border-neutral-400/50 bg-neutral-100 px-4 dark:border-neutral-800 dark:bg-neutral-900 sm:flex-1">
               <LuSearch className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden />
               <label htmlFor="topic-search" className="sr-only">
                 Search final year project topics
@@ -476,7 +423,7 @@ const BrowseTopics = () => {
                 onChange={(event) => setParam('q', event.target.value)}
                 placeholder="Search topics, departments or faculties"
                 autoComplete="off"
-                className="h-full w-full border-0 bg-transparent text-sm text-neutral-950 placeholder:text-neutral-500 focus:outline-none focus:ring-0 dark:text-white"
+                className="h-full w-full self-stretch border-0 bg-transparent text-base text-neutral-950 placeholder:text-neutral-500 focus:outline-none focus:ring-0 dark:text-white sm:text-sm"
               />
             </div>
             <label htmlFor="topic-department" className="sr-only">
@@ -527,12 +474,9 @@ const BrowseTopics = () => {
             <div className="mb-10 space-y-10">
               <div>
                 <h2 className="text-xl font-medium tracking-tight text-neutral-950 dark:text-white">Popular departments</h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-neutral-600 dark:text-neutral-400">
-                  Computer science, nursing, mass communication, accounting and law are the departments students open first. Each link is its own page.
-                </p>
-                <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <ul className={`mt-4 ${swipeRowClass} sm:grid-cols-2 lg:grid-cols-5`}>
                   {POPULAR_DEPARTMENTS.map((item) => (
-                    <li key={item.slug}>
+                    <li key={item.slug} className={swipeCardClass}>
                       <Link
                         to={item.to}
                         className="flex h-full flex-col rounded-3xl border border-neutral-400/50 bg-white p-5 transition-colors hover:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-white"
@@ -554,10 +498,9 @@ const BrowseTopics = () => {
                           {group.field.name}
                         </Link>
                       </h3>
-                      <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{group.field.faculty}</p>
-                      <ul className="mt-3 grid gap-3 md:grid-cols-3">
+                      <ul className={`mt-3 ${swipeRowClass} sm:grid-cols-2 md:grid-cols-3`}>
                         {group.topics.map((topic) => (
-                          <li key={topic.slug}>
+                          <li key={topic.slug} className={swipeCardClass}>
                             <article className="flex h-full flex-col rounded-3xl border border-neutral-400/50 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-950">
                               <h4 className="text-base font-medium tracking-tight text-neutral-950 dark:text-white">
                                 <Link to={topicPath(topic)} className="transition-colors hover:text-neutral-600 dark:hover:text-neutral-300">
@@ -573,16 +516,14 @@ const BrowseTopics = () => {
                   ))}
                 </div>
               </div>
-              <div className="max-w-3xl space-y-4 text-base leading-7 text-neutral-600 dark:text-neutral-300">
-                {CATALOGUE_INTRO.split(/(?<=\.)\s+/).map((sentence) => (
-                  <p key={sentence}>{sentence}</p>
-                ))}
-              </div>
+              <p className="max-w-3xl text-base leading-7 text-neutral-600 dark:text-neutral-300">
+                {CATALOGUE_INTRO}
+              </p>
               <div>
                 <h2 className="text-xl font-medium tracking-tight text-neutral-950 dark:text-white">Top categories</h2>
-                <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className={`mt-4 ${swipeRowClass} sm:grid-cols-2 lg:grid-cols-3`}>
                   {view.categories.map((category) => (
-                    <li key={category.slug}>
+                    <li key={category.slug} className={swipeCardClass}>
                       <Link
                         to={fieldPath(getField(category.slug))}
                         className="flex h-full flex-col rounded-3xl border border-neutral-400/50 bg-white p-5 transition-colors hover:border-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-white"
@@ -607,10 +548,28 @@ const BrowseTopics = () => {
                     All departments
                   </Link>
                 </div>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-neutral-600 dark:text-neutral-400">
-                  Most searches name a department: final year project topics for computer science students, or biochemistry project topics in Nigeria.
-                </p>
-                <DepartmentPicker />
+                <div className="mt-4 space-y-4">
+                  {departmentGroups.map((group) => (
+                    <div key={group.field.slug}>
+                      <p className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">
+                        {group.field.name}
+                      </p>
+                      <ul className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                        {group.names.map((name) => {
+                          const record = getDepartmentByName(name);
+                          if (!record) return null;
+                          return (
+                            <li key={name} className="shrink-0">
+                              <Link to={departmentPath(record)} className={departmentChipClass}>
+                                {name}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -650,9 +609,9 @@ const BrowseTopics = () => {
           {view.total > 0 && (
             <div id="topic-results" className="scroll-mt-20 sm:scroll-mt-28">
               <h2 className="text-xl font-medium tracking-tight text-neutral-950 dark:text-white">{listHeading}</h2>
-              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+              <ul className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0">
                 {view.topics.map((topic) => (
-                  <li key={topic.slug}>
+                  <li key={topic.slug} className="w-[82vw] shrink-0 snap-start sm:w-auto">
                     <TopicCard topic={topic} />
                   </li>
                 ))}
@@ -666,12 +625,15 @@ const BrowseTopics = () => {
               <h2 id="catalogue-faq-heading" className="text-2xl font-medium tracking-tight text-neutral-950 dark:text-white">
                 Questions about these topics
               </h2>
-              <div className="mt-8 max-w-3xl space-y-8">
+              <div className="mt-6 max-w-3xl divide-y divide-neutral-400/40 dark:divide-neutral-800">
                 {CATALOGUE_FAQS.map((faq) => (
-                  <div key={faq.question}>
-                    <h3 className="text-lg font-medium tracking-tight text-neutral-950 dark:text-white">{faq.question}</h3>
-                    <p className="mt-2 text-base leading-7 text-neutral-600 dark:text-neutral-300">{faq.answer}</p>
-                  </div>
+                  <details key={faq.question} className="group py-4 first:pt-0 last:pb-0">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-medium text-neutral-950 dark:text-white [&::-webkit-details-marker]:hidden">
+                      {faq.question}
+                      <LuChevronDown className="h-4 w-4 shrink-0 text-neutral-500 transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300">{faq.answer}</p>
+                  </details>
                 ))}
               </div>
             </section>

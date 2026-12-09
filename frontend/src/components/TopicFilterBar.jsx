@@ -1,11 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LuArrowUp } from 'react-icons/lu';
-import { institutionLabel } from '../constants/topicBank/abbreviations';
-import { INSTITUTIONS, departmentsFor, facultiesFor } from '../constants/topicBank/institutions';
+import { institutionOptions, departmentsFor, facultiesFor } from '../constants/topicBank/institutions';
 import { GENERATOR_PRESETS } from '../constants/generatedTopicPages';
 
 const optionValue = (option) => (typeof option === 'string' ? option : option.value);
 const optionLabel = (option) => (typeof option === 'string' ? option : option.label);
+const optionSearchText = (option) =>
+  typeof option === 'string'
+    ? option
+    : [option.label, option.value, ...(option.aliases || [])].join(' ');
 
 const ComboField = ({ id, label, value, options, onChange, disabled, placeholder }) => {
   const [open, setOpen] = useState(false);
@@ -29,7 +32,7 @@ const ComboField = ({ id, label, value, options, onChange, disabled, placeholder
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? options.filter((option) => optionLabel(option).toLowerCase().includes(q)) : options;
+    return q ? options.filter((option) => optionSearchText(option).toLowerCase().includes(q)) : options;
   }, [options, query]);
 
   return (
@@ -117,10 +120,7 @@ const TopicFilterBar = ({
   onNoticeBack,
 }) => {
   const Heading = heading === 'h1' ? 'h1' : 'p';
-  const universityOptions = useMemo(
-    () => INSTITUTIONS.map((item) => ({ value: item.name, label: institutionLabel(item.name) })),
-    [],
-  );
+  const universityOptions = institutionOptions;
   const faculties = university ? facultiesFor(university) : [];
   const departments = university && faculty ? departmentsFor(university, faculty) : [];
 

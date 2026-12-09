@@ -1,8 +1,13 @@
 /**
- * Short names students type when they search for a school.
+ * Single source of truth for institution short names (acronyms).
+ *
+ * Everything that shows, searches or slugs an institution pulls from here:
+ * the topic filters, university pages, generated topic URLs and the
+ * Project info dialog. Add a school once, in this file only.
+ *
  * Schools without a widely used short name are omitted on purpose.
  */
-export const INSTITUTION_SHORT_NAMES = {
+export const INSTITUTION_ACRONYMS = {
   'Abia State University': 'ABSU',
   'Abubakar Tafawa Balewa University': 'ATBU',
   'Adamawa State University': 'ADSU',
@@ -135,7 +140,11 @@ export const INSTITUTION_SHORT_NAMES = {
   'Zamfara State University': 'ZAMSU',
 };
 
+/** Acronym for a school name, or an empty string when it has no common one. */
+export const acronymFor = (name) => INSTITUTION_ACRONYMS[name] || '';
+
+/** `(UNILORIN) University of Ilorin`, or the plain name when no acronym exists. */
 export const institutionLabel = (name) => {
-  const short = INSTITUTION_SHORT_NAMES[name];
-  return short ? `(${short}) ${name}` : name;
+  const acronym = acronymFor(name);
+  return acronym ? `(${acronym}) ${name}` : name;
 };

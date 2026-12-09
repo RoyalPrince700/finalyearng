@@ -10,7 +10,7 @@ import {
   handleDownloadDocxPages,
   resolveProjectDownloadName,
 } from '../utils/downloadUtils';
-import { LuArrowUp, LuArrowUpRight, LuPlus, LuTriangleAlert } from 'react-icons/lu';
+import { LuArrowUp, LuArrowUpRight, LuPlus } from 'react-icons/lu';
 import { useTypewriterCycle } from '../hooks/useTypewriterCycle';
 import { CHAT_PROMPT_EXAMPLES } from '../constants/chatPromptExamples';
 import { BrandMark } from './brand/Logo';
@@ -40,6 +40,9 @@ const ChatUI = ({
   onSendMessage,
   customChatHandler,
   downloadContentForMessage,
+  // Lets the host page supply the "all preliminary pages" download (e.g. the
+  // editor saves the page on screen first). Falls back to the project API.
+  downloadPreliminaryPages,
   downloadChapterNumber,
   placeholder = 'Ask anything',
   taskMode = '',
@@ -436,11 +439,16 @@ const ChatUI = ({
   };
 
   const downloadAllPreliminary = async () => {
+    if (typeof downloadPreliminaryPages === 'function') {
+      await downloadPreliminaryPages();
+      return;
+    }
     if (!projectId) return;
     try {
       const response = await projectAPI.getProject(projectId);
       const loaded = response.data?.data;
       const pages = [...(loaded?.preliminaryPages || [])]
+        .filter((page) => String(page?.content || '').trim())
         .sort((left, right) => (left.order || 0) - (right.order || 0));
       if (!pages.length) return;
       const name = resolveProjectDownloadName(loaded?.topic, loaded?.title, projectName)
@@ -454,32 +462,31 @@ const ChatUI = ({
   const renderExportActions = (message, chipClass) => {
     const content = exportContentFor(message);
     const usesEditorContent = typeof downloadContentForMessage === 'function';
+    // A preliminary page download is always the whole set: one DOCX click and
+    // every available preliminary page comes out, no page picking needed.
+    const downloadsPreliminarySet = Boolean(message?.preliminaryPage || preliminaryPageKey);
 
     return (
     <>
       <button
         type="button"
         className={chipClass}
-        title={usesEditorContent
-          ? 'Download the full chapter currently in the editor as a Word (.docx) document'
-          : 'Download this content as a Word (.docx) document'}
+        title={downloadsPreliminarySet
+          ? 'Download every saved preliminary page as one Word (.docx) document'
+          : usesEditorContent
+            ? 'Download the full chapter currently in the editor as a Word (.docx) document'
+            : 'Download this content as a Word (.docx) document'}
         onClick={async () => {
+          if (downloadsPreliminarySet) {
+            await downloadAllPreliminary();
+            return;
+          }
           const basename = await downloadBasenameFor(message);
           handleDownloadDocx(content, basename);
         }}
       >
         DOCX
       </button>
-      {message?.preliminaryPage && projectId ? (
-        <button
-          type="button"
-          className={chipClass}
-          title="Download every saved preliminary page as one Word (.docx) document"
-          onClick={downloadAllPreliminary}
-        >
-          All pages
-        </button>
-      ) : null}
       {/* PDF export temporarily disabled
       <button
         type="button"
@@ -500,28 +507,6 @@ const ChatUI = ({
       >
         Save
       </button>
-      <span className="group relative inline-flex items-center">
-        <button
-          type="button"
-          className="inline-flex items-center justify-center rounded-full p-0.5 text-amber-600 transition-colors hover:text-amber-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 dark:text-amber-400 dark:hover:text-amber-300"
-          aria-label="What these buttons do"
-        >
-          <LuTriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-        <span
-          role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-left text-[11px] leading-snug text-neutral-700 opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-        >
-          <span className="block font-medium text-neutral-900 dark:text-neutral-100">DOCX</span>
-          {usesEditorContent
-            ? 'Downloads the full chapter text currently in the editor as a Word document.'
-            : 'Downloads this response as a Word document.'}
-          <span className="mt-1.5 block font-medium text-neutral-900 dark:text-neutral-100">Save</span>
-          {usesEditorContent
-            ? 'Opens a dialog to store the full chapter text currently in the editor under a chapter or section in your saved project content.'
-            : 'Opens a dialog to store this content under a chapter or section in your saved project content.'}
-        </span>
-      </span>
     </>
     );
   };

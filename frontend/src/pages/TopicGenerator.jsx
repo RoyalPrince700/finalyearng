@@ -31,15 +31,7 @@ I can see you're from:
 - **Faculty:** ${user.faculty || 'Not specified'}
 - **Department:** ${user.department || 'Not specified'}
 
-To help me generate the best project topics for you, I'd like to ask a few questions:
-
-1. **Do you have any reference materials or sample project topics** that inspire you? If yes, please share them.
-
-2. **What should the project topic focus on?** (e.g., specific technologies, research areas, problems to solve, etc.)
-
-3. **Are there any particular keywords or domains** you're interested in exploring?
-
-Feel free to share any ideas, preferences, or constraints you have in mind, and I'll generate relevant project topics tailored to your department and faculty!`,
+Share any reference topics, keywords or areas you have in mind, or just say "generate" and I'll start.`,
       timestamp: new Date()
     }];
   }, [user]);

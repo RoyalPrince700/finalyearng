@@ -73,8 +73,6 @@ const SurveyCard = ({
   onToggle,
   onRefresh,
   onDeleted,
-  chapter1Ready = false,
-  chapter3Ready = false,
 }) => {
   const [{ survey, responseCount, publicUrl }, setState] = useState(() => surveyStateFrom(entry));
   const notify = useNotify();
@@ -278,27 +276,17 @@ const SurveyCard = ({
     }
   };
 
-  const handleImportFromChapter = () => runAction('import', async () => {
-    const response = await surveyAPI.importFromChapter(projectId, { surveyId: survey._id });
-    const payload = response.data?.data;
-    if (payload?.survey) {
-      applySurvey(payload.survey, responseCount);
-      setNotice('Loaded from Chapter 3');
-    } else {
-      setNotice(response.data?.message || 'Chapter 3 has no questionnaire items.');
-    }
-    window.dispatchEvent(new CustomEvent('surveyStatusRefresh'));
-    onRefresh?.();
-  });
-
   const handleGenerate = () => runAction('generate', async () => {
     try {
       const response = await surveyAPI.generate(projectId, { surveyId: survey._id });
-      const nextSurvey = response.data?.data?.survey;
+      const payload = response.data?.data;
+      const nextSurvey = payload?.survey;
       if (nextSurvey) applySurvey(nextSurvey, 0);
-      setNotice(response.data?.data?.source === 'fallback'
-        ? 'Generated a local template. Review it before publishing.'
-        : 'Generated from your Chapter 1 objectives.');
+      setNotice(payload?.chapter1Created
+        ? 'Chapter 1 was created and the questionnaire was generated from its objectives.'
+        : payload?.source === 'fallback'
+          ? 'Generated a local template. Review it before publishing.'
+          : 'Generated from your Chapter 1 objectives.');
     } catch (requestError) {
       const quota = readQuotaError(requestError);
       throw quota?.message ? new Error(quota.message) : requestError;
@@ -388,18 +376,11 @@ const SurveyCard = ({
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={handleImportFromChapter}
-              disabled={Boolean(busy) || !chapter3Ready}
-            >
-              {busy === 'import' ? 'Loading…' : 'Load from Chapter 3'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
               onClick={handleGenerate}
-              disabled={Boolean(busy) || !chapter1Ready}
+              disabled={Boolean(busy) || locked}
+              title="Build the questionnaire from your Chapter 1 objectives"
             >
-              {busy === 'generate' ? 'Generating…' : 'Generate from objectives'}
+              {busy === 'generate' ? 'Generating…' : 'Generate'}
             </button>
             {survey?.isPublished ? (
               <button

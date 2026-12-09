@@ -308,9 +308,6 @@ const GeneratedTopics = () => {
                 <h2 className="text-2xl font-medium tracking-tight text-neutral-950 dark:text-white">
                   Written {resolved.catalogueName} topics
                 </h2>
-                <p className="mt-3 text-base leading-7 text-neutral-600 dark:text-neutral-300">
-                  These titles are already in the catalogue. Each one has its own page.
-                </p>
                 <ul className="mt-4 divide-y divide-neutral-400/40 dark:divide-neutral-800">
                   {written.map((topic) => (
                     <li key={topic.slug} className="py-4 first:pt-0 last:pb-0">

@@ -437,16 +437,7 @@ const ProjectEditor = () => {
           )}
 
           {currentChapter >= 3 && (
-            <SurveyQuestionnairePanel
-              projectId={id}
-              chapter1Ready={Boolean(
-                project?.chapter1Summary?.objectives?.length
-                || project?.chapters?.some((chapter) => Number(chapter.chapterNumber) === 1 && String(chapter.content || '').trim().length >= 40)
-              )}
-              chapter3Ready={Boolean(
-                project?.chapters?.some((chapter) => Number(chapter.chapterNumber) === 3 && String(chapter.content || '').trim().length >= 40)
-              )}
-            />
+            <SurveyQuestionnairePanel projectId={id} />
           )}
         </div>
 

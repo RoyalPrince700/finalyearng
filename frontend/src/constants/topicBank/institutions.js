@@ -2,6 +2,7 @@ import { UNIVERSITY_DATA, getDepartments, getFaculties, getUniversities } from '
 import { CAMPUSES } from './campuses.js';
 import { EXTRA_INSTITUTIONS } from './extraInstitutions.js';
 import { FACULTY_CATALOGUES } from './facultyCatalogues.js';
+import { acronymFor, institutionLabel } from './institutionAcronyms.js';
 import { STATES, stateLabel } from './locations.js';
 import { stateLocationFor } from './stateLocations.js';
 import { universityLocationFor } from './universityLocations.js';
@@ -13,6 +14,7 @@ const detailed = getUniversities().map((name) => {
   }
   return {
     name,
+    short: acronymFor(name),
     type: 'university',
     catalogue: 'detailed',
     state: campus.state,
@@ -28,7 +30,7 @@ const extras = EXTRA_INSTITUTIONS.filter((item) => !detailedNames.has(item.name)
   if (!STATES[item.state]) {
     throw new Error(`Missing state profile for ${item.name}`);
   }
-  return { ...item, national: false, detailed: false };
+  return { ...item, short: acronymFor(item.name), national: false, detailed: false };
 });
 
 export const INSTITUTIONS = [...detailed, ...extras].sort((a, b) => a.name.localeCompare(b.name));
@@ -92,6 +94,26 @@ export const departmentsFor = (name, faculty) => {
 
 /** Known school names used for profile dropdowns and admin custom-university checks. */
 export const knownInstitutionNames = () => INSTITUTIONS.map((item) => item.name);
+
+export { INSTITUTION_ACRONYMS, acronymFor, institutionLabel } from './institutionAcronyms.js';
+
+/**
+ * University combobox options pulled from the same registry.
+ * Labels carry the acronym so filters match "unilorin" as well as the full name.
+ */
+export const institutionOptions = INSTITUTIONS.map((institution) => ({
+  value: institution.name,
+  label: institutionLabel(institution.name),
+  ...(institution.short ? { aliases: [institution.short] } : {}),
+}));
+
+/** Options with a typed-in custom school first when it is not in the catalogue. */
+export const institutionOptionsFor = (current) => {
+  const name = String(current || '').trim();
+  if (!name) return institutionOptions;
+  if (institutionOptions.some((option) => option.value === name)) return institutionOptions;
+  return [{ value: name, label: institutionLabel(name) }, ...institutionOptions];
+};
 
 /** Every faculty in the catalogue, used to flag student-added entries in admin. */
 export const knownFacultyNames = () => {

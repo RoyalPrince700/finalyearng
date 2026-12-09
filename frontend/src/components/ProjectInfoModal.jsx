@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { projectAPI } from '../api/api';
 import { generatedTopicPath } from '../constants/generatedTopicPages';
 import { TOPIC_INDEX_PATH } from '../constants/projectTopics';
-import { departmentsFor, facultiesFor, INSTITUTIONS } from '../constants/topicBank/institutions';
+import { departmentsFor, facultiesFor, institutionOptionsFor } from '../constants/topicBank/institutions';
 import { buildGeoContext } from '../utils/geoContext';
 import { clearProjectInfoReturn, readProjectInfoReturn, stashProjectInfoDraft } from '../utils/projectInfoReturn';
 import { isPlaceholderProfileValue, needsProfileSetup } from '../utils/profile';
@@ -22,8 +22,6 @@ const withCurrent = (options, current) => {
   if (current && !options.includes(current)) return [current, ...options];
   return options;
 };
-
-const INSTITUTION_NAMES = INSTITUTIONS.map((item) => item.name);
 
 const emptyForm = {
   projectTopic: '',
@@ -46,7 +44,7 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
   const [error, setError] = useState('');
   const [broughtBack, setBroughtBack] = useState(false);
 
-  const universities = useMemo(() => withCurrent(INSTITUTION_NAMES, form.university), [form.university]);
+  const universities = useMemo(() => institutionOptionsFor(form.university), [form.university]);
   const faculties = useMemo(
     () => withCurrent(facultiesFor(form.university), form.faculty),
     [form.university, form.faculty]
@@ -321,7 +319,7 @@ const ProjectInfoModal = ({ isOpen, onClose }) => {
             <AuthField
               id="project-info-university"
               label="University (optional)"
-              hint="Search the list, or type a name and choose Add if yours is missing."
+              hint="Search by name or acronym (e.g. UNILORIN), or type a name and choose Add if yours is missing."
             >
               <AuthCombobox
                 id="project-info-university"

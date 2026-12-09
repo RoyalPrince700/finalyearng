@@ -5,10 +5,11 @@
  */
 export const PRELIMINARY_PAGES = [
   { key: 'title-page', label: 'Title Page', short: 'Title', roman: 'i', built: true },
-  { key: 'certification', label: 'Certification', short: 'Certification', roman: 'ii', built: true },
-  { key: 'declaration', label: 'Declaration', short: 'Declaration', roman: 'iii', built: true },
-  { key: 'dedication', label: 'Dedication', short: 'Dedication', roman: 'iv', built: false },
-  { key: 'acknowledgements', label: 'Acknowledgements', short: 'Acknowledgements', roman: 'v', built: false },
+  { key: 'certification', label: 'Certification', short: 'Certif.', roman: 'ii', built: true },
+  { key: 'declaration', label: 'Declaration', short: 'Declar.', roman: 'iii', built: true },
+  { key: 'dedication', label: 'Dedication', short: 'Dedicat.', roman: 'iv', built: false },
+  // Long labels are abbreviated so the page buttons never wrap in the panel.
+  { key: 'acknowledgements', label: 'Acknowledgements', short: 'Ack.', roman: 'v', built: false },
   { key: 'abstract', label: 'Abstract', short: 'Abstract', roman: 'vi', built: false },
   { key: 'table-of-contents', label: 'Table of Contents', short: 'Contents', roman: 'vii', built: true },
   { key: 'list-of-tables', label: 'List of Tables', short: 'Tables', roman: 'viii', built: true },

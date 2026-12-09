@@ -5,59 +5,10 @@
 import { DEPARTMENTS } from "./departmentPages.js";
 import { breadcrumbJsonLd } from "./projectTopics.js";
 import { INDEX_ROBOTS, SITE_NAME, SITE_URL } from "./site.js";
+import { acronymFor } from "./topicBank/institutionAcronyms.js";
 import { UNIVERSITY_DATA } from "./universities.js";
 
 export const UNIVERSITY_INDEX_PATH = "/universities";
-
-/** Short names students actually type. Only schools where the acronym is unambiguous. */
-const ABBREVIATIONS = {
-  "Abia State University": "ABSU",
-  "Abubakar Tafawa Balewa University": "ATBU",
-  "Adamawa State University": "ADSU",
-  "Adekunle Ajasin University": "AAUA",
-  "Afe Babalola University": "ABUAD",
-  "Ahmadu Bello University": "ABU",
-  "Akwa Ibom State University": "AKSU",
-  "Ambrose Alli University": "AAU",
-  "American University of Nigeria": "AUN",
-  "Bayero University Kano": "BUK",
-  "Benue State University": "BSU",
-  "Covenant University": "CU",
-  "Cross River State University of Science & Technology": "CRUTECH",
-  "Delta State University": "DELSU",
-  "Ebonyi State University": "EBSU",
-  "Ekiti State University": "EKSU",
-  "Enugu State University of Science and Technology": "ESUT",
-  "Federal University of Technology Akure": "FUTA",
-  "Federal University of Technology Minna": "FUTMINNA",
-  "Gombe State University": "GSU",
-  "Imo State University": "IMSU",
-  "Joseph Ayo Babalola University": "JABU",
-  "Kaduna State University": "KASU",
-  "Kwara State University": "KWASU",
-  "Lagos State University": "LASU",
-  "Nasarawa State University": "NSUK",
-  "National Open University of Nigeria": "NOUN",
-  "Niger Delta University": "NDU",
-  "Nnamdi Azikiwe University": "UNIZIK",
-  "Obafemi Awolowo University": "OAU",
-  "Ondo State University of Science and Technology": "OSUSTECH",
-  "Osun State University": "UNIOSUN",
-  "Plateau State University": "PLASU",
-  "Redeemer's University": "RUN",
-  "Rivers State University": "RSU",
-  "University of Abuja": "UNIABUJA",
-  "University of Benin": "UNIBEN",
-  "University of Calabar": "UNICAL",
-  "University of Ibadan": "UI",
-  "University of Ilorin": "UNILORIN",
-  "University of Jos": "UNIJOS",
-  "University of Lagos": "UNILAG",
-  "University of Maiduguri": "UNIMAID",
-  "University of Nigeria, Nsukka": "UNN",
-  "University of Port Harcourt": "UNIPORT",
-  "University of Uyo": "UNIUYO",
-};
 
 /** Old acronyms still used in searches, in addition to the current short name. */
 const EXTRA_KEYWORDS = {
@@ -123,7 +74,7 @@ const pageDescription = ({ name, abbreviation, facultyCount, departmentCount }) 
 
 const buildUniversities = () => {
   const records = Object.entries(UNIVERSITY_DATA).map(([name, data]) => {
-    const abbreviation = ABBREVIATIONS[name] || null;
+    const abbreviation = acronymFor(name) || null;
     const faculties = Object.entries(data.faculties || {}).map(([facultyName, departments]) => ({
       name: facultyName,
       departments: departments.map((departmentName) => {

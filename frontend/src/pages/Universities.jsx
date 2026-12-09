@@ -27,7 +27,7 @@ const Universities = () => {
     <MarketingPageShell>
       <PageHero
         eyebrow="Coverage"
-        title={`Faculties and departments from ${universities.length} Nigerian universities.`}
+        title="Faculties and departments from 70+ Nigerian universities."
         description="Open your university for its faculties, departments and final year project topics. You can choose the same institution when you create an account."
       >
         <PrimaryButton onClick={openChat}>Try FinalYearNG</PrimaryButton>
@@ -55,7 +55,7 @@ const Universities = () => {
               />
             </div>
             <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
-              {filtered.length} of {universities.length} universities
+              {filtered.length} of {universities.length} university pages
             </p>
             <ul className="mt-3 max-h-[28rem] space-y-1 overflow-y-auto pr-1">
               {filtered.map((university) => (
