@@ -72,13 +72,17 @@ export const projectAPI = {
   updateProject: (id, data) => api.put(`/project/${id}`, data),
   deleteProject: (id) => api.delete(`/project/${id}`),
   saveDraft: (id, data) => api.post(`/project/${id}/save`, data),
-  importChapter: (id, data) => api.post(`/project/${id}/chapters`, data),
-  savePreliminaryPage: (id, key, content) => api.put(`/project/${id}/preliminary/${key}`, { content }),
+  // Text writes are small and finish in seconds. A timeout means a dropped
+  // mobile connection fails with a clear error instead of leaving the editor
+  // (or the import sheet) waiting on a request that will never answer.
+  importChapter: (id, data) => api.post(`/project/${id}/chapters`, data, { timeout: 60000 }),
+  importProjectDocument: (id, data) => api.post(`/project/${id}/import-project`, data, { timeout: 120000 }),
+  savePreliminaryPage: (id, key, content) => api.put(`/project/${id}/preliminary/${key}`, { content }, { timeout: 60000 }),
   deletePreliminaryPage: (id, key) => api.delete(`/project/${id}/preliminary/${key}`),
   saveContent: (id, data) => api.post(`/project/${id}/saved-content`, data),
   getSavedContent: (id) => api.get(`/project/${id}/saved-content`),
   // Pull chapters/pages saved from the chat into the project before editing.
-  syncSavedContent: (id) => api.post(`/project/${id}/sync-saved-content`),
+  syncSavedContent: (id) => api.post(`/project/${id}/sync-saved-content`, {}, { timeout: 60000 }),
 };
 
 export const savedContentAPI = {

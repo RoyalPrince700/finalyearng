@@ -20,6 +20,9 @@ export const SAVED_CATEGORIES = [
 export const MIN_CHAPTER_CHARS = 40;
 export const MIN_PAGE_CHARS = 20;
 
+// A chapter and a page each have a storage cap the backend also enforces.
+// 80,000 characters is roughly 13,000 words, well above a normal chapter.
+export const MAX_CHAPTER_CHARS = 80000;
 export const MAX_PAGE_CHARS = 20000;
 
 export const categoryOrder = (category) => {

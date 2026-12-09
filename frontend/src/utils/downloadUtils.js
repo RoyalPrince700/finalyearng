@@ -1,3 +1,5 @@
+import { isImageMarkerLine } from './imageMarkers';
+
 const MAX_PROJECT_NAME_LENGTH = 40;
 const GENERIC_PROJECT_NAMES = new Set([
   'my-final-year-project',
@@ -306,11 +308,16 @@ export const handleDownloadDocx = async (content, filenameBase = 'finalyearng-co
       if (text === '') {
         paragraphs.push(new Paragraph(''));
       } else {
+        // A picture that was skipped on import stays marked, in bold, so nobody
+        // mistakes the gap for finished work.
+        const marker = isImageMarkerLine(text);
         paragraphs.push(
           new Paragraph({
             children: [
               new TextRun({
-                text
+                text,
+                bold: marker,
+                italics: marker
               })
             ]
           })
@@ -366,7 +373,11 @@ export const handleDownloadDocxPages = async (pages, filenameBase = 'finalyearng
         }
         children.push(new Paragraph({
           pageBreakBefore: pageIndex > 0 && lineIndex === 0,
-          children: [new TextRun({ text, bold: lineIndex === 0 })]
+          children: [new TextRun({
+            text,
+            bold: lineIndex === 0 || isImageMarkerLine(text),
+            italics: isImageMarkerLine(text)
+          })]
         }));
       });
     });

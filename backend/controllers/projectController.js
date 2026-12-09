@@ -16,14 +16,24 @@ const {
   syncChangedChaptersSavedContent,
   syncPreliminarySavedContent,
   removeSavedPreliminaryPage,
-  pullSavedContentIntoProject
+  pullSavedContentIntoProject,
+  upsertSavedContent
 } = require('../services/savedContentSync');
 const {
   MIN_CHAPTER_CHARS,
   MAX_CHAPTER_CHARS,
   MIN_PAGE_CHARS,
-  MAX_PAGE_CHARS
+  MAX_PAGE_CHARS,
+  REFERENCE_CATEGORY,
+  chapterTooLongMessage,
+  pageTooLongMessage,
+  describeSize
 } = require('../constants/savedContent');
+
+// References have no editor page, so the bulk import stores them in Saved
+// content. Keep the same order of magnitude as a chapter so one upload cannot
+// store an unreasonable amount of text.
+const MAX_REFERENCE_CHARS = 200000;
 
 const syncQuestionnaireQuietly = async (project) => {
   try {
@@ -531,7 +541,7 @@ const importProjectChapter = async (req, res) => {
     if (content.length > MAX_CHAPTER_CHARS) {
       return res.status(400).json({
         success: false,
-        message: 'That chapter is too long to store. Remove extra pages, then try again.'
+        message: chapterTooLongMessage(chapterNumber, content.length)
       });
     }
 
@@ -578,6 +588,186 @@ const importProjectChapter = async (req, res) => {
   }
 };
 
+// @desc    Import a whole document split into chapters and preliminary pages
+// @route   POST /api/project/:id/import-project
+// @access  Private
+const importProjectDocument = async (req, res) => {
+  try {
+    const rawChapters = Array.isArray(req.body?.chapters) ? req.body.chapters : [];
+    const rawPages = Array.isArray(req.body?.preliminaryPages) ? req.body.preliminaryPages : [];
+    const reference = String(req.body?.reference || '').replace(/\u0000/g, '').trim();
+
+    if (!rawChapters.length && !rawPages.length && !reference) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nothing to import. Choose at least one chapter or preliminary page.'
+      });
+    }
+
+    if (reference.length > MAX_REFERENCE_CHARS) {
+      return res.status(400).json({
+        success: false,
+        message: `The references hold ${describeSize(reference.length)} of text, but the reference list stores up to ${describeSize(MAX_REFERENCE_CHARS)}. Remove the extra text, then try again.`
+      });
+    }
+
+    // Validate the whole request before touching the project, so a bad section
+    // cannot leave a half-imported document behind.
+    const chapters = [];
+    const seenChapters = new Set();
+    for (const item of rawChapters) {
+      const chapterNumber = Number(item?.chapterNumber);
+      if (![1, 2, 3, 4, 5].includes(chapterNumber)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Chapter numbers must be 1, 2, 3, 4, or 5.'
+        });
+      }
+      if (seenChapters.has(chapterNumber)) {
+        return res.status(400).json({
+          success: false,
+          message: `Chapter ${chapterNumber} was sent twice. Keep only one section for each chapter.`
+        });
+      }
+
+      const content = String(item?.content || '').replace(/\u0000/g, '').trim();
+      if (content.length < MIN_CHAPTER_CHARS) {
+        return res.status(400).json({
+          success: false,
+          message: `Chapter ${chapterNumber} is too short to save. A chapter needs at least a short paragraph.`
+        });
+      }
+      if (content.length > MAX_CHAPTER_CHARS) {
+        return res.status(400).json({
+          success: false,
+          message: chapterTooLongMessage(chapterNumber, content.length)
+        });
+      }
+
+      seenChapters.add(chapterNumber);
+      chapters.push({ chapterNumber, content });
+    }
+
+    const pages = [];
+    const seenPages = new Set();
+    for (const item of rawPages) {
+      const key = String(item?.key || '').trim();
+      if (!isPreliminaryKey(key)) {
+        return res.status(400).json({
+          success: false,
+          message: 'One of the preliminary pages is not recognised.'
+        });
+      }
+      if (seenPages.has(key)) {
+        return res.status(400).json({
+          success: false,
+          message: `${pageLabel(key)} was sent twice. Keep only one section for each page.`
+        });
+      }
+
+      const content = String(item?.content || '').replace(/\u0000/g, '').trim();
+      if (content.length < MIN_PAGE_CHARS) {
+        return res.status(400).json({
+          success: false,
+          message: `${pageLabel(key)} is too short to save.`
+        });
+      }
+      if (content.length > MAX_PAGE_CHARS) {
+        return res.status(400).json({
+          success: false,
+          message: pageTooLongMessage(pageLabel(key), content.length)
+        });
+      }
+
+      seenPages.add(key);
+      pages.push({ key, content });
+    }
+
+    const project = await Project.findOne({ _id: req.params.id, user: req.user.id });
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    // Snapshot the stored chapters so only the ones that changed are mirrored
+    // into Saved content.
+    const previousChapters = (project.chapters || []).map((chapter) => ({
+      chapterNumber: chapter.chapterNumber,
+      content: chapter.content
+    }));
+
+    chapters.forEach(({ chapterNumber, content }) => {
+      applyChapterToProject(project, chapterNumber, content, {});
+    });
+    pages.forEach(({ key, content }) => {
+      applyPreliminaryPageToProject(project, key, content);
+    });
+
+    if (chapters.length) project.source = 'imported';
+
+    if (reference) {
+      if (!Array.isArray(project.savedContents)) project.savedContents = [];
+      const existing = project.savedContents.find((item) => item.category === REFERENCE_CATEGORY);
+      if (existing) {
+        existing.content = reference;
+        existing.savedAt = new Date();
+      } else {
+        project.savedContents.push({ category: REFERENCE_CATEGORY, content: reference });
+      }
+    }
+
+    project.calculateTotalWordCount();
+    await project.save();
+
+    if (chapters.length) {
+      await syncChaptersContentQuietly(project, chapters, previousChapters);
+    }
+    if (pages.length) {
+      await syncPreliminaryContentQuietly(project);
+    }
+    if (reference) {
+      // The "Saved content" page reads the SavedContent collection, so mirror
+      // the references there as well as onto the project document.
+      try {
+        await upsertSavedContent({
+          userId: project.user,
+          category: REFERENCE_CATEGORY,
+          content: reference,
+          projectId: project._id
+        });
+      } catch (referenceError) {
+        console.error('Saved-content reference sync failed:', referenceError.message);
+      }
+    }
+
+    let questionnaire = null;
+    if (chapters.some((chapter) => chapter.chapterNumber === 3)) {
+      questionnaire = await syncQuestionnaireQuietly(project);
+    }
+
+    res.json({
+      success: true,
+      message: 'Document imported',
+      data: project,
+      questionnaire,
+      imported: {
+        chapters: chapters.map((chapter) => chapter.chapterNumber),
+        preliminaryPages: pages.map((page) => page.key),
+        reference: Boolean(reference)
+      }
+    });
+  } catch (error) {
+    console.error('Import project document error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to import the document',
+      error: error.message
+    });
+  }
+};
+
 // @desc    Save an edited preliminary page (title, certification, abstract, ...)
 // @route   PUT /api/project/:id/preliminary/:key
 // @access  Private
@@ -603,7 +793,7 @@ const saveProjectPreliminaryPage = async (req, res) => {
     if (content.length > MAX_PAGE_CHARS) {
       return res.status(400).json({
         success: false,
-        message: 'That page is too long to store. Remove the extra text, then try again.'
+        message: pageTooLongMessage(pageLabel(key), content.length)
       });
     }
 
@@ -707,6 +897,7 @@ module.exports = {
   getSavedProjectContent,
   getAllProjects,
   importProjectChapter,
+  importProjectDocument,
   saveProjectPreliminaryPage,
   deleteProjectPreliminaryPage,
   syncProjectSavedContent

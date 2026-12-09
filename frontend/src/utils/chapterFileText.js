@@ -1,6 +1,12 @@
 import mammoth from 'mammoth';
-
-const MAX_CHAPTER_CHARS = 80000;
+import { MAX_CHAPTER_CHARS, MIN_CHAPTER_CHARS } from '../constants/savedContent';
+import {
+  assertUploadSize,
+  formatChars,
+  formatMb,
+} from '../constants/uploadLimits';
+import { blocksFromHtml } from './docxBlocks';
+import { keepOnlyImageLabels } from './docxImages';
 
 const stripNulls = (text) => String(text || '').replace(/\u0000/g, '');
 
@@ -41,6 +47,10 @@ export async function extractChapterText(file) {
     throw new Error('Choose a file first.');
   }
 
+  // Check the file size before reading it: a huge .docx (usually large images)
+  // fails here in a moment, with both sizes named, instead of after parsing.
+  assertUploadSize(file);
+
   const ext = extensionOf(file);
   const type = String(file.type || '').toLowerCase();
   const isDocx =
@@ -59,8 +69,16 @@ export async function extractChapterText(file) {
   let raw = '';
   if (isDocx) {
     const buffer = await readAsArrayBuffer(file);
-    const result = await mammoth.extractRawText({ arrayBuffer: buffer });
-    raw = result?.value || '';
+    // Read headings as well as text, and mark pictures instead of encoding them,
+    // so this path matches "Import full project".
+    const result = await mammoth.convertToHtml(
+      { arrayBuffer: buffer },
+      keepOnlyImageLabels ? { convertImage: keepOnlyImageLabels } : undefined
+    );
+    raw = blocksFromHtml(result?.value || '')
+      .map((block) => block.text)
+      .filter(Boolean)
+      .join('\n\n');
   } else if (isText || !ext) {
     raw = await readAsText(file);
   } else {
@@ -68,11 +86,18 @@ export async function extractChapterText(file) {
   }
 
   const content = normalizeChapterText(raw);
-  if (content.length < 40) {
+  if (content.length < MIN_CHAPTER_CHARS) {
     throw new Error('That file does not have enough chapter text. Paste the chapter instead.');
   }
   if (content.length > MAX_CHAPTER_CHARS) {
-    throw new Error('That chapter is too long. Remove extra pages, then try again.');
+    // Not a file-size problem: this is the storage cap a chapter has, so the
+    // text cannot be kept as one chapter even though the file was small.
+    throw new Error(
+      `That file is ${formatMb(file.size)}, which is fine, but it extracts to `
+      + `${formatChars(content.length)} characters of text and one chapter can only hold `
+      + `${formatChars(MAX_CHAPTER_CHARS)}. Upload one chapter at a time, or use `
+      + `"Import full project" to split the whole document.`
+    );
   }
   return content;
 }

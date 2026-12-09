@@ -50,12 +50,19 @@ const ChatUI = ({
   heroChips = DEFAULT_HERO_CHIPS,
   heroTitle = 'What can I help with?',
   variant = 'default',
+  // The edit-project page puts the chat below the editor, so its hero needs to
+  // fit a shorter column without clipping the composer or the chips.
+  compactHero = false,
   showHeader = true,
   headerTitle = "AI Assistant",
   headerSubtitle = null,
   // Page-scoped chats (e.g. the preliminary editor) name their page here, so a
   // "Save" click can be tied to that preliminary page.
   preliminaryPageKey = '',
+  // Replaces the "New project" button inside the composer. The edit-project
+  // page uses it for its document actions (upload, import, download), which
+  // belong to the project already open, not to starting another one.
+  composerActions = null,
   resetTrigger = 0
 }) => {
   const [messages, setMessages] = useState(initialMessages || []);
@@ -198,11 +205,15 @@ const ChatUI = ({
           if (aiResponse && typeof aiResponse === 'object' && !Array.isArray(aiResponse)) {
             // Structured reply: the page supplies the text plus optional
             // follow-up metadata (e.g. "did you mean Chapter 2?" choices).
-            const { content: structuredContent, ...structuredMeta } = aiResponse;
+            // A `hidden` reply means the page already reported the outcome
+            // somewhere else (e.g. inside its editor card), so the chat keeps
+            // only the request and adds no bubble.
+            const { content: structuredContent, hidden, ...structuredMeta } = aiResponse;
             aiMessage = {
               role: 'assistant',
               content: String(structuredContent ?? ''),
               timestamp: new Date(),
+              hidden: Boolean(hidden),
               ...structuredMeta
             };
           } else {
@@ -231,7 +242,9 @@ const ChatUI = ({
           }, payload);
         }
 
-        const updatedMessages = [...messages, userMessage, aiMessage];
+        const updatedMessages = aiMessage.hidden
+          ? [...messages, userMessage]
+          : [...messages, userMessage, aiMessage];
         setMessages(updatedMessages);
 
         if (typeof onMessagesChange === 'function') {
@@ -619,17 +632,21 @@ const ChatUI = ({
           aria-label="Ask FinalYearNG"
           className="block w-full border-0 bg-transparent px-4 pb-2 pt-3 text-base text-neutral-950 placeholder:text-neutral-500 focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white dark:placeholder:text-neutral-400 sm:text-[1.05rem]"
         />
-        <div className="flex items-center justify-between px-2 pb-1 pt-1">
-          <button
-            type="button"
-            onClick={handleNewProject}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-neutral-600 transition-colors hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
-          >
-            <LuPlus className="h-4 w-4" aria-hidden />
-            New project
-          </button>
+        <div className="flex items-end justify-between gap-2 px-2 pb-1 pt-1">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+            {composerActions || (
+              <button
+                type="button"
+                onClick={handleNewProject}
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-neutral-600 transition-colors hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
+              >
+                <LuPlus className="h-4 w-4" aria-hidden />
+                New project
+              </button>
+            )}
+          </div>
           {sendButton(
-            'grid h-9 w-9 place-items-center rounded-full bg-neutral-950 text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200',
+            'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutral-950 text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200',
             'h-4 w-4'
           )}
         </div>
@@ -676,16 +693,38 @@ const ChatUI = ({
       {quotaBannerEl}
       {isEmptyChat ? (
         isHero ? (
-          <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6 lg:px-8">
+          <div
+            className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8 ${
+              compactHero ? 'py-6' : 'py-10'
+            }`}
+          >
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
               <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(5,150,105,0.12),transparent)] dark:bg-[radial-gradient(closest-side,rgba(52,211,153,0.09),transparent)]" />
             </div>
             <div className="relative flex w-full max-w-3xl flex-col items-center text-center">
-              <h1 className="text-4xl font-medium tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-[3.25rem]">
-                {heroTitle}
-              </h1>
-              <div className="mt-8 w-full sm:mt-10">{messageInputForm}</div>
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              {heroTitle ? (
+                <h1
+                  className={`font-medium tracking-tight text-neutral-950 dark:text-white ${
+                    compactHero
+                      ? 'text-3xl sm:text-4xl lg:text-5xl'
+                      : 'text-4xl sm:text-5xl lg:text-[3.25rem]'
+                  }`}
+                >
+                  {heroTitle}
+                </h1>
+              ) : null}
+              <div
+                className={`w-full ${
+                  !heroTitle
+                    ? ''
+                    : compactHero
+                      ? 'mt-5 sm:mt-6'
+                      : 'mt-8 sm:mt-10'
+                }`}
+              >
+                {messageInputForm}
+              </div>
+              <div className={`flex flex-wrap items-center justify-center gap-2 ${compactHero ? 'mt-4' : 'mt-5'}`}>
                 {heroChips.map((chip) => (
                   <button
                     key={chip.label}

@@ -56,6 +56,21 @@ const chapterNumberFromCategory = (category) => {
   return match ? Number(match[1]) : 0;
 };
 
+/**
+ * Storage copy shared by the API checks. These are not upload limits: the
+ * browser caps the uploaded file, and this cap is how much text one chapter or
+ * page can hold once it is extracted and stored.
+ */
+const describeSize = (chars) => `${Number(chars || 0).toLocaleString('en-US')} characters`;
+
+const chapterTooLongMessage = (chapterNumber, actual) =>
+  `Chapter ${chapterNumber} holds ${describeSize(actual)} of text, but one chapter stores up to `
+  + `${describeSize(MAX_CHAPTER_CHARS)}. Split it into two chapters, or upload the whole document with "Import full project".`;
+
+const pageTooLongMessage = (label, actual) =>
+  `${label} holds ${describeSize(actual)} of text, but one page stores up to `
+  + `${describeSize(MAX_PAGE_CHARS)}. Trim it, then save again.`;
+
 module.exports = {
   PRELIMINARY_CATEGORY,
   REFERENCE_CATEGORY,
@@ -66,6 +81,9 @@ module.exports = {
   MIN_PAGE_CHARS,
   MAX_CHAPTER_CHARS,
   MAX_PAGE_CHARS,
+  describeSize,
+  chapterTooLongMessage,
+  pageTooLongMessage,
   isSavedCategory,
   isProjectLinkedCategory,
   categoryOrder,

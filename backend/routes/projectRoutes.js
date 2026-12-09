@@ -10,6 +10,7 @@ const {
   getSavedProjectContent,
   getAllProjects,
   importProjectChapter,
+  importProjectDocument,
   saveProjectPreliminaryPage,
   deleteProjectPreliminaryPage,
   syncProjectSavedContent
@@ -38,6 +39,7 @@ router.route('/:id')
 // Special routes
 router.post('/:id/save', saveDraft);
 router.post('/:id/chapters', importProjectChapter);
+router.post('/:id/import-project', importProjectDocument);
 router.post('/:id/sync-saved-content', syncProjectSavedContent);
 router.route('/:id/preliminary/:key')
   .put(saveProjectPreliminaryPage)
