@@ -167,6 +167,28 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  /**
+   * Saves the content-improvement preference and updates the cached user so
+   * Settings reflects the new state without a refetch.
+   */
+  const updatePrivacyPreference = async ({ contentImprovementOptOut }) => {
+    try {
+      const response = await api.put('/auth/privacy', { contentImprovementOptOut });
+      if (response.data?.data) {
+        setUser(response.data.data);
+      }
+      return {
+        success: true,
+        message: response.data?.message || 'Privacy preference saved'
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to update privacy preferences'
+      };
+    }
+  };
+
   const updatePassword = async (passwordData) => {
     try {
       const response = await api.put('/auth/password', passwordData);
@@ -218,6 +240,7 @@ export const AuthProvider = ({ children }) => {
     resendConfirmEmail,
     updateProfile,
     updatePassword,
+    updatePrivacyPreference,
     deleteAccount,
     isAuthenticated: !!token
   };

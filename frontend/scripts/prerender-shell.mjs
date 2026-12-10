@@ -104,6 +104,14 @@ export const prerenderShell = ({ renderDocument, writePage }) => {
     jsonLd: webPage('/privacy-policy', privacy.title, privacy.description),
   });
 
+  const terms = pageMeta('/terms');
+  publish('/terms', {
+    title: terms.title,
+    description: terms.description,
+    keywords: terms.keywords,
+    jsonLd: webPage('/terms', terms.title, terms.description),
+  });
+
   const contact = pageMeta('/contact');
   publish('/contact', {
     title: contact.title,

@@ -42,6 +42,13 @@ export const PUBLIC_PAGES_CORE = {
     keywords: 'FinalYearNG privacy policy, student data, project drafts, account information',
     index: true,
   },
+  '/terms': {
+    title: 'Terms of Service | FinalYearNG',
+    description:
+      'The agreement for using FinalYearNG: what the workspace does, what you are responsible for, and the limits of liability.',
+    keywords: 'FinalYearNG terms of service, terms and conditions, student workspace agreement',
+    index: true,
+  },
   '/signin': {
     title: 'Sign in | FinalYearNG',
     description: 'Sign in to FinalYearNG to continue your final year project topics, chapters, and saved drafts.',

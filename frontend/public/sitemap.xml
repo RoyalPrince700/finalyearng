@@ -55,6 +55,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://www.finalyearng.com/terms</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://www.finalyearng.com/features/chapter-drafting</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>

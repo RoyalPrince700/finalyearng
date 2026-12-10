@@ -5,6 +5,7 @@ import AdminSidebar from '../components/AdminSidebar';
 import { AdminDirectoryCharts, AdminOverviewCharts } from '../components/admin/AdminCharts';
 import { AdminUsageCharts, formatCompact, formatUsd } from '../components/admin/AdminUsageCharts';
 import AdminTopicGeneratorStats from '../components/admin/AdminTopicGeneratorStats';
+import AdminSocialPosts from '../components/admin/AdminSocialPosts';
 import { adminAPI, helpAPI } from '../api/api';
 import { useNotify } from '../context/NotificationContext';
 import { knownDepartmentNames, knownFacultyNames, knownInstitutionNames } from '../constants/topicBank/institutions';
@@ -89,6 +90,8 @@ const AdminDashboard = () => {
       loadTopicStats(topicDays);
       return;
     }
+    // Social is a static copy bank; it needs no request.
+    if (activeTab === 'social') return;
     loadData();
   }, [activeTab]);
 
@@ -1178,6 +1181,7 @@ const AdminDashboard = () => {
   const showDirectoryLoading =
     activeTab !== 'usage' &&
     activeTab !== 'topics' &&
+    activeTab !== 'social' &&
     isLoadingData &&
     users.length === 0 &&
     projects.length === 0;
@@ -1203,6 +1207,7 @@ const AdminDashboard = () => {
               {activeTab === 'faculties' && renderFaculties()}
               {activeTab === 'usage' && renderUsage()}
               {activeTab === 'topics' && renderTopicGenerator()}
+              {activeTab === 'social' && <AdminSocialPosts />}
               {activeTab === 'help' && renderHelp()}
             </>
           )}

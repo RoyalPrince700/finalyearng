@@ -108,6 +108,9 @@ const PublicFooter = () => {
             <Link to="/privacy-policy" className="transition-colors hover:text-neutral-950 dark:hover:text-white">
               Privacy policy
             </Link>
+            <Link to="/terms" className="transition-colors hover:text-neutral-950 dark:hover:text-white">
+              Terms of service
+            </Link>
             <Link to="/academic-integrity" className="transition-colors hover:text-neutral-950 dark:hover:text-white">
               Academic integrity
             </Link>

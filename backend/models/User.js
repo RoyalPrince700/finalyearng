@@ -89,6 +89,19 @@ const userSchema = new mongoose.Schema({
     type: String,
     enum: ['student', 'lecturer', 'admin'],
     default: 'student'
+  },
+  // Privacy control: when true, this student's projects, drafts and chats are
+  // excluded from the internal improvement review described in the privacy
+  // policy. Default false means "may be used, after identifying details are
+  // stripped". The timestamp records when the choice was last changed, so we
+  // can show that an opt-out was honoured.
+  contentImprovementOptOut: {
+    type: Boolean,
+    default: false
+  },
+  contentImprovementUpdatedAt: {
+    type: Date,
+    default: null
   }
 }, {
   timestamps: true

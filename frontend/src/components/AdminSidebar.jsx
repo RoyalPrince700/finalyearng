@@ -13,6 +13,7 @@ import {
   LuActivity,
   LuBot,
   LuSparkles,
+  LuMegaphone,
 } from 'react-icons/lu';
 
 const NAV_ITEMS = [
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { id: 'faculties', label: 'Faculties', icon: LuGraduationCap },
   { id: 'usage', label: 'Usage', icon: LuActivity },
   { id: 'topics', label: 'Topic generator', icon: LuSparkles },
+  { id: 'social', label: 'Social', icon: LuMegaphone },
   { id: 'help', label: 'FYN help', icon: LuBot },
 ];
 

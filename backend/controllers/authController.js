@@ -578,6 +578,55 @@ const updatePassword = async (req, res) => {
   }
 };
 
+// @desc    Update the current user's privacy preferences
+// @route   PUT /api/auth/privacy
+// @access  Private
+// Deliberately does not require a verified email: a student must always be able
+// to opt out of content-improvement use, even before they confirm their address.
+const updatePrivacyPreferences = async (req, res) => {
+  try {
+    const { contentImprovementOptOut } = req.body;
+
+    if (typeof contentImprovementOptOut !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        message: 'contentImprovementOptOut must be true or false'
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      {
+        contentImprovementOptOut,
+        contentImprovementUpdatedAt: new Date()
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: contentImprovementOptOut
+        ? 'Your work will no longer be used to improve FinalYearNG'
+        : 'Your work may be used to improve FinalYearNG',
+      data: user
+    });
+  } catch (error) {
+    console.error('Update privacy preferences error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update privacy preferences',
+      error: error.message
+    });
+  }
+};
+
 // @desc    Delete current user account
 // @route   DELETE /api/auth/account
 // @access  Private
@@ -860,6 +909,7 @@ module.exports = {
   deleteUser,
   updateProfile,
   updatePassword,
+  updatePrivacyPreferences,
   deleteAccount,
   forgotPassword,
   resetPassword,

@@ -49,6 +49,7 @@ export const authAPI = {
   confirmEmail: (token) => api.post('/auth/confirm-email', { token }),
   resendConfirmEmail: () => api.post('/auth/resend-confirmation'),
   getMe: () => api.get('/auth/me'),
+  updatePrivacy: (data) => api.put('/auth/privacy', data),
   deleteAccount: () => api.delete('/auth/account'),
 };
 

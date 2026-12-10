@@ -34,6 +34,7 @@ export const NAV_MENUS = [
         heading: 'Trust',
         links: [
           { label: 'Privacy policy', description: 'What the account stores and why.', to: '/privacy-policy' },
+          { label: 'Terms of service', description: 'What the service does, and what it does not.', to: '/terms' },
           { label: 'Academic integrity', description: 'How to use the assistant and stay the author.', to: '/academic-integrity' },
         ],
       },
@@ -90,6 +91,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Universities', to: '/universities' },
       { label: 'FAQ', to: '/faq' },
       { label: 'Privacy policy', to: '/privacy-policy' },
+      { label: 'Terms of service', to: '/terms' },
     ],
   },
   {

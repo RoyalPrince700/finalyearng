@@ -1,10 +1,10 @@
 import { useMemo, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { facultiesFor, departmentsFor, institutionOptionsFor } from '../constants/topicBank/institutions';
 import { AuthCombobox } from '../components/AuthPage';
 import { isPlaceholderProfileValue } from '../utils/profile';
-import { LuSave, LuUser, LuMail, LuBuilding, LuBookOpen, LuGraduationCap, LuTriangleAlert, LuTrash2, LuEye, LuEyeOff, LuSun, LuMoon, LuMonitor, LuX } from 'react-icons/lu';
+import { LuSave, LuUser, LuMail, LuBuilding, LuBookOpen, LuGraduationCap, LuTriangleAlert, LuTrash2, LuEye, LuEyeOff, LuSun, LuMoon, LuMonitor, LuX, LuShieldCheck } from 'react-icons/lu';
 import { useTheme } from '../context/ThemeContext';
 import SuccessModal from '../components/SuccessModal';
 import DeleteAccountModal from '../components/DeleteAccountModal';
@@ -19,7 +19,7 @@ const withCurrent = (options, current) => {
 
 const Settings = () => {
   const navigate = useNavigate();
-  const { user, updateProfile, updatePassword, deleteAccount } = useAuth();
+  const { user, updateProfile, updatePassword, updatePrivacyPreference, deleteAccount } = useAuth();
   const { preference, setTheme } = useTheme();
   const notify = useNotify();
   const [loading, setLoading] = useState(false);
@@ -43,6 +43,10 @@ const Settings = () => {
     newPassword: '',
     confirmPassword: ''
   });
+  // Content-improvement preference. Kept in local state so the switch responds
+  // immediately, and rolled back if the server rejects the change.
+  const [improvementOptOut, setImprovementOptOut] = useState(Boolean(user?.contentImprovementOptOut));
+  const [privacySaving, setPrivacySaving] = useState(false);
   const [showPasswords, setShowPasswords] = useState({
     current: false,
     new: false,
@@ -71,6 +75,33 @@ const Settings = () => {
       department: displayAcademic(user?.department)
     });
   }, [user]);
+
+  // Keep the toggle in step when the cached user is refreshed elsewhere.
+  useEffect(() => {
+    setImprovementOptOut(Boolean(user?.contentImprovementOptOut));
+  }, [user?.contentImprovementOptOut]);
+
+  const handleImprovementToggle = async () => {
+    if (privacySaving) return;
+
+    const nextOptOut = !improvementOptOut;
+    setImprovementOptOut(nextOptOut);
+    setPrivacySaving(true);
+
+    const result = await updatePrivacyPreference({ contentImprovementOptOut: nextOptOut });
+
+    if (result.success) {
+      notify.success(result.message, {
+        title: nextOptOut ? 'Opted out' : 'Preference saved'
+      });
+    } else {
+      // Put the switch back where it was; the server did not record the change.
+      setImprovementOptOut(!nextOptOut);
+      notify.error(result.message || 'Could not save your privacy preference');
+    }
+
+    setPrivacySaving(false);
+  };
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -224,6 +255,65 @@ const Settings = () => {
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="card mb-8">
+          <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
+            <LuShieldCheck className="h-5 w-5" aria-hidden />
+            Data and privacy
+          </h2>
+          <p className="mb-5 text-sm text-neutral-600 dark:text-neutral-400">
+            We review topics, drafts and chats to make the workspace better: clearer topic
+            framing, stronger prompts, and fewer drafts that need rewriting. Before any of
+            that, your name, email, matric number and supervisor name are removed.
+            Survey answers from your respondents are never used this way.
+          </p>
+
+          <div className="flex items-start justify-between gap-6 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-700">
+            <div>
+              <p id="improvement-label" className="font-medium text-neutral-900 dark:text-neutral-100">
+                Use my writing to improve FinalYearNG
+              </p>
+              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+                Turn this off and your projects, drafts and chats are excluded from that
+                review. You keep every feature; only the improvement use stops.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!improvementOptOut}
+              aria-labelledby="improvement-label"
+              onClick={handleImprovementToggle}
+              disabled={privacySaving}
+              className={`relative mt-1 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-950 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-white dark:focus:ring-offset-neutral-900 ${
+                improvementOptOut ? 'bg-neutral-300 dark:bg-neutral-700' : 'bg-neutral-950 dark:bg-white'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform ${
+                  improvementOptOut
+                    ? 'translate-x-1 bg-white dark:bg-neutral-900'
+                    : 'translate-x-6 bg-white dark:bg-neutral-950'
+                }`}
+              />
+            </button>
+          </div>
+
+          <p className="mt-4 text-sm text-neutral-500 dark:text-neutral-400">
+            {improvementOptOut
+              ? 'You are opted out. Your work will not be reviewed to improve the product.'
+              : 'You are opted in. Your work may be reviewed to improve the product.'}
+            {' '}
+            The details are in the{' '}
+            <Link
+              to="/privacy-policy"
+              className="font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-4 hover:decoration-neutral-900 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </div>
 
         <div className="card">
